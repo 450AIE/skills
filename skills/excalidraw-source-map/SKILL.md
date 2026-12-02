@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
-description: '用 Excalidraw 制作「源码链路图」：先按取证→链路清单→分层拆图把源码读透，再把真实代码作为证据块贴在画布上，用红色手写编号批注和细线箭头串成一条能顺着读的调用链，产出 .excalidraw 场景或导出的 PNG。适用于 React/Vue 等框架源码梳理、渲染流程、diff 算法、hooks 原理、事件系统、调度器等需要「逐段看代码 + 看调用关系」的讲解图。'
-version: 1.2.0
+description: '用 Excalidraw 制作「源码链路图」：先按取证→链路清单→分层拆图把源码读透，再把真实代码作为证据块贴在画布上，用红色手写编号批注和细线箭头串成一条能顺着读的调用链，产出 .excalidraw 场景、SVG 与可缩放平移的图集页。适用于 React/Vue 等框架源码梳理、渲染流程、diff 算法、hooks 原理、事件系统、调度器等需要「逐段看代码 + 看调用关系」的讲解图。'
+version: 1.3.0
 ---
 
 # 源码链路图
@@ -63,7 +63,8 @@ version: 1.2.0
 - 代码卡：无标题栏、无文件名标签、无阴影、圆角 ≤2px、底色 `#282C34`
 - 批注：一律 `#E03131` 手写体（`fontFamily:1`），字号为代码的 1.4–1.6 倍
 - 箭头：`#E03131`、线宽 1–2、`roughness:1`、`endArrowhead:"arrow"`、两端绑定真实元素
-- 交付：必须同时给 `.excalidraw` 源场景和 PNG。只交 PNG 会导致后续只能重画
+- 交付：必须同时给 `.excalidraw` 源场景和 SVG/PNG。只交 PNG 会导致后续只能重画
+- 多图交付：用 `assets/viewer.html` 生成图集页，**不要**把大图当 `<img>` 塞进普通页面（见下）
 
 ## 参考文件
 
@@ -77,6 +78,7 @@ version: 1.2.0
 | `references/scene-format.md` | 写 `.excalidraw` JSON 时；文本元素必填字段、图片挂载、双向绑定 |
 | `references/variants.md` | 判断该用变体 A / B / C |
 | `references/pitfalls.md` | 交付前自查；批注怎么写；常见错误对照 |
+| `assets/viewer.html` | 要给「图集页 / HTML 预览」时：现成的画布式查看器模板 |
 
 ## 验收
 
@@ -100,3 +102,5 @@ python scripts/verify_excalidraw.py <文件或目录> [--variant A|B|C] [--no-nu
 第二关，语义：**复述测试**。让没读过源码的人回答——入口是什么、有几个决策点、状态最后写到哪、哪一步最反直觉。答不出来就是漏了环节，回第 2 步补清单，不要靠加批注硬圆。脚本只能查「画得对不对」，查不了「讲没讲清」。
 
 起手模板：`assets/template-minimal.excalidraw`（6 卡 + 6 批注 + 1 分组框，已按令牌配色，替换 `files` 里的截图即可用）。
+
+图集页：`assets/viewer.html`（零依赖，改 `FIGS` 数组即可用）。链路图原生 3000–4000px 宽，普通 `<img>` 只能靠浏览器滚动条看且放大会糊；查看器把它放进固定容器，滚轮在光标处缩放、拖动平移、双击复位、可全屏，并处理了两件常翻车的事——`.excalidraw` 用 fetch→Blob 下载（`<a download>` 在沙箱里会静默失败），以及内嵌 iframe 中禁用下载时的提示。

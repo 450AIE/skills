@@ -58,6 +58,7 @@ references/pitfalls.md        交付前自查、常见错误对照
 scripts/verify_excalidraw.py  几何与样式校验器（独立运行，不依赖模型）
 assets/chains-template.md     链路清单模板（画之前必须填）
 assets/template-minimal.excalidraw  起手模板
+assets/viewer.html            图集页模板（画布式缩放/平移，零依赖）
 ```
 
 ## 校验

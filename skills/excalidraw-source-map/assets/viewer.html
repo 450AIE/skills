@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>源码链路图集</title>
+<!--
+  用法（3 步）：
+  1. 把本文件复制到 .svg / .excalidraw 同目录，改名 index.html。
+  2. 只改下面 script 里的 FIGS 数组：svg / file / title / desc。
+  3. 直接双击打开，或挂到本地静态服务器上。
+
+  为什么需要它：链路图原生尺寸通常 3000–4000px 宽，直接用 <img> 塞页面
+  只能靠浏览器滚动条看，且缩放会糊。这里改成画布式查看器：
+  滚轮在光标处缩放、拖动平移、双击复位、可全屏，SVG 矢量放大不糊。
+
+  依赖：无。不需要 Excalidraw、不需要 CDN。
+-->
+<style>
+  :root { --red:#e03131; --ink:#1f2329; --muted:#646a73; --line:#e5e6eb; --bg:#f7f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+  body.lock { overflow:hidden; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:30px 40px 22px; }
+  h1 { margin:0 0 8px; font-size:24px; }
+  .sub { color:var(--muted); font-size:14px; line-height:1.8; max-width:900px; }
+  main { padding:10px 40px 70px; max-width:1680px; margin:0 auto; }
+  section { padding-top:40px; }
+  .head { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:6px; }
+  .idx { font-size:13px; font-weight:800; color:var(--red); letter-spacing:1.5px; }
+  h2 { margin:0; font-size:20px; }
+  .meta { color:var(--muted); font-size:12.5px; }
+  .desc { margin:10px 0 16px; font-size:14px; line-height:1.85; color:#41464e; max-width:1080px; }
+
+  /* 画布查看器 */
+  .viewer { position:relative; background:#fff; border:1px solid var(--line); border-radius:12px;
+            box-shadow:0 2px 10px rgba(31,35,41,.05); overflow:hidden;
+            height:clamp(440px, 74vh, 940px); }
+  .vp { position:absolute; inset:0; overflow:hidden; cursor:grab; touch-action:none;
+        background-color:#fff;
+        background-image:radial-gradient(circle,#dfe3e8 1px,transparent 1px);
+        background-size:22px 22px; }
+  .vp.drag { cursor:grabbing; }
+  .vp img { display:block; transform-origin:0 0; max-width:none; user-select:none;
+            -webkit-user-drag:none; pointer-events:none; }
+  .hud { position:absolute; left:14px; bottom:14px; z-index:5; display:flex; align-items:center; gap:2px;
+         background:rgba(255,255,255,.96); border:1px solid var(--line); border-radius:10px;
+         padding:4px; box-shadow:0 3px 14px rgba(31,35,41,.12); }
+  .hud button { border:0; background:transparent; color:var(--ink); cursor:pointer; border-radius:7px;
+                min-width:30px; height:28px; padding:0 8px; font-size:12.5px; font-family:inherit; line-height:1; }
+  .hud button:hover { background:#f1f3f5; }
+  .hud .pct { min-width:52px; font-variant-numeric:tabular-nums; color:var(--muted); }
+  .hud .sep { width:1px; height:18px; background:var(--line); margin:0 3px; }
+  .tip { position:absolute; left:14px; top:14px; z-index:5; font-size:12px; color:var(--muted);
+         background:rgba(255,255,255,.9); border:1px solid var(--line); border-radius:8px;
+         padding:5px 10px; transition:opacity .35s; pointer-events:none; }
+  .tip.hide { opacity:0; }
+  .viewer.full { position:fixed; inset:0; z-index:300; height:auto; border-radius:0; border:0; box-shadow:none; }
+
+  .tools { display:flex; gap:10px; margin-top:14px; font-size:13px; align-items:center; flex-wrap:wrap; }
+  .tools button, .tools a { padding:7px 14px; border-radius:8px; border:1px solid var(--line);
+             color:var(--ink); background:#fff; font-size:13px; font-family:inherit; cursor:pointer;
+             text-decoration:none; }
+  .tools button.primary { background:var(--red); border-color:var(--red); color:#fff; font-weight:600; }
+  .tools button:hover, .tools a:hover { opacity:.85; }
+  .tools .note { color:var(--muted); font-size:12.5px; }
+
+  #toast { position:fixed; left:50%; bottom:28px; transform:translate(-50%,20px); z-index:400;
+           background:#1f2329; color:#fff; font-size:13px; line-height:1.7; padding:10px 16px;
+           border-radius:10px; max-width:min(720px,90vw); opacity:0; transition:.22s; pointer-events:none; }
+  #toast.on { opacity:1; transform:translate(-50%,0); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="title">源码链路图集</h1>
+  <div class="sub" id="sub">每张图都是矢量 SVG，页内以画布方式呈现：滚轮在光标处缩放、按住拖动平移、双击在「适应」与「1:1」之间切换。</div>
+</header>
+<main id="main"></main>
+<div id="toast"></div>
+
+<script>
+/* ══ 只改这一处 ═══════════════════════════════════════ */
+var FIGS = [
+  // { svg:'01-xxx.svg', file:'01-xxx.excalidraw', title:'…', meta:'N 块 · 文件:行号', desc:'…' },
+  { svg: '01-everything-is-plugin.svg', file: '01-everything-is-plugin.excalidraw',
+    title: '这里填图名', meta: '6 块 · 文件 1-100', desc: '这里填这张图回答什么问题。' }
+];
+/* ═══════════════════════════════════════════════════ */
+
+var MIN = 0.08, MAX = 5;
+var toastEl = document.getElementById('toast'), toastTimer = 0;
+function toast(html, ms) {
+  toastEl.innerHTML = html; toastEl.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, ms || 3200);
+}
+
+/* 逐图渲染骨架 */
+document.getElementById('main').innerHTML = FIGS.map(function (f, i) {
+  return '<section>' +
+    '<div class="head"><span class="idx">' + String(i + 1).padStart(2, '0') + '</span>' +
+    '<h2>' + (f.title || '') + '</h2>' + (f.meta ? '<span class="meta">' + f.meta + '</span>' : '') + '</div>' +
+    (f.desc ? '<div class="desc">' + f.desc + '</div>' : '') +
+    '<div class="viewer"><div class="vp"><img src="' + f.svg + '" alt="" draggable="false"></div>' +
+    '<div class="tip">滚轮缩放 · 按住拖动 · 双击复位</div><div class="hud"></div></div>' +
+    '<div class="tools">' +
+      (f.file ? '<button class="primary" data-dl="' + f.file + '">下载 .excalidraw 编辑</button>' +
+                '<a href="' + f.file + '" target="_blank" rel="noopener">新标签打开原文件</a>' : '') +
+    '</div></section>';
+}).join('');
+
+/* 画布查看器 */
+function initViewer(root) {
+  var vp = root.querySelector('.vp');
+  var img = root.querySelector('.vp img');
+  var tip = root.querySelector('.tip');
+  var hud = root.querySelector('.hud');
+  var W = 1000, H = 700, s = 1, tx = 0, ty = 0, autoFit = true;
+
+  hud.innerHTML = '<button data-a="out" title="缩小">−</button>' +
+    '<button data-a="reset" class="pct" title="回到适应视图">100%</button>' +
+    '<button data-a="in" title="放大">+</button><span class="sep"></span>' +
+    '<button data-a="fit" title="整幅铺满">适应</button>' +
+    '<button data-a="one" title="原始像素">1:1</button>' +
+    '<button data-a="full" title="全屏（Esc 退出）">全屏</button>';
+  var pctEl = hud.querySelector('.pct');
+
+  function apply() {
+    img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+    pctEl.textContent = Math.round(s * 100) + '%';
+  }
+  function size() { return { w: vp.clientWidth, h: vp.clientHeight }; }
+  function fit() {
+    if (!W || !H) return;
+    var v = size();
+    s = Math.min(v.w / W, v.h / H) * 0.95;
+    if (!isFinite(s) || s <= 0) s = 1;
+    tx = (v.w - W * s) / 2; ty = (v.h - H * s) / 2;
+    autoFit = true; apply();
+  }
+  function zoomAt(k, cx, cy) {
+    var ns = Math.min(MAX, Math.max(MIN, s * k));
+    if (ns === s) return;
+    tx = cx - (cx - tx) * (ns / s);
+    ty = cy - (cy - ty) * (ns / s);
+    s = ns; autoFit = false; apply();
+  }
+  function centerZoom(ns) { var v = size(); zoomAt(ns / s, v.w / 2, v.h / 2); }
+
+  /* 尺寸：SVG 的 width/height 即原生尺寸 */
+  function measure() {
+    W = img.naturalWidth || +img.getAttribute('width') || 1000;
+    H = img.naturalHeight || +img.getAttribute('height') || 700;
+    fit();
+  }
+  if (img.complete && img.naturalWidth) measure();
+  else img.addEventListener('load', measure);
+
+  /* 滚轮缩放：阻止页面滚动，光标为锚点 */
+  vp.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var r = vp.getBoundingClientRect();
+    var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    zoomAt(Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX - r.left, e.clientY - r.top);
+    tip.classList.add('hide');
+  }, { passive: false });
+
+  /* 指针：单指平移，双指捏合 */
+  var pts = new Map(), lastDist = 0, lastMid = null;
+  function stats() {
+    var a = Array.from(pts.values());
+    return { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y),
+             mx: (a[0].x + a[1].x) / 2, my: (a[0].y + a[1].y) / 2 };
+  }
+  vp.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    try { vp.setPointerCapture(e.pointerId); } catch (err) {}
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    vp.classList.add('drag'); tip.classList.add('hide');
+    if (pts.size === 2) { var t = stats(); lastDist = t.d; lastMid = { x: t.mx, y: t.my }; }
+  });
+  vp.addEventListener('pointermove', function (e) {
+    var p = pts.get(e.pointerId); if (!p) return;
+    var dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (pts.size === 1) { tx += dx; ty += dy; autoFit = false; apply(); }
+    else if (pts.size >= 2) {
+      var t = stats(), r = vp.getBoundingClientRect();
+      if (lastDist > 0 && t.d > 0) zoomAt(t.d / lastDist, t.mx - r.left, t.my - r.top);
+      if (lastMid) { tx += t.mx - lastMid.x; ty += t.my - lastMid.y; apply(); }
+      lastDist = t.d; lastMid = { x: t.mx, y: t.my };
+    }
+  });
+  function drop(e) {
+    pts.delete(e.pointerId);
+    if (pts.size < 2) { lastDist = 0; lastMid = null; }
+    if (!pts.size) vp.classList.remove('drag');
+  }
+  vp.addEventListener('pointerup', drop);
+  vp.addEventListener('pointercancel', drop);
+
+  /* 双击：适应 ↔ 1:1 */
+  vp.addEventListener('dblclick', function (e) {
+    e.preventDefault();
+    var r = vp.getBoundingClientRect();
+    if (s < 0.92) zoomAt(1 / s, e.clientX - r.left, e.clientY - r.top); else fit();
+  });
+
+  hud.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var a = b.dataset.a;
+    if (a === 'in') centerZoom(s * 1.25);
+    else if (a === 'out') centerZoom(s / 1.25);
+    else if (a === 'fit' || a === 'reset') fit();
+    else if (a === 'one') centerZoom(1);
+    else if (a === 'full') toggleFull();
+  });
+
+  function toggleFull() {
+    var on = root.classList.toggle('full');
+    document.body.classList.toggle('lock', on);
+    requestAnimationFrame(fit);
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && root.classList.contains('full')) return toggleFull();
+    if (!root.classList.contains('full')) return;
+    if (e.key === '+' || e.key === '=') centerZoom(s * 1.25);
+    if (e.key === '-') centerZoom(s / 1.25);
+    if (e.key === '0') fit();
+  });
+
+  var lastV = '';
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () {
+      var v = size(), key = v.w + 'x' + v.h;
+      if (key === lastV) return;
+      lastV = key;
+      if (autoFit) fit();
+    }).observe(vp);
+  } else { window.addEventListener('resize', function () { if (autoFit) fit(); }); }
+}
+
+document.querySelectorAll('.viewer').forEach(initViewer);
+
+/* 下载：fetch → Blob。直接给 <a download> 在跨域/沙箱场景会静默失败 */
+document.querySelectorAll('[data-dl]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var name = btn.dataset.dl;
+    fetch(name, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+      .then(function (blob) {
+        var url = URL.createObjectURL(new Blob([blob], { type: 'application/json' }));
+        var a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        toast('已开始下载 <b>' + name + '</b>（' + Math.round(blob.size / 1024) + ' KB）');
+      })
+      .catch(function (err) {
+        toast('下载被拦截：' + err.message + '<br>改用「新标签打开原文件」后 Ctrl+S 另存，或换系统浏览器打开本页。', 8000);
+      });
+  });
+});
+
+/* 内嵌 iframe（预览面板）里浏览器禁止下载，提前说明 */
+try {
+  if (window.self !== window.top) {
+    var bar = document.createElement('div');
+    bar.style.cssText = 'background:#fff8e1;border-bottom:1px solid #f0d9a0;color:#7a5b00;' +
+      'font-size:13px;line-height:1.8;padding:10px 16px;';
+    bar.innerHTML = '当前在内嵌预览面板中，<b>下载会被沙箱拦截</b>（点了没反应就是这个原因）。' +
+      '请用系统浏览器直接打开本页 URL，或点「新标签打开原文件」后 Ctrl+S 另存。';
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+} catch (e) {}
+</script>
+</body>
+</html>
