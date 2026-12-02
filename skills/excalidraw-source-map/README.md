@@ -6,7 +6,9 @@
 
 ## 这是什么
 
-一个 Agent Skill：让 AI 在分析框架/库源码时，**不写大段文字，而是产出一张 Excalidraw 手绘链路图**。
+一个 Agent Skill：让 AI 在分析框架/库源码时，**先读懂再画图**——产出链路清单，再把代码摆成一张 Excalidraw 手绘链路图。
+
+图的质量 90% 由分析决定。所以技能分两段：前半段是**怎么取证、怎么列链路、怎么判断切多细**，后半段才是配色与排版。跳过前半段，视觉再合规也只是把错误的链路画得更漂亮。
 
 图里有三层，颜色只区分角色：
 
@@ -46,13 +48,15 @@ npx skills add 450AIE/skills --skill excalidraw-source-map -g
 ## 目录结构
 
 ```
-SKILL.md                      主文件（三层模型 / 工作流 / 红线 / 验收）
+SKILL.md                      主文件（三层模型 / 8 步工作流 / 7 条红线 / 双重验收）
+references/analysis-playbook.md  分析手册：取证切口、链路清单、节点粒度、详细度基准、分层拆图、复述测试
 references/design-tokens.md   色值、字号、留白等具体数值
 references/layout-patterns.md 排版、S 形走位、卡片数量、例外条件
 references/scene-format.md    .excalidraw JSON 字段、图片挂载、双向绑定
 references/variants.md        变体 A / B / C 的选择
 references/pitfalls.md        交付前自查、常见错误对照
 scripts/verify_excalidraw.py  几何与样式校验器（独立运行，不依赖模型）
+assets/chains-template.md     链路清单模板（画之前必须填）
 assets/template-minimal.excalidraw  起手模板
 ```
 
