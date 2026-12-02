@@ -14,6 +14,9 @@
   只能靠浏览器滚动条看，且缩放会糊。这里改成画布式查看器：
   滚轮在光标处缩放、拖动平移、双击复位、可全屏，SVG 矢量放大不糊。
 
+  图集页需要 `.excalidraw` 与同名 `.excalidraw.json`（同内容副本）并存：
+  部分静态服务只放行白名单扩展名，`.excalidraw` 直链 404 会让下载按钮点了没反应。
+
   依赖：无。不需要 Excalidraw、不需要 CDN。
 -->
 <style>
@@ -245,12 +248,26 @@ function initViewer(root) {
 
 document.querySelectorAll('.viewer').forEach(initViewer);
 
-/* 下载：fetch → Blob。直接给 <a download> 在跨域/沙箱场景会静默失败 */
+/* 下载：fetch → Blob。直接给 <a download> 在跨域/沙箱场景会静默失败。
+   预览面板一类的静态服务只放行已知扩展名，.excalidraw 直链会 404，
+   因此失败时回退到同内容的 <name>.excalidraw.json（构建时复制一份即可），
+   最后仍用 download 属性存回正确文件名。 */
+function grab(name) {
+  return fetch(name, { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+    .then(function (b) { if (b.size < 2000) throw new Error('空响应'); return b; })
+    .catch(function () {
+      return fetch(name + '.json', { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('.excalidraw 与 .json 副本都取不到（HTTP ' + r.status + '）');
+        return r.blob();
+      });
+    });
+}
+
 document.querySelectorAll('[data-dl]').forEach(function (btn) {
   btn.addEventListener('click', function () {
     var name = btn.dataset.dl;
-    fetch(name, { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+    grab(name)
       .then(function (blob) {
         var url = URL.createObjectURL(new Blob([blob], { type: 'application/json' }));
         var a = document.createElement('a');
