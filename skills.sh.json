@@ -1,0 +1,11 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Source code walkthrough",
+      "description": "Turn real source code into a diagram you can read from start to finish.",
+      "skills": ["excalidraw-source-map"]
+    }
+  ]
+}
