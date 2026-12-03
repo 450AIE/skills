@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
 description: '用 Excalidraw 制作「源码链路图」：先按取证→链路清单→分层拆图把源码读透，再把真实代码作为证据块贴在画布上，用红色手写编号批注和细线箭头串成一条能顺着读的调用链，产出 .excalidraw 场景、SVG 与可缩放平移的图集页。适用于 React/Vue 等框架源码梳理、渲染流程、diff 算法、hooks 原理、事件系统、调度器等需要「逐段看代码 + 看调用关系」的讲解图。'
-version: 1.3.0
+version: 1.4.0
 ---
 
 # 源码链路图
@@ -74,7 +74,7 @@ version: 1.3.0
 |---|---|
 | `references/analysis-playbook.md` | **开工第一件事**：取证切口、链路清单、节点粒度、详细度基准、分层拆图、复述测试 |
 | `references/design-tokens.md` | 需要具体色值、字号倍数、画布比例、留白数值时 |
-| `references/layout-patterns.md` | 排版、S 形走位、卡片数量、何时可放弃编号 |
+| `references/layout-patterns.md` | 三种排布（流水线 / 主干+支线 / 自由拓扑）、S 形走位、卡片数量、何时可放弃编号 |
 | `references/scene-format.md` | 写 `.excalidraw` JSON 时；文本元素必填字段、图片挂载、双向绑定 |
 | `references/variants.md` | 判断该用变体 A / B / C |
 | `references/pitfalls.md` | 交付前自查；批注怎么写；常见错误对照 |
