@@ -36,6 +36,8 @@ npx skills add 450AIE/skills --skill excalidraw-source-map -g
 
 不适用：纯概念图、需要精确排版的 UML / 时序图、印刷级矢量交付。
 
+**读完图还卡住怎么办**：不会自动加料。只有当你说"没看懂"、"给几个能跑的例子"、或同一个概念被追问第二次时，才会在图集页后面追加一个**专题**——不是更多理论，是几个能 `node` 跑出结果的完整示例，每个后面标注「哪一行生效、没有它会怎样」。规范见 `references/deep-dive.md`。
+
 ## 产物
 
 ```
@@ -55,6 +57,7 @@ references/layout-patterns.md 排版、S 形走位、卡片数量、例外条件
 references/scene-format.md    .excalidraw JSON 字段、图片挂载、双向绑定
 references/variants.md        变体 A / B / C 的选择
 references/pitfalls.md        交付前自查、常见错误对照
+references/deep-dive.md       按需专题：七节骨架、可运行示例的写法、落地约束（读者卡住时才用）
 scripts/verify_excalidraw.py  几何与样式校验器（独立运行，不依赖模型）
 assets/chains-template.md     链路清单模板（画之前必须填）
 assets/template-minimal.excalidraw  起手模板
