@@ -37,6 +37,8 @@ version: 1.5.0
 
 **不用**：纯概念图（改走变体 C）；需要精确排版的 UML / 时序图；印刷级矢量交付。
 
+**补充**：图交付后读者仍卡在某个概念上，走「按需专题」（见下）——但只在被要求时，不主动加。
+
 ## 工作流
 
 前四步是分析，后四步才是画。**不许跳步。** 细节全在 `references/analysis-playbook.md`。
@@ -98,7 +100,7 @@ version: 1.5.0
 | `references/scene-format.md` | 写 `.excalidraw` JSON 时；文本元素必填字段、图片挂载、双向绑定 |
 | `references/variants.md` | 判断该用变体 A / B / C |
 | `references/pitfalls.md` | 交付前自查；批注怎么写；常见错误对照 |
-| `references/deep-dive.md` | **仅当读者卡住、要求举例/讲透时**：专题的七节骨架、mini 兜底实现、可运行示例的四段式、落地页面的锚点与高亮约束 |
+| `references/deep-dive.md` | **仅当读者卡住、要求举例/讲透时**：专题的七节骨架、mini 兜底实现、可运行示例的三段式、落地页面的锚点与高亮约束 |
 | `assets/viewer.html` | 要给「图集页 / HTML 预览」时：现成的画布式查看器模板 |
 
 ## 验收
