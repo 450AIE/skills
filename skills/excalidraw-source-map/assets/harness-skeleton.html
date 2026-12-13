@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harness 源码图集 · 十维骨架</title>
+<!--
+  harness-skeleton —— 分析 agent harness / agent 框架时的起手页。
+  ────────────────────────────────────────────────────────────────
+  1. 整份复制，改 <title>、<h1>、.sub 里的仓库与提交号。
+  2. 填十个维度：每维先写「一句话结论」，再补可视化，最后贴源码。
+  3. 生成后跑：python scripts/build_page.py --in 本文件 --out 成品.html
+     —— 它会把 assets/atlas.css 与 assets/atlas.js 内联进来，产物是单文件。
+
+  四个组件（不要手写样式）：
+    .flw     表层流程条   ← scripts/render_flow.py
+    .ns      嵌套结构树   ← scripts/render_tree.py
+    .seq     时序图       ← scripts/render_sequence.py（自带 viewer）
+    .shot    源码截图     ← scripts/slice_source.py（真实行号）
+
+  每个要点前面必须有一张 .flw；数据结构章节必须有一棵 .ns；
+  多角色 + 有先后（fork / subagent / 日志 / 压缩 / 工具审批）用时序图。
+-->
+<!-- @atlas:css -->
+</head>
+<body>
+
+<header>
+  <h1>__REPO__ 的 agent harness：按十维读</h1>
+  <div class="sub">
+    基于 <code>__REPO__@__SHA__</code> 的真实源码。每个深色块都是<b>按行号从源文件切片</b>的代码，
+    箭头上的红字只解释「为什么走这条路」。先读 <code>00</code> 的十维地图，再挑关心的那一维往下读。
+  </div>
+</header>
+
+<nav>
+  <span class="brand">十维</span>
+  <a href="#primer">00 总览</a>
+  <a href="#trace">1 执行链路</a>
+  <a href="#data">2 数据结构</a>
+  <a href="#a31">3.1 插件</a>
+  <a href="#a32">3.2 工具权限</a>
+  <a href="#a33">3.3 沙箱</a>
+  <a href="#a34">3.4 提示词</a>
+  <a href="#a35">3.5 压缩</a>
+  <a href="#a36">3.6 fork</a>
+  <a href="#a37">3.7 subagent</a>
+  <a href="#a38">3.8 日志</a>
+  <a href="#a39">3.9 并发锁</a>
+  <a href="#a310">3.10 回退</a>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════════
+     00 总览：只讲「这台机器由几块组成」，不讲机制
+     ══════════════════════════════════════════════════════════════ -->
+<article class="topic first" id="primer">
+  <div class="hd">
+    <div class="head">
+      <span class="idx">00 · 总览</span>
+      <h2>十维地图：一个循环、一份日志、一圈钩子</h2>
+    </div>
+    <div class="meta">设计思路 · 分层 · 一张总装图</div>
+  </div>
+
+  <p class="lead">
+    一个循环在跑，所有发生过的事都记在一份日志上，界面和状态都是翻日志算出来的；
+    想加功能，就在循环的几个固定位置挂钩子。下面十节，就是这四句话的展开。
+  </p>
+
+  <div class="toc">
+    <span class="tt">本节</span>
+    <a href="#trace">1 整体执行链路</a>
+    <a href="#data">2 数据结构</a>
+    <a href="#aspects">3 要点细化（3.1–3.10）</a>
+  </div>
+
+  <h3 class="fl" id="p0"><span class="n">0</span>十维怎么读</h3>
+
+  <table class="cmp wide">
+    <thead><tr><th>维度</th><th>这一维只回答一个问题</th><th>至少要有</th></tr></thead>
+    <tbody>
+      <tr><td>1 执行链路</td><td>一次输入怎么跑到收尾，中途从哪几个口子退出</td><td>流程条 + 出口表</td></tr>
+      <tr><td>2 数据结构</td><td>有哪几个核心结构，谁装谁，谁是真相谁是投影</td><td>嵌套树</td></tr>
+      <tr><td>3.1 插件</td><td>怎么注册、在循环哪几个点生效、怎么撤</td><td>流程条 + 钩子权限表</td></tr>
+      <tr><td>3.2 工具权限</td><td>一次工具调用过几道关，规则还是模型说了算</td><td>时序图 + 权限矩阵</td></tr>
+      <tr><td>3.3 沙箱</td><td>管哪些操作、越权会怎样</td><td>表 + 进程链</td></tr>
+      <tr><td>3.4 提示词</td><td>system 怎么拼、缓存边界在哪、消息有哪几种</td><td>拼装流程条 + 类型表</td></tr>
+      <tr><td>3.5 压缩</td><td>何时压、谁来摘要、各类消息怎么处理</td><td>流程条 + 保留表</td></tr>
+      <tr><td>3.6 fork</td><td>切点怎么选、日志继承什么、要不要补收尾</td><td>时序图 + 切点表</td></tr>
+      <tr><td>3.7 subagent</td><td>同进程还是跨进程、并发多少、能继承什么</td><td>时序图 + 继承表</td></tr>
+      <tr><td>3.8 日志</td><td>写在哪、什么时候写、模型读的是不是它</td><td>时序图 + 事件表</td></tr>
+      <tr><td>3.9 并发锁</td><td>多 agent 抢同一资源时，粒度多大、失败怎样</td><td>冲突示意 + 粒度表</td></tr>
+      <tr><td>3.10 回退</td><td>怎么恢复、资源对不上怎么办</td><td>流程条 + 冲突分支表</td></tr>
+    </tbody>
+  </table>
+</article>
+
+<!-- ══════════════════════════════════════════════════════════════
+     1 整体执行链路
+     ══════════════════════════════════════════════════════════════ -->
+<article class="topic" id="trace">
+  <div class="hd">
+    <div class="head">
+      <span class="idx">1 · 执行链路</span>
+      <h2>一次输入怎么跑到收尾</h2>
+    </div>
+    <div class="meta">入口 · 两层循环 · 全部出口 · reason 对照</div>
+  </div>
+
+  <p class="lead">一条主线，两层循环；这一节只回答「走到哪算完，从哪几个口子退出」。</p>
+
+  <div class="toc">
+    <span class="tt">本节</span>
+    <a href="#t1">1.1 主线怎么走</a>
+    <a href="#t2">1.2 一轮什么时候结束</a>
+  </div>
+
+  <h3 class="fl" id="t1"><span class="n">1</span>主线：从收到消息到重新空闲</h3>
+
+  <p><b>一句话结论</b>：<code>__ENTRY__</code> 收下消息 → 起一次 turn → 每步问模型、跑工具 → 没有下一步就收尾。</p>
+
+  <!-- render_flow.py 产物贴这里；没有流程条 = 这一维没写完 -->
+  <!-- @flow: 主线流程 -->
+  <div class="flw">
+    <div class="flw-hd"><b>主线</b><i class="tag">一张</i><span>实线主干，虚线是条件才走</span></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>收到</b>入口</div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">1</span><code>send()</code>：去重、绑定附件、进队列</b><span>这一步只决定收不收</span></div></div>
+      <div class="flw-note">拒收的消息不进日志。</div>
+    </div>
+    <div class="flw-conn"><div class="cm"><span class="cl">有空才起</span></div></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>循环</b>turn</div>
+      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">2</span><code>step()</code>：问模型 → 有 tool-call 就跑工具</b><span>直到没有下一步</span></div></div>
+      <div class="flw-note">出口见 1.2。</div>
+    </div>
+  </div>
+
+  <p>补一句代码里读不出来的：主线和支线的区别是「谁 await 谁」，不是「谁先谁后」。</p>
+
+  <div class="cap">turn 主循环<span class="role">__FILE__:__LINE__ · 只贴判断出口的那几行</span></div>
+<pre class="sx" style="counter-reset:ln 566">
+<!-- 566 = 起始行 - 1；换成真实行号，不要手写行首数字 -->
+<span class="l"><span class="c">// 有结束理由 + 没有下一步 = 真的停</span></span>
+<span class="l">if (turnEnds &amp;&amp; this.inbox.nextStep.length === 0) <span class="k">return</span></span>
+<span class="l"><span class="c">// 队列里还有，就再走一小步</span></span>
+<span class="l">…</span>
+</pre>
+
+  <h3 class="fl" id="t2"><span class="n">2</span>一轮什么时候结束：全部出口</h3>
+
+  <p><b>一句话结论</b>：判据是「有没有 tool-call」以及「队列空不空」，不是「消息空不空」。</p>
+
+  <table class="cmp wide">
+    <thead><tr><th>出口</th><th>触发条件</th><th>reason</th><th>源码</th></tr></thead>
+    <tbody>
+      <tr><td>做完</td><td>这条回复里没有任何 <code>tool-call</code>，且 <code>next-step</code> 为空</td><td><code>completed</code></td><td><code>__FILE__:__LINE__</code></td></tr>
+      <tr><td>撞上限</td><td>任一步是 <code>max-tokens</code></td><td><code>max-tokens</code></td><td>…</td></tr>
+      <tr><td>被拦</td><td>插件在 <code>pre-step</code> 返回 reject</td><td><code>blocked</code></td><td>…</td></tr>
+      <tr><td>取消</td><td><code>cancel(cause)</code></td><td><code>aborted</code></td><td>…</td></tr>
+      <tr><td>出错</td><td>模型 / 工具 / 日志抛错</td><td><code>error</code></td><td>…</td></tr>
+    </tbody>
+  </table>
+</article>
+
+<!-- ══════════════════════════════════════════════════════════════
+     2 数据结构
+     ══════════════════════════════════════════════════════════════ -->
+<article class="topic" id="data">
+  <div class="hd">
+    <div class="head">
+      <span class="idx">2 · 数据结构</span>
+      <h2>谁装在谁里面，谁说了算</h2>
+    </div>
+    <div class="meta">按寿命分层 · 真相与投影 · 最多三层</div>
+  </div>
+
+  <p class="lead">先看包含关系，再看字段。这一节只回答「改一个东西，要经过谁」。</p>
+
+  <div class="toc"><span class="tt">本节</span><a href="#d1">2.1 嵌套结构</a><a href="#d2">2.2 字段与可变性</a></div>
+
+  <h3 class="fl" id="d1"><span class="n">1</span>嵌套结构：按寿命分三层</h3>
+
+  <!-- render_tree.py 产物贴这里；没有嵌套树 = 这一维没写完 -->
+  <!-- @tree: 核心结构 -->
+  <div class="ns">
+    <div class="ns-top">从外到内：进程里装了什么、谁会话说、哪一步在跑</div>
+    <div class="ns-b d1">
+      <div class="ns-h"><b>Context</b><em class="k">root</em><s>代码看世界的唯一窗口</s></div>
+      <div class="ns-why"><b>为什么这层要画出来</b>：插件之间不能互相 import，必须有中立的东西转接服务、代收监听、记账。</div>
+      <div class="ns-c">
+        <div class="ns-r"><span class="k">registry</span><span class="t">uid → Fiber，下面这棵树</span></div>
+        <div class="ns-b d2" style="margin:6px 10px 6px 0">
+          <div class="ns-h"><b>Fiber</b><em>一个插件</em><s>生命周期记录</s></div>
+          <div class="ns-c">
+            <div class="ns-r"><span class="k">ctx</span><span class="t">这个插件的视角</span></div>
+            <div class="ns-r"><span class="k">_disposables</span><span class="t">卸载时倒序冲账的账本</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p>三层是上限。第 4 层折成一张字段表，读者不会去数括号。</p>
+
+  <h3 class="fl" id="d2"><span class="n">2</span>字段与可变性</h3>
+
+  <table class="cmp wide">
+    <thead><tr><th>结构</th><th>活多久</th><th>谁持有</th><th>可变字段 / 谁有权改</th></tr></thead>
+    <tbody>
+      <tr><td><code>Context</code></td><td>进程</td><td>宿主</td><td>服务表：注册时可写，运行期只读</td></tr>
+      <tr><td><code>Session</code></td><td>会话</td><td>store</td><td><code>log</code> 只追加；投影是派生的</td></tr>
+      <tr><td><code>Agent</code></td><td>会话</td><td>store</td><td><code>phase</code> 由驱动独占改</td></tr>
+    </tbody>
+  </table>
+</article>
+
+<!-- ══════════════════════════════════════════════════════════════
+     3 要点细化：3.1–3.10
+     每节固定顺序：一句话结论 → .flw → 源码 → 补充 → 边界
+     小知识点用 <details class="pp-fold kf"> 折叠
+     ══════════════════════════════════════════════════════════════ -->
+<article class="topic" id="aspects">
+  <div class="hd">
+    <div class="head">
+      <span class="idx">3 · 要点细化</span>
+      <h2>十个决定，决定了这套 harness 的性格</h2>
+    </div>
+    <div class="meta">3.1 插件 · 3.2 工具权限 · 3.3 沙箱 · 3.4 提示词 · 3.5 压缩 · 3.6 fork · 3.7 subagent · 3.8 日志 · 3.9 并发锁 · 3.10 回退</div>
+  </div>
+
+  <div class="toc">
+    <span class="tt">本节</span>
+    <a href="#a31">3.1 插件</a><a href="#a32">3.2 工具权限</a><a href="#a33">3.3 沙箱</a>
+    <a href="#a34">3.4 提示词</a><a href="#a35">3.5 压缩</a><a href="#a36">3.6 fork</a>
+    <a href="#a37">3.7 subagent</a><a href="#a38">3.8 日志</a><a href="#a39">3.9 并发锁</a>
+    <a href="#a310">3.10 回退</a>
+  </div>
+
+  <!-- ── 3.1 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a31"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.1</span>插件：注册、生效、卸载</h3>
+  <p><b>一句话结论</b>：注册只保证装载；能不能改到循环，取决于它挂在哪个生命周期点。</p>
+  <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
+  <div class="flw">
+    <div class="flw-row">
+      <div class="flw-st"><b>入口</b></div>
+      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">1</span>这一步在做什么</b><span>条件是什么</span></div></div>
+      <div class="flw-note">下一跳是谁；失败会怎样</div>
+    </div>
+    <div class="flw-conn"><div class="cm"><span class="cl">为什么走到下一步</span></div></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>出口</b></div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>收尾</b><span>写回哪里</span></div></div>
+      <div class="flw-note">到这里这一维就讲完了</div>
+    </div>
+  </div>
+  <p>补一句：同一个位置，不同挂法的权限不一样——「能拦」和「能替它跑」是两档。</p>
+  <div class="cap">…<span class="role">文件:行号 · 为什么是这一行</span></div>
+<pre class="sx" style="counter-reset:ln 0">
+<span class="l">…</span>
+</pre>
+  <div class="note"><p><b>别踩这里</b>：注册成功不等于生效，依赖不满足时插件一直等着。</p></div>
+
+  <!-- ── 3.2 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a32"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.2</span>工具与权限：几道关，谁说了算</h3>
+  <p><b>一句话结论</b>：__TOOL_CONCLUSION__</p>
+  <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
+  <div class="flw">
+    <div class="flw-row">
+      <div class="flw-st"><b>入口</b></div>
+      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">1</span>这一步在做什么</b><span>条件是什么</span></div></div>
+      <div class="flw-note">下一跳是谁；失败会怎样</div>
+    </div>
+    <div class="flw-conn"><div class="cm"><span class="cl">为什么走到下一步</span></div></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>出口</b></div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>收尾</b><span>写回哪里</span></div></div>
+      <div class="flw-note">到这里这一维就讲完了</div>
+    </div>
+  </div>
+  <!-- @flow: 一次工具调用经过的关卡 -->
+  <table class="cmp wide">
+    <thead><tr><th>关卡</th><th>谁决定</th><th>拒绝后</th></tr></thead>
+    <tbody>
+      <tr><td>工具自身</td><td>参数校验</td><td>错误结果，不执行</td></tr>
+      <tr><td>策略 / 审批</td><td>规则或模型</td><td>错误结果或跳过</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ── 3.3 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a33"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.3</span>沙箱：控制哪些工具和操作</h3>
+  <p><b>一句话结论</b>：__SANDBOX_CONCLUSION__</p>
+  <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
+  <div class="flw">
+    <div class="flw-row">
+      <div class="flw-st"><b>入口</b></div>
+      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">1</span>这一步在做什么</b><span>条件是什么</span></div></div>
+      <div class="flw-note">下一跳是谁；失败会怎样</div>
+    </div>
+    <div class="flw-conn"><div class="cm"><span class="cl">为什么走到下一步</span></div></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>出口</b></div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>收尾</b><span>写回哪里</span></div></div>
+      <div class="flw-note">到这里这一维就讲完了</div>
+    </div>
+  </div>
+  <!-- @flow: 操作 → 是否受限 -->
+  <table class="cmp wide">
+    <thead><tr><th>操作</th><th>是否受限</th><th>越权后果</th></tr></thead>
+    <tbody><tr><td>文件写</td><td>…</td><td>…</td></tr></tbody>
+  </table>
+
+  <!-- ── 3.4 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a34"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.4</span>提示词：怎么拼、怎么缓存、有哪些消息</h3>
+  <p><b>一句话结论</b>：__PROMPT_CONCLUSION__</p>
+  <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
+  <div class="flw">
+    <div class="flw-row">
+      <div class="flw-st"><b>入口</b></div>
+      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">1</span>这一步在做什么</b><span>条件是什么</span></div></div>
+      <div class="flw-note">下一跳是谁；失败会怎样</div>
+    </div>
+    <div class="flw-conn"><div class="cm"><span class="cl">为什么走到下一步</span></div></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>出口</b></div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>收尾</b><span>写回哪里</span></div></div>
+      <div class="flw-note">到这里这一维就讲完了</div>
+    </div>
+  </div>
+  <!-- @flow: section 拼装顺序，从空到最终字符串 -->
+  <table class="cmp wide">
+    <thead><tr><th>消息类型</th><th>谁产生</th><th>给谁看</th></tr></thead>
+    <tbody><tr><td><code>system</code></td><td>装配期</td><td>模型</td></tr></tbody>
+  </table>
+
+  <!-- ── 3.5 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a35"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.5</span>上下文压缩：界限、摘要、写回</h3>
+  <p><b>一句话结论</b>：__COMPACT_CONCLUSION__</p>
+  <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
+  <div class="flw">
+    <div class="flw-row">
+      <div class="flw-st"><b>入口</b></div>
+      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">1</span>这一步在做什么</b><span>条件是什么</span></div></div>
+      <div class="flw-note">下一跳是谁；失败会怎样</div>
+    </div>
+    <div class="flw-conn"><div class="cm"><span class="cl">为什么走到下一步</span></div></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>出口</b></div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>收尾</b><span>写回哪里</span></div></div>
+      <div class="flw-note">到这里这一维就讲完了</div>
+    </div>
+  </div>
+  <!-- @flow: 触发 → 选段 → 摘要 → 写回 -->
+  <table class="cmp wide">
+    <thead><tr><th>消息类型</th><th>压缩时怎么处理</th></tr></thead>
+    <tbody><tr><td>system</td><td>…</td></tr></tbody>
+  </table>
+
+  <!-- ── 3.6 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a36"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.6</span>fork：切一刀，造一个新会话</h3>
+  <p><b>一句话结论</b>：__FORK_CONCLUSION__</p>
+  <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
+  <div class="flw">
+    <div class="flw-row">
+      <div class="flw-st"><b>入口</b></div>
+      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">1</span>这一步在做什么</b><span>条件是什么</span></div></div>
+      <div class="flw-note">下一跳是谁；失败会怎样</div>
+    </div>
+    <div class="flw-conn"><div class="cm"><span class="cl">为什么走到下一步</span></div></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>出口</b></div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>收尾</b><span>写回哪里</span></div></div>
+      <div class="flw-note">到这里这一维就讲完了</div>
+    </div>
+  </div>
+  <!-- @seq: 切点 → 取前缀 → 补收尾 → 新会话 -->
+  <table class="cmp wide">
+    <thead><tr><th>切点</th><th>要不要补收尾</th><th>新会话第一条是什么</th></tr></thead>
+    <tbody><tr><td>整轮结束</td><td>不用</td><td>种子事件</td></tr></tbody>
+  </table>
+
+  <!-- ── 3.7 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a37"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.7</span>subagent：同进程、几个、能继承什么</h3>
+  <p><b>一句话结论</b>：__SUBAGENT_CONCLUSION__</p>
+  <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
+  <div class="flw">
+    <div class="flw-row">
+      <div class="flw-st"><b>入口</b></div>
+      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">1</span>这一步在做什么</b><span>条件是什么</span></div></div>
+      <div class="flw-note">下一跳是谁；失败会怎样</div>
+    </div>
+    <div class="flw-conn"><div class="cm"><span class="cl">为什么走到下一步</span></div></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>出口</b></div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>收尾</b><span>写回哪里</span></div></div>
+      <div class="flw-note">到这里这一维就讲完了</div>
+    </div>
+  </div>
+  <!-- @seq: 父 → 运行时 → 子 → 工具 → 回传 -->
+  <table class="cmp wide">
+    <thead><tr><th>维度</th><th>继承父 agent</th><th>可覆盖 / 禁止</th></tr></thead>
+    <tbody>
+      <tr><td>模型</td><td>…</td><td>…</td></tr>
+      <tr><td>工具 / 插件</td><td>…</td><td>…</td></tr>
+      <tr><td>沙箱</td><td>…</td><td>…</td></tr>
+      <tr><td>再派生深度</td><td>…</td><td>…</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ── 3.8 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a38"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.8</span>日志：写在哪、什么时候写、模型读什么</h3>
+  <p><b>一句话结论</b>：__LOG_CONCLUSION__</p>
+  <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
+  <div class="flw">
+    <div class="flw-row">
+      <div class="flw-st"><b>入口</b></div>
+      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">1</span>这一步在做什么</b><span>条件是什么</span></div></div>
+      <div class="flw-note">下一跳是谁；失败会怎样</div>
+    </div>
+    <div class="flw-conn"><div class="cm"><span class="cl">为什么走到下一步</span></div></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>出口</b></div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>收尾</b><span>写回哪里</span></div></div>
+      <div class="flw-note">到这里这一维就讲完了</div>
+    </div>
+  </div>
+  <!-- @seq: append → 内存 → 投影 → 批写 → 磁盘 → 恢复 -->
+  <table class="cmp wide">
+    <thead><tr><th>事件</th><th>谁写</th><th>何时写</th><th>是真实发生的吗</th></tr></thead>
+    <tbody><tr><td><code>turn/start</code></td><td>循环</td><td>同步</td><td>是</td></tr></tbody>
+  </table>
+
+  <!-- ── 3.9 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a39"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.9</span>并发资源锁：粒度与失败行为</h3>
+  <p><b>一句话结论</b>：__LOCK_CONCLUSION__</p>
+  <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
+  <div class="flw">
+    <div class="flw-row">
+      <div class="flw-st"><b>入口</b></div>
+      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">1</span>这一步在做什么</b><span>条件是什么</span></div></div>
+      <div class="flw-note">下一跳是谁；失败会怎样</div>
+    </div>
+    <div class="flw-conn"><div class="cm"><span class="cl">为什么走到下一步</span></div></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>出口</b></div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>收尾</b><span>写回哪里</span></div></div>
+      <div class="flw-note">到这里这一维就讲完了</div>
+    </div>
+  </div>
+  <!-- @flow: 两个 agent 抢同一资源 -->
+  <table class="cmp wide">
+    <thead><tr><th>资源</th><th>手段</th><th>粒度</th><th>抢不到</th></tr></thead>
+    <tbody><tr><td>会话文件</td><td>…</td><td>…</td><td>…</td></tr></tbody>
+  </table>
+
+  <!-- ── 3.10 ────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a310"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.10</span>回退：恢复现场与对不上</h3>
+  <p><b>一句话结论</b>：__ROLLBACK_CONCLUSION__</p>
+  <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
+  <div class="flw">
+    <div class="flw-row">
+      <div class="flw-st"><b>入口</b></div>
+      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">1</span>这一步在做什么</b><span>条件是什么</span></div></div>
+      <div class="flw-note">下一跳是谁；失败会怎样</div>
+    </div>
+    <div class="flw-conn"><div class="cm"><span class="cl">为什么走到下一步</span></div></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>出口</b></div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>收尾</b><span>写回哪里</span></div></div>
+      <div class="flw-note">到这里这一维就讲完了</div>
+    </div>
+  </div>
+  <!-- @flow: 选回退点 → 校验 → 应用 → 修补日志 -->
+  <table class="cmp wide">
+    <thead><tr><th>情况</th><th>怎么处理</th></tr></thead>
+    <tbody>
+      <tr><td>资源已经不见</td><td>…</td></tr>
+      <tr><td>资源被用户改过</td><td>…</td></tr>
+    </tbody>
+  </table>
+</article>
+
+<!-- @atlas:js -->
+</body>
+</html>

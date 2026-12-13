@@ -29,7 +29,8 @@
 3. **每篇开头必须有 `.toc`**，一行铺开，条目 = 该篇的 h3。目录是读者判断「还要读多久」的唯一依据。
 4. **正文 `<article>` 是静态的**，不要塞进由 JS 渲染的容器（会被覆盖）。图集数据由 JS 注入时，专题写在注入容器之后。
 
-起手直接复制 `assets/atlas-skeleton.html`——样式与六类组件都在里面，改文字即可。
+起手直接复制 `assets/atlas-skeleton.html`（通用）或 `assets/harness-skeleton.html`（harness 十维）——
+组件实例都在里面，改文字即可；样式由 `scripts/build_page.py` 从 `assets/atlas.css` 注入。
 
 ---
 
@@ -91,6 +92,8 @@
 
 | 你要表达 | 用 | 不要用 |
 |---|---|---|
+| 表层流程：这一步做什么、下一跳是谁 | `.flw` 流程条（`render_flow.py`） | 一上来就贴源码 |
+| 多角色 + 有先后：谁先调谁 | `.seq` 时序图（`render_sequence.py`） | 用流程条硬凑顺序 |
 | 真实代码，且行号可回查 | `.shot` + `pre.sx`（`source-shots.md`） | `pre.code` 手抄 |
 | 对象里套对象、字段从哪来 | `.ns`（`structure-views.md`） | 一张平铺字段表 |
 | 一段连续区间被切成几份 | `.segs`（比例条）或 SVG 条带 | 三个圆点 + 箭头 |

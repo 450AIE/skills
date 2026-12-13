@@ -252,7 +252,68 @@ def check_svg(text: str, rep: Report) -> None:
                     "dominant-baseline，同一张图里文字基线会不一致")
 
 
-def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160) -> Report:
+def check_harness(text: str, rep: Report) -> None:
+    """十维骨架与四类组件的硬检查（只在 --harness 时跑）。
+
+    这些不是风格问题：缺一条流程条，读者就得先啃源码；缺一棵嵌套树，
+    数据结构那一章就只剩字段表。查看器没有 data-zoom 则全屏/拖动全失效。
+    """
+    dims = ["3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8", "3.9", "3.10"]
+    for d in dims:
+        if not re.search(r'<span class="n"[^>]*>\s*%s\s*</span>' % re.escape(d), text):
+            rep.add("error", 0, "harness-dim", "缺 3.%s 这一维" % d.split(".")[1])
+
+    def section(start_id: str) -> str:
+        m = re.search(r'<h3[^>]*\bid="%s"' % re.escape(start_id), text)
+        if not m:
+            return ""
+        rest = text[m.start():]
+        nxt = re.search(r'<h3[^>]*\bid="|</article>', rest[10:])
+        return rest[:nxt.start() + 10] if nxt else rest
+
+    # 链路章：必须有一条流程条
+    trace = text[text.find('id="trace"'):] if 'id="trace"' in text else ""
+    if 'id="trace"' in text and 'class="flw"' not in trace[:trace.find("</article>")]:
+        rep.add("error", line_of(text, text.find('id="trace"')), "harness-flow",
+                "执行链路章没有 .flw 流程条")
+
+    # 数据结构章：必须有一棵嵌套树
+    if 'id="data"' in text:
+        seg = text[text.find('id="data"'):]
+        seg = seg[:seg.find("</article>")]
+        if 'class="ns"' not in seg:
+            rep.add("error", line_of(text, text.find('id="data"')), "harness-tree",
+                    "数据结构章没有 .ns 嵌套树")
+
+    # 3.1–3.10 每一维：至少有一条流程条或一张时序图
+    for i in range(31, 311):
+        sid = "a%d" % i
+        seg = section(sid)
+        if not seg:
+            continue
+        if 'class="flw"' not in seg and 'class="seq"' not in seg:
+            line = line_of(text, text.find('id="%s"' % sid))
+            rep.add("error", line, "harness-visual", "%s 这一维既没有流程条也没有时序图" % sid)
+
+    # 查看器：必须带 data-zoom，否则 atlas.js 不接管
+    for m in re.finditer(r'<div class="viewer"([^>]*)>', text):
+        if "data-zoom" not in m.group(1):
+            rep.add("error", line_of(text, m.start()), "viewer-zoom",
+                    "viewer 缺 data-zoom：滚轮/拖动/全屏都不会生效")
+
+    # 注入后必须有退出按钮（未注入时给 warning，提醒跑 build_page）
+    if 'class="viewer"' in text and "vfs-exit" not in text:
+        rep.add("warn", 0, "viewer-inject", "页面里没有「退出全屏」按钮，先跑 build_page.py 注入 atlas.js")
+
+    # 图内字号：低于 11px 直接算错
+    for m in re.finditer(r'<text\b[^>]*font-size="([\d.]+)"[^>]*>', text):
+        size = float(m.group(1))
+        if size < 11:
+            rep.add("warn", line_of(text, m.start()), "svg-font",
+                    "图内文字 %.1fpx < 11px，读者得放大才看得清" % size)
+
+
+def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool = False) -> Report:
     rep = Report(path)
     text = path.read_text(encoding="utf-8", errors="replace")
     # 顺序很重要：先遮注释，再遮 style/script。
@@ -268,6 +329,8 @@ def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160) -> Report:
     check_markdown(text, rep)
     check_sx(text, rep, sx_max)
     check_svg(text, rep)
+    if harness:
+        check_harness(text, rep)
     return rep
 
 
@@ -284,6 +347,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="由 JS 注入、不该要求静态 id 的锚点正则，默认 ^f\\d+$")
     ap.add_argument("--sx-max", type=int, default=160,
                     help="pre.sx 单行字符数告警阈值，默认 160")
+    ap.add_argument("--harness", action="store_true",
+                    help="按 harness 十维检查：节是否齐全、每维有没有流程图、数据结构有没有嵌套树")
     args = ap.parse_args(argv)
 
     dynamic = re.compile(args.dynamic_anchor)
@@ -293,7 +358,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"没有 HTML 文件：{target}", file=sys.stderr)
         return 1
 
-    reports = [lint(f, dynamic, args.sx_max) for f in files]
+    reports = [lint(f, dynamic, args.sx_max, args.harness) for f in files]
     total_err = sum(len(r.errors) for r in reports)
     total_warn = sum(len(r.warns) for r in reports)
 

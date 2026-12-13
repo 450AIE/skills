@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
-description: '把源码讲成一份能顺着读下去的图集：先按取证→链路清单→分层拆图把源码读透，再用带真实行号的源码截图、嵌套数据结构视图、内联 SVG 和可运行沙盒，按 L0/L1/L2 渐进式披露组织成一页 HTML。适用于框架/库源码梳理、调用链、渲染流程、父子会话 forks、subagent、调度器、插件系统等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 2.0.0
+description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十维（执行链路、数据结构、插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
+version: 3.0.0
 ---
 
 # 源码图集
@@ -12,23 +12,72 @@ version: 2.0.0
 
 > **质量 90% 由分析决定，不是由排版决定。**
 > 漏了一个分支，做得再精细也只是把错误摆得更好看。
-> 动笔前必须先读 `references/analysis-playbook.md`，把链路清单做出来。
+> 动笔前必须先读 `references/analysis-playbook.md`；分析的是 harness 时，先读 `references/harness-lenses.md`。
 
 ---
 
-## 两条交付路线
+## 两条入口，三种交付
 
-| 路线 | 产物 | 什么时候用 |
+| 入口 / 路线 | 产物 | 什么时候用 |
 |---|---|---|
-| **A · 图集页（默认）** | 一个 HTML，含正文、源码截图、结构视图、SVG、沙盒 | 要讲清「怎么走 + 为什么」，读者会反复回来查 |
+| **A · harness 十维页（默认）** | 一个 HTML：00 总览 + 十维正文，含源码卡、嵌套树、流程条、时序图 | 被分析的是 agent harness / agent 框架 |
+| **A′ · 通用图集页** | 同上，但按「链路清单」组织，不套十维 | 渲染引擎、编译器、网络库等非 harness 项目 |
 | **B · Excalidraw 画布** | `.excalidraw` + PNG/SVG | 明确要求白板/手绘风，或只想要一张全景图 |
 
-A 的规范：`references/atlas.md`（页面）· `source-shots.md`（截图）· `structure-views.md`（嵌套结构）· `diagrams.md`（SVG）· `sandbox.md`（沙盒）。
+A 的规范：`references/harness-lenses.md`（十维）+ `references/visual-system.md`（技术栈与组件）+
+`atlas.md`（页面）· `source-shots.md`（源码卡）· `structure-views.md`（嵌套结构）· `diagrams.md`（SVG）· `sandbox.md`（沙盒）。
 B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-format.md` · `variants.md`，校验用 `scripts/verify_excalidraw.py`。
 
-两条路线共用同一套分析流程和你下面这些红线。**先分析，再选形态。**
+三条路线共用同一套分析流程和你下面这些红线。**先分析，再选形态。**
 
 ---
+
+## 十维：harness 的固定分析角度
+
+分析 harness 时，这十维就是页面骨架。**缺一维视为未完成**；每一维都要有「一句话结论 + 一张图 + 一块源码」。
+
+| # | 维度 | 必答的核心问题 |
+|---|---|---|
+| 1 | 整体执行链路 | 几层循环？**一轮的终止条件有哪些**？每个出口对应哪个 reason？ |
+| 2 | 数据结构 | 有哪几个核心结构、各活多久、谁持有谁、谁是真相谁是投影 |
+| 3.1 | 插件 | 怎么注册、在 loop 哪几个点生效、怎么卸载 |
+| 3.2 | 工具与权限 | 支持 code mode / PTC 吗？几层审批？规则还是模型审批？ |
+| 3.3 | 沙箱 | 管哪些工具和操作、越权后果、平台差异 |
+| 3.4 | 提示词 | 缓存策略、system 怎么拼、工具怎么进、AGENTS.md 与个性化怎么注入、有哪些消息类型 |
+| 3.5 | 上下文压缩 | 界限、是否另起模型摘要、压缩提示词、对各类消息怎么处理 |
+| 3.6 | fork | 实现原理、切点、日志继承与补收尾 |
+| 3.7 | subagent | 进程模型、并发上限、模型/工具/沙箱继承、最大深度、消息回传、自我认知 |
+| 3.8 | 日志 | 写在哪、时机、先入库还是先投影、崩溃怎么恢复 |
+| 3.9 | 并发资源锁 | 多 agent 抢同一资源的手段、粒度、失败行为 |
+| 3.10 | 回退 | 怎么恢复现场；资源不见或被改过怎么办 |
+
+每一维的取证清单、产物要求和常见坑，在 `references/harness-lenses.md`。**不要凭记忆填表**：
+写「没有这个能力」也要给出「查了哪里、为什么判断没有」。
+
+---
+
+## 视觉系统：四类图，一套交互
+
+| 要表达 | 组件 | 生成方式 |
+|---|---|---|
+| 表层流程：这一步做什么、下一跳是谁 | `.flw` 流程条 | `scripts/render_flow.py` |
+| 包含关系：谁装在谁里面 | `.ns` 嵌套树 | `scripts/render_tree.py` |
+| 跨角色顺序：谁先调谁 | `.seq` 时序图 | `scripts/render_sequence.py` |
+| 真实代码：哪一行生效 | `.shot` + `pre.sx` | `scripts/slice_source.py` |
+
+四条硬约束：
+
+1. **每个要点前面必须有一条 `.flw`**。读者先看现象，再看源码。
+2. **数据结构必须有一棵 `.ns`**，最多 3 层；字段表只能补充。
+3. **凡两个以上角色 + 有先后**，用时序图；角色名写源码标识符，中文作用放下面小字。
+4. **大图必须能放大、能拖动、能全屏、能退出全屏**（按钮 + Esc）。统一用 `.viewer[data-zoom]`，
+   `scripts/build_page.py` 注入的 `atlas.js` 会自动补控件，**不要手写按钮**。
+
+技术栈是**零第三方依赖**：纯 HTML/CSS/内联 SVG + 一段内联 JS，Python 标准库生成，单文件离线可开。
+理由与反模式在 `references/visual-system.md`。
+
+---
+
 
 ## 三层模型
 
@@ -70,18 +119,34 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 
 ## 工作流
 
-前五步是分析，后五步是产出，第十步是把手艺存回去。**不许跳步，也不许改完就停。**
+分析在产出之前，图在正文之前，验收在交付之前。**不许跳步，也不许改完就停。**
 
-1. **取证** — 四类切口定位入口：注册/装配点、公共 API、框架回调、状态变更。往下追每一跳，记 `文件:行号`，不记印象。异步处标断点（`await` 前后是两段）。
-2. **列链路清单** — 用 `assets/chains-template.md` 填表。**填不满不许动笔**，写不出「为何在链上」的节点直接删。
-3. **定粒度** — 一块截图 = 一个决策单元。有独立分支 → 单独一块；纯搬运一行 → 并进调用方；> 20 行拆，< 6 行并。
-4. **分层** — L0 只标阶段边界；L1 一机制一张截图；L2 一个难点一张结构图或一个沙盒。单篇 > 16 个决策点就拆篇。
-5. **切片** — 用 `scripts/slice_source.py` 生成截图，不手拼；已有块太长用 `scripts/trim_sx.py` 裁。留签名、分支条件、状态写入、调用下一跳；**简单判断不贴代码**，省略写 `.gap` 并说明省掉的是哪部分。
-6. **补结构** — 凡出现「三层名词」或「半初始化状态」，插一张 `.ns` 结构视图（`structure-views.md`）。
-7. **画关系** — 只在需要同时看两个位置时画 SVG：分叉、时序、区间、分层（`diagrams.md`）。
-8. **做证明** — 读者会问「凭什么」的地方，放一个能 `node` 跑的沙盒：代码 → 真实输出 → 生效点（`sandbox.md`）。
-9. **验收** — 跑脚本 + 截图 + 复述测试（见下）。
-10. **推送** — 改完 skill 立刻提交并推到 GitHub，不留未提交改动。`~/.workbuddy/skills/excalidraw-source-map` 是指向 `RaccoonWork/github-skills` 的 junction，改这里就是改仓库本体：
+1. **建十维表** — 用 `references/harness-lenses.md` 的十项，每维先填：有/无、主文件、一句话结论。
+   填不出的维度标 `?`，不许猜；猜出来的结论最后一定会被源码打脸。
+2. **逐维取证** — 按每一维的「取证清单」找符号，记 `文件:行号`。四类切口：注册/装配点、公共 API、
+   框架回调、状态变更。异步处标断点（`await` 前后是两段）。判断「没有这个能力」也要留下查过的位置。
+3. **定图的形状** — 每维先想「读者要看的是流程、包含、还是顺序」：
+   流程 → `.flw`；包含 → `.ns`；跨角色顺序 → `.seq`；真实代码 → `.shot`。选错形状比写错字更伤。
+4. **切片** — 用 `scripts/slice_source.py` 生成源码卡，不手拼；太长用 `scripts/trim_sx.py` 裁。
+   留签名、分支条件、状态写入、调用下一跳；简单判断不贴代码，省略写 `.gap` 并说明省掉的是什么。
+5. **生成图** — 写 JSON，跑脚本，不手摆坐标：
+   ```bash
+   python scripts/render_flow.py     --in flow.json --out flow.html
+   python scripts/render_tree.py     --in tree.json --out tree.html
+   python scripts/render_sequence.py --in seq.json  --out seq.html
+   ```
+   JSON 的字段说明在每个脚本的 docstring 里；改样式改 `assets/atlas.css`，不要改生成结果。
+6. **组装页面** — 复制 `assets/harness-skeleton.html`，按十维填内容；把第 5 步的片段贴到对应
+   `<!-- @flow: … -->` 占位处。非 harness 项目用 `assets/atlas-skeleton.html`，按链路清单组织。
+7. **注入资源** — 生成单文件页面（样式与交互内联，离线可开）：
+   ```bash
+   python scripts/build_page.py --in page.tpl.html --out page.html
+   ```
+   幂等：重复跑不会叠两份样式。
+8. **验收** — 结构脚本 + 截图 + 复述测试（见下）。**图里的字必须能在 100% 下读清**；
+   放大靠查看器，不靠把字号调到 20px。
+9. **推送** — 改完 skill 立刻提交并推到 GitHub，不留未提交改动。`~/.workbuddy/skills/excalidraw-source-map`
+   是指向 `RaccoonWork/github-skills` 的 junction，改这里就是改仓库本体：
 
 ```bash
 cd /c/Users/11048/RaccoonWork/github-skills
@@ -126,6 +191,15 @@ git push origin main
 - 省略必须显式：`.gap` 行写清**省掉的是什么**（「与切点无关的两个分支」），不是只写省了几行。
 - 缩进按语义重排，不按源码原样：同层一律顶格，只有真实嵌套缩进，**每级 2 空格**；原样搬 3–5 层 tab 会看起来像整块居中。
 
+**可视化类**
+
+- **每个要点前没有 `.flw` 流程条 → 未完成。** 读者不能在第一步就撞源码。
+- **数据结构章节没有 `.ns` 嵌套树 → 未完成。** 字段表替代不了包含关系。
+- 时序图的角色名写成纯中文（「发起方」）而不带源码标识符（`fork(boundary?)`）→ 未完成。
+- 大图没包 `.viewer[data-zoom]`，或全屏后**没有「退出全屏」按钮**、不能拖动缩放 → 未完成。
+- 手写查看器按钮 / 手摆 SVG 坐标 → 未完成；用 `build_page.py` 与 `render_*.py`。
+- 图内正文 < 11px、角色名 < 13px → 放大才读得清，等于没设计。
+
 **结构类**
 
 - 嵌套视图最多 3 层；第 4 层折成字段表。
@@ -148,17 +222,20 @@ git push origin main
 
 | 文件 | 什么时候读 |
 |---|---|
-| `references/analysis-playbook.md` | **开工第一件事**：取证切口、链路清单、节点粒度、分层拆图、复述测试 |
+| `references/harness-lenses.md` | **分析 harness 的第一件事**：十维的必答问题、取证清单、产物要求、常见坑 |
+| `references/visual-system.md` | 选组件、定字号、查查看器行为、避免反模式 |
+| `references/analysis-playbook.md` | 非 harness 项目的第一件事：取证切口、链路清单、节点粒度、分层拆图 |
 | `references/atlas.md` | 起页面、定章节形状、选组件、渐进式披露的具体写法 |
 | `references/source-shots.md` | 切代码块、写注释、高亮、行号与窗口条规范 |
 | `references/structure-views.md` | 讲「谁装在谁里面」、字段取值域、事件序列 |
-| `references/diagrams.md` | 画内联 SVG：坐标、字号、留白、箭头、配色 |
+| `references/diagrams.md` | 手画内联 SVG：坐标、字号、留白、箭头、配色 |
 | `references/sandbox.md` | 写可运行示例：mini 实现、真实输出、生效点 |
 | `references/deep-dive.md` | **仅当读者卡住、要求举例/讲透时**：专题骨架与素材分工 |
 | `references/design-tokens.md` · `layout-patterns.md` · `scene-format.md` · `variants.md` | 只在走路线 B（Excalidraw 画布）时 |
 | `references/pitfalls.md` | 交付前自查对照 |
-| `assets/atlas-skeleton.html` | **起手复制**：完整页面骨架 + 六类组件实例 + 全部 CSS |
-| `assets/chains-template.md` | 链路清单模板（动笔前必须填） |
+| `assets/harness-skeleton.html` | **harness 起手复制**：十维骨架 + 四类组件实例 + 注入占位 |
+| `assets/atlas-skeleton.html` · `assets/atlas.css` · `assets/atlas.js` | 通用骨架；样式与查看器交互（由 build_page 注入） |
+| `assets/chains-template.md` | 非 harness 项目的链路清单模板（动笔前必须填） |
 | `assets/template-minimal.excalidraw` · `assets/viewer.html` | 路线 B 的起手模板与查看器 |
 
 ---
@@ -170,12 +247,17 @@ git push origin main
 第一关，结构：生成后必须跑脚本，不要靠肉眼。
 
 ```bash
-python scripts/lint_atlas.py <页面.html>          # 标签配对/死锚点/目录同步/编号漂移/Markdown 残留
+python scripts/build_page.py --in <页面.html> --check   # 样式与查看器脚本已内联？
+python scripts/lint_atlas.py <页面.html> [--harness]    # 标签配对/死锚点/编号漂移；--harness 另查十维与组件
 python scripts/probe_page.py <页面.html> --id <篇> --out-dir /tmp/probe
 python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --height 3000
 ```
 
-截图至少看三处：**第一张源码截图**（行号是否对齐）、**任意一张 SVG**（文字是否压框）、**任意一个 `.ns`**（第三层是否还看得清）。
+截图至少看四处：**第一张源码卡**（行号是否对齐）、**任意一张 SVG / 时序图**（文字是否压框、标签是否重叠）、
+**任意一棵 `.ns`**（第三层是否还看得清）、**一个 `.viewer`**（点全屏 → 拖动 → 点「退出全屏 ✕」，三件事都要成）。
+
+`--harness` 会检查：十维的节是否齐全、每节是否有流程条、数据结构是否有嵌套树、
+每个 `<svg>` 是否有 `viewBox`、查看器是否带 `data-zoom` 且能退出。缺项直接判失败，不要手改断言去绕。
 
 路线 B 用：
 

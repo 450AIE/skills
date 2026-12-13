@@ -6,15 +6,18 @@
 
 ## 这是什么
 
-一个 Agent Skill：让 AI 在分析框架/库源码时，**先读懂再产出**——先列链路清单，再把真实代码按 `文件:行号` 切成截图，配上结构视图、示意图和能跑的沙盒，组织成一页可按锚点跳转的 HTML 图集。
+一个 Agent Skill：让 AI 在分析框架/库源码时，**先读懂再产出**——先列链路清单，再把真实代码按 `文件:行号` 切成截图，配上嵌套结构树、表层流程条、时序图和能跑的沙盒，组织成一页可按锚点跳转的 HTML 图集。
+
+分析 **agent harness / agent 框架**时，默认按**固定十维**走：执行链路、数据结构、插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退。每一维的必答问题与取证清单在 `references/harness-lenses.md`，缺一维视为未完成。
 
 质量 90% 由分析决定。所以技能前半段是**怎么取证、怎么列链路、怎么判断切多细**，后半段才是组件与排版。跳过前半段，做得再精细也只是把错误的链路摆得更漂亮。
 
-## 两条路线
+## 三条路线
 
 | 路线 | 产物 | 用途 |
 |---|---|---|
-| **A · 图集页（默认）** | 一个 HTML：正文 + 源码截图 + 嵌套结构视图 + 内联 SVG + 沙盒 | 要讲清「怎么走 + 为什么」，读者会反复回来查 |
+| **A · harness 十维页（默认）** | 一个 HTML：00 总览 + 十维正文 + 四类图 + 源码卡 | 被分析的是 agent harness / 框架 |
+| **A′ · 通用图集页** | 同上，按链路清单组织 | 渲染引擎、编译器、网络库等 |
 | **B · Excalidraw 画布** | `.excalidraw` + PNG/SVG | 明确要白板/手绘风，或只要一张全景图 |
 
 ## 三层披露
@@ -29,18 +32,25 @@
 
 层间用**同一个名字**衔接：L0 图里的「④ 写回日志」= 第 4 节标题 = 截图里 `append()` 那一行。
 
-## 六类组件
+## 四类图，一套交互
 
-| 要表达 | 组件 | 规范 |
+| 要表达 | 组件 | 生成方式 |
 |---|---|---|
-| 真实代码，行号可回查 | `.shot` + `pre.sx` | `source-shots.md` |
-| 对象套对象、字段从哪来 | `.ns` 嵌套树 | `structure-views.md` |
-| 分支 / 时序 / 区间 | 内联 SVG | `diagrams.md` |
-| 能跑出结果的证明 | 代码 → 输出 → 生效点 | `sandbox.md` |
-| 两方案对照 | `table.cmp` | `atlas.md` |
-| 一句必须记住的话 | `.note` | `atlas.md` |
+| 表层流程：这一步做什么、下一跳是谁 | `.flw` 流程条 | `render_flow.py` |
+| 对象套对象、字段从哪来 | `.ns` 嵌套树 | `render_tree.py` |
+| 跨角色顺序：谁先调谁 | `.seq` 时序图 | `render_sequence.py` |
+| 真实代码，行号可回查 | `.shot` + `pre.sx` | `slice_source.py` |
 
-铁律：**截图只贴关键 8–20 行，每 2–3 行一条注释；行号由计数器生成，永不手写。**
+附加组件：`table.cmp`（对照）、`.note`（一句必记）、`.segs`（区间比例）、`.hook`（生效点）、`.pp-fold`（小知识折叠）。
+
+四条铁律：
+
+1. **每个要点前必须有 `.flw`**；数据结构章必须有 `.ns`，最多 3 层。
+2. **多角色 + 有先后**用时序图；角色名写源码标识符，中文作用放下方小字。
+3. 大图一律 `.viewer[data-zoom]`：滚轮缩放、拖动、全屏、**必须能退出全屏**（按钮 + Esc）。
+4. 技术栈零第三方依赖：纯 HTML/CSS/内联 SVG + 一段内联 JS，Python 标准库生成，单文件离线可开。
+
+规范见 `references/visual-system.md`。
 
 ## 安装
 
@@ -64,9 +74,11 @@ npx skills add 450AIE/skills --skill excalidraw-source-map -g
 ## 目录结构
 
 ```
-SKILL.md                      主干：两条路线 / 三层模型 / 渐进式披露 / 9 步工作流 / 红线 / 三关验收
+SKILL.md                      主干：三条路线 / 十维 / 四类图 / 9 步工作流 / 红线 / 三关验收
 references/
-  analysis-playbook.md        取证切口、链路清单、节点粒度、分层拆图、复述测试（必读）
+  harness-lenses.md           harness 十维：必答问题、取证清单、产物要求、常见坑（必读）
+  visual-system.md            技术栈与视觉系统：组件选择、字号下限、查看器行为、反模式
+  analysis-playbook.md        取证切口、链路清单、节点粒度、分层拆图、复述测试
   atlas.md                    图集页：骨架、章节形状、组件选择、长页面三个坑
   source-shots.md             源码截图：留什么删什么、注释怎么写、行号机制、高亮语义
   structure-views.md          嵌套数据结构：三层上限、字段取值域、事件序列
@@ -79,14 +91,20 @@ references/
   variants.md                 变体 A / B / C 的选择
   pitfalls.md                 交付前自查对照
 scripts/
+  build_page.py               把 atlas.css / atlas.js 内联进页面（幂等，产物单文件离线可开）
+  render_flow.py              JSON → .flw 表层流程条
+  render_tree.py              JSON → .ns 嵌套结构树
+  render_sequence.py          JSON → 内联 SVG 时序图（自带可缩放全屏查看器）
   slice_source.py             按 文件:行号 切片 → 直接产出 pre.sx（自动转义/着色/行号/gap）
   probe_page.py               从大页面抽出单篇 → 独立探针页（避免 #anchor 白屏）
   shoot.py                    无头截图 + 裁切（自动探测 Chrome/Edge）
   trim_sx.py                  把已有截图裁成「只留几行 + gap」，行号自动重算
-  lint_atlas.py               结构校验：标签配对/死锚点/目录同步/编号漂移/Markdown 残留
+  lint_atlas.py               结构校验；--harness 另查十维齐全、每维有流程图、数据结构有嵌套树
   verify_excalidraw.py        画布路线的几何与样式校验
 assets/
-  atlas-skeleton.html         起手复制：完整页面 + 六类组件实例 + 全部 CSS
+  harness-skeleton.html       harness 起手复制：十维骨架 + 组件实例 + 注入占位
+  atlas.css / atlas.js        统一样式与查看器交互（由 build_page.py 注入）
+  atlas-skeleton.html         通用起手复制：页面 + 组件实例（同样走注入）
   shot-template.html          反面/正面：同一段逻辑的两种截法
   chains-template.md          链路清单模板（动笔前必须填）
   template-minimal.excalidraw 画布起手模板
@@ -104,8 +122,13 @@ python scripts/slice_source.py src/session/index.ts --start 879 --end 902 \
 python scripts/trim_sx.py docs/atlas.html --rg "L2205–L2206" --keep 2205,2206,2241,2249 \
     --note 2241:"中间是 setup 回调与两个分支，与切点无关"
 
-# 结构校验（0 error 才算过）
-python scripts/lint_atlas.py docs/atlas.html
+# 起手：复制骨架 → 生成图 → 注入样式，产出单文件
+python scripts/render_flow.py --in flow.json --out flow.html
+python scripts/render_sequence.py --in seq.json --out seq.html
+python scripts/build_page.py --in page.tpl.html --out page.html
+
+# 结构校验（0 error 才算过；harness 页面加 --harness）
+python scripts/lint_atlas.py docs/atlas.html --harness
 
 # 抽一篇做探针页，再截图看渲染
 python scripts/probe_page.py docs/atlas.html --id fork --out-dir /tmp/probe
@@ -116,7 +139,7 @@ python scripts/shoot.py --page /tmp/probe/probe_fork.html --out /tmp/fork.png \
 python scripts/verify_excalidraw.py <文件或目录> [--variant A|B|C]
 ```
 
-五个脚本都零依赖（`shoot.py` 的裁切功能才需要 Pillow，没装会跳过裁切）。
+所有脚本都零依赖（`shoot.py` 的裁切功能才需要 Pillow，没装会跳过裁切）。
 
 ## 设计取向
 
