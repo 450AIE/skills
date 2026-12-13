@@ -1,0 +1,449 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2372" height="2773" viewBox="0 0 2372 2773">
+<rect width="2372" height="2773" fill="#ffffff"/>
+<defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#e03131"/></marker></defs>
+<path d="M700 56 L796 56" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="748" y="44" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">人设只是位置表里的两个固定格</text>
+<path d="M1496 56 L1592 56" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1544" y="44" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">插件按位置登记自己的段</text>
+<path d="M1942 277 C1942 352 1942 403 1942 478" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1942" y="377" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">段、变量、工具三样都登记在同一套层里</text>
+<path d="M1592 534 L1496 534" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1544" y="522" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">登记齐了，先定怎么排队</text>
+<path d="M796 534 L700 534" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="748" y="522" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">按规则把各层登记收进来</text>
+<path d="M350 840 C350 915 350 915 350 990" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="350" y="915" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">登记是静态的，值要每次现算</text>
+<path d="M700 1046 L796 1046" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="748" y="1034" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">材料齐了，段按编号排好再逐个求值</text>
+<path d="M1496 1046 L1592 1046" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1544" y="1034" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">段文本在这里真正拼成提示词</text>
+<path d="M1942 1301 C1942 1376 1942 1495 1942 1570" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1942" y="1435" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">拼好的成品留一处整体改写挂点</text>
+<path d="M1592 1626 L1496 1626" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1544" y="1614" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">改写后的段再定稿成可落盘的形状</text>
+<path d="M796 1626 L700 1626" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="748" y="1614" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">定稿段与日志已有段对比，只发差异</text>
+<path d="M350 2034 C350 2109 350 2109 350 2184" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="350" y="2109" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">差异落进日志，请求头与消息一起发出</text>
+<path d="M700 2240 L796 2240" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="748" y="2228" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">系统段之外，环境快照另走一条管道</text>
+<path d="M1496 2240 L1592 2240" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1544" y="2228" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">工具清单变化时补一条通知</text>
+<rect x="0" y="0" width="700" height="328" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="0" y="0" width="700" height="32" rx="9" fill="#333944"/>
+<text x="14" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">① 人设是系统提示词里的两个段</text>
+<text x="686" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:248–494</text>
+<path d="M52 32 V322" stroke="#3b414b" stroke-width="1"/>
+<text x="60.0" y="56" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 开头那段的名字</text>
+<text x="40" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">248</text>
+<text x="60.0" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">export</tspan> <tspan fill="#569cd6">const</tspan> <tspan fill="#4ec9b0">PERSONA_PREFIX_SECTION</tspan> = <tspan fill="#ce9178">'deployment:persona-prefix'</tspan></text>
+<text x="60" y="90" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 2 行 · 配置校验与模板说明</text>
+<text x="60.0" y="107" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 结尾那段的名字</text>
+<text x="40" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">251</text>
+<text x="60.0" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">export</tspan> <tspan fill="#569cd6">const</tspan> <tspan fill="#4ec9b0">PERSONA_SUFFIX_SECTION</tspan> = <tspan fill="#ce9178">'deployment:persona-suffix'</tspan></text>
+<text x="60" y="141" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 73 行 · 配置校验与模板说明</text>
+<text x="73.7" y="158" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 开头模板，部署方填</text>
+<rect x="67.7" y="164" width="618.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="175" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">325</text>
+<text x="73.7" y="175" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">personaPrefix?: string</text>
+<text x="60" y="192" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 4 行 · 配置校验与模板说明</text>
+<text x="73.7" y="209" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 结尾模板，也由部署方填</text>
+<rect x="67.7" y="215" width="618.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="226" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">330</text>
+<text x="73.7" y="226" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">personaSuffix?: string</text>
+<text x="60" y="243" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 162 行 · 配置校验与模板说明</text>
+<text x="87.4" y="260" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 不填就默认空串</text>
+<text x="40" y="277" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">493</text>
+<text x="87.4" y="277" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">personaPrefix: z.<tspan fill="#dcdcaa">string</tspan>().<tspan fill="#569cd6">default</tspan>(<tspan fill="#ce9178">''</tspan>),</text>
+<text x="87.4" y="294" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 结尾同样默认空串</text>
+<text x="40" y="311" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">494</text>
+<text x="87.4" y="311" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">personaSuffix: z.<tspan fill="#dcdcaa">string</tspan>().<tspan fill="#569cd6">default</tspan>(<tspan fill="#ce9178">''</tspan>),</text>
+<rect x="796" y="0" width="700" height="311" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="796" y="0" width="700" height="32" rx="9" fill="#333944"/>
+<text x="810" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">② 35 个段各有固定编号</text>
+<text x="1482" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:191–574</text>
+<path d="M848 32 V305" stroke="#3b414b" stroke-width="1"/>
+<text x="856.0" y="56" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 位置表：段名 → 数字，顺序是集中分配的</text>
+<rect x="850.0" y="62" width="632.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">191</text>
+<text x="856.0" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> <tspan fill="#4ec9b0">SECTION_ORDERS</tspan> = {</text>
+<text x="869.7" y="90" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 机器身份排在最前</text>
+<text x="836" y="107" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">192</text>
+<text x="869.7" y="107" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#4ec9b0">HARNESS_IDENTITY</tspan>: -<tspan fill="#b5cea8">1000</tspan>,</text>
+<text x="869.7" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 人设开头紧随其后</text>
+<text x="836" y="141" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">193</text>
+<text x="869.7" y="141" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#4ec9b0">DEPLOYMENT_PERSONA_PREFIX</tspan>: <tspan fill="#b5cea8">0</tspan>,</text>
+<text x="856" y="158" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · 中间的工具与上下文位置</text>
+<text x="869.7" y="175" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 团队规则排在更后面</text>
+<text x="836" y="192" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">195</text>
+<text x="869.7" y="192" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#4ec9b0">TEAM_POLICY</tspan>: <tspan fill="#b5cea8">600</tspan>,</text>
+<text x="856" y="209" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 31 行 · 中间的工具与上下文位置</text>
+<text x="869.7" y="226" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 人设结尾落在最后</text>
+<text x="836" y="243" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">227</text>
+<text x="869.7" y="243" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#4ec9b0">DEPLOYMENT_PERSONA_SUFFIX</tspan>: <tspan fill="#b5cea8">10200</tspan>,</text>
+<text x="856" y="260" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 346 行 · 中间的工具与上下文位置</text>
+<text x="883.4" y="277" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 插件从这张表里取自己那格的编号</text>
+<rect x="877.4" y="283" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="294" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">574</text>
+<text x="883.4" y="294" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">return</tspan> <tspan fill="#4ec9b0">SECTION_ORDERS</tspan>[name]</text>
+<rect x="1592" y="0" width="700" height="277" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="1592" y="0" width="700" height="32" rx="9" fill="#333944"/>
+<text x="1606" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">③ 段由 section() 登记进所在层</text>
+<text x="2278" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:547–560</text>
+<path d="M1644 32 V271" stroke="#3b414b" stroke-width="1"/>
+<text x="1665.7" y="56" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 注册入口：一个段 = 名字 + order + 文本</text>
+<rect x="1659.7" y="62" width="618.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">547</text>
+<text x="1665.7" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#dcdcaa">section</tspan>(section: <tspan fill="#4ec9b0">PromptSection</tspan>): () =&gt; <tspan fill="#569cd6">void</tspan> {</text>
+<text x="1652" y="90" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 8 行 · order 合法性与退休文案的校验</text>
+<text x="1679.4" y="107" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 登记动作挂在 fiber 的账上，卸载自动撤</text>
+<text x="1632" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">556</text>
+<text x="1679.4" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">return</tspan> <tspan fill="#569cd6">this</tspan>.layers.<tspan fill="#dcdcaa">effect</tspan>(<tspan fill="#569cd6">this</tspan>.ctx, (layer) =&gt; {</text>
+<text x="1693.0" y="141" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 同名段在这一层排成一列</text>
+<text x="1632" y="158" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">557</text>
+<text x="1693.0" y="158" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> registrations = layer.sections.<tspan fill="#569cd6">get</tspan>(section.name) ?? []</text>
+<text x="1693.0" y="175" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 写回这一层的登记表</text>
+<text x="1632" y="192" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">558</text>
+<text x="1693.0" y="192" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">layer.sections.<tspan fill="#569cd6">set</tspan>(section.name, registrations)</text>
+<text x="1693.0" y="209" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 新登记追加到末尾</text>
+<rect x="1687.0" y="215" width="591.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="226" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">559</text>
+<text x="1693.0" y="226" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">registrations.<tspan fill="#dcdcaa">push</tspan>(registration)</text>
+<text x="1693.0" y="243" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 撤销时记下顺序，后面能看出它退休了</text>
+<text x="1632" y="260" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">560</text>
+<text x="1693.0" y="260" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">return</tspan> () =&gt; {</text>
+<rect x="1592" y="478" width="700" height="243" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="1592" y="478" width="700" height="32" rx="9" fill="#333944"/>
+<text x="1606" y="499" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">④ 变量和工具清单也走登记</text>
+<text x="2278" y="499" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:624–646</text>
+<path d="M1644 510 V715" stroke="#3b414b" stroke-width="1"/>
+<text x="1665.7" y="534" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 工具清单由提供者登记</text>
+<rect x="1659.7" y="540" width="618.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="551" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">624</text>
+<text x="1665.7" y="551" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#dcdcaa">tools</tspan>(provider: (context: <tspan fill="#4ec9b0">AssembleContext</tspan>) =&gt; <tspan fill="#4ec9b0">ToolProviderResult</tspan>): () =&gt; <tspan fill="#569cd6">void</tspan> {</text>
+<text x="1652" y="568" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 3 行 · 变量名合法性校验</text>
+<text x="1693.0" y="585" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 同样是 fiber 账上的一条 effect</text>
+<text x="1632" y="602" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">628</text>
+<text x="1693.0" y="602" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">{ label: <tspan fill="#ce9178">'systemPrompt.tools()'</tspan> },</text>
+<text x="1652" y="619" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 11 行 · 变量名合法性校验</text>
+<text x="1665.7" y="636" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 变量由「名字 + 求值函数」登记</text>
+<rect x="1659.7" y="642" width="618.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="653" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">640</text>
+<text x="1665.7" y="653" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#dcdcaa">variable</tspan>(name: string, provider: (context: <tspan fill="#4ec9b0">AssembleContext</tspan>) =&gt; string | <tspan fill="#569cd6">undefined</tspan>): () =&gt;…</text>
+<text x="1652" y="670" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 5 行 · 变量名合法性校验</text>
+<text x="1693.0" y="687" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 写进当前层的变量表</text>
+<text x="1632" y="704" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">646</text>
+<text x="1693.0" y="704" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">layer =&gt; layer.variables.<tspan fill="#dcdcaa">insert</tspan>(name, provider),</text>
+<rect x="796" y="478" width="700" height="158" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="796" y="478" width="700" height="32" rx="9" fill="#333944"/>
+<text x="810" y="499" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑤ 排序规则：编号小的在前，同号按名字</text>
+<text x="1482" y="499" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:284–307</text>
+<path d="M848 510 V630" stroke="#3b414b" stroke-width="1"/>
+<text x="856.0" y="534" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 段的比较器</text>
+<text x="836" y="551" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">306</text>
+<text x="856.0" y="551" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">function</tspan> <tspan fill="#dcdcaa">comparePromptSections</tspan>(a: <tspan fill="#4ec9b0">PromptSection</tspan>, b: <tspan fill="#4ec9b0">PromptSection</tspan>): number {</text>
+<text x="869.7" y="568" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 先减 order，相等再按名字比，跟机器语言环境无关</text>
+<rect x="863.7" y="574" width="618.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="585" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">307</text>
+<text x="869.7" y="585" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">return</tspan> a.order - b.order || <tspan fill="#dcdcaa">compareNames</tspan>(a.name, b.name)</text>
+<text x="856.0" y="602" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 工具清单另有一套顺序：名字表指定或按字母排</text>
+<text x="836" y="619" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">284</text>
+<text x="856.0" y="619" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">function</tspan> <tspan fill="#dcdcaa">orderTools</tspan>(tools: <tspan fill="#4ec9b0">ToolSchema</tspan>[], toolOrder: string[] | <tspan fill="#569cd6">undefined</tspan>, knownNames: <tspan fill="#4ec9b0">Reado</tspan>…</text>
+<rect x="0" y="478" width="700" height="362" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="0" y="478" width="700" height="32" rx="9" fill="#333944"/>
+<text x="14" y="499" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑥ assemble()：从外层到内层收齐登记</text>
+<text x="686" y="499" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:693–717</text>
+<path d="M52 510 V834" stroke="#3b414b" stroke-width="1"/>
+<text x="73.7" y="534" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 装配入口：每次请求前重算一遍</text>
+<text x="40" y="551" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">693</text>
+<text x="73.7" y="551" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">async</tspan> <tspan fill="#dcdcaa">assemble</tspan>(context: <tspan fill="#4ec9b0">AssembleContext</tspan> = {}): <tspan fill="#4ec9b0">Promise</tspan>&lt;<tspan fill="#4ec9b0">PromptAssembly</tspan>&gt; {</text>
+<text x="60" y="568" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 3 行 · 已提交段的差异与退休处理</text>
+<text x="87.4" y="585" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 先认住是哪个 session 的</text>
+<text x="40" y="602" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">697</text>
+<text x="87.4" y="602" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> session = context.session</text>
+<text x="60" y="619" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 7 行 · 已提交段的差异与退休处理</text>
+<text x="87.4" y="636" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 把作用域从外到内排成一串</text>
+<rect x="81.4" y="642" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="653" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">705</text>
+<text x="87.4" y="653" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> scopeLayers = <tspan fill="#569cd6">this</tspan>.layers.<tspan fill="#dcdcaa">chainLayers</tspan>(scope)</text>
+<text x="87.4" y="670" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 全局层排在最前</text>
+<text x="40" y="687" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">706</text>
+<text x="87.4" y="687" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> visibleLayers = [<tspan fill="#569cd6">this</tspan>.layers.global, ...scopeLayers]</text>
+<text x="60" y="704" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 4 行 · 已提交段的差异与退休处理</text>
+<text x="114.7" y="721" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 同名段把外层登记接在前面</text>
+<text x="40" y="738" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">711</text>
+<text x="114.7" y="738" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> inherited = visibleRegistrations.<tspan fill="#569cd6">get</tspan>(name) ?? []</text>
+<text x="114.7" y="755" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 同名段的生效定义由更靠内的层覆盖</text>
+<rect x="108.7" y="761" width="577.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="772" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">712</text>
+<text x="114.7" y="772" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">visibleRegistrations.<tspan fill="#569cd6">set</tspan>(name, inherited.<tspan fill="#dcdcaa">concat</tspan>(registrations))</text>
+<text x="60" y="789" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 4 行 · 已提交段的差异与退休处理</text>
+<text x="101.0" y="806" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 最后留下这一轮真正生效的登记</text>
+<text x="40" y="823" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">717</text>
+<text x="101.0" y="823" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">retained.<tspan fill="#569cd6">set</tspan>(name, registrations)</text>
+<rect x="0" y="990" width="700" height="430" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="0" y="990" width="700" height="32" rx="9" fill="#333944"/>
+<text x="14" y="1011" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑦ 变量现算一次，工具清单收一份</text>
+<text x="686" y="1011" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:751–793</text>
+<path d="M52 1022 V1414" stroke="#3b414b" stroke-width="1"/>
+<text x="87.4" y="1046" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 变量结果先清空，不复用上一次的</text>
+<text x="40" y="1063" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">751</text>
+<text x="87.4" y="1063" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> variables: <tspan fill="#4ec9b0">Record</tspan>&lt;string, string | <tspan fill="#569cd6">undefined</tspan>&gt; = {}</text>
+<text x="60" y="1080" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · 已知名字收集与顺序校验</text>
+<text x="101.0" y="1097" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 逐层取登记的求值函数</text>
+<text x="40" y="1114" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">753</text>
+<text x="101.0" y="1114" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">for</tspan> (<tspan fill="#569cd6">const</tspan> [name, provider] <tspan fill="#569cd6">of</tspan> layer.variables.<tspan fill="#dcdcaa">entries</tspan>()) {</text>
+<text x="114.7" y="1131" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 现在就算出值，写进变量表</text>
+<rect x="108.7" y="1137" width="577.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="1148" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">754</text>
+<text x="114.7" y="1148" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">variables[name] = <tspan fill="#dcdcaa">provider</tspan>(context)</text>
+<text x="60" y="1165" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 5 行 · 已知名字收集与顺序校验</text>
+<text x="87.4" y="1182" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 把各层的工具提供者拉平</text>
+<text x="40" y="1199" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">760</text>
+<text x="87.4" y="1199" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> providers = visibleLayers.<tspan fill="#dcdcaa">flatMap</tspan>(layer =&gt; [...layer.toolProviders.<tspan fill="#dcdcaa">values</tspan>()])</text>
+<text x="60" y="1216" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 3 行 · 已知名字收集与顺序校验</text>
+<text x="101.0" y="1233" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 每个提供者现算一次</text>
+<text x="40" y="1250" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">764</text>
+<text x="101.0" y="1250" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> result = <tspan fill="#dcdcaa">provider</tspan>(context)</text>
+<text x="60" y="1267" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 3 行 · 已知名字收集与顺序校验</text>
+<text x="114.7" y="1284" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 参数深拷一份，防止之后被改</text>
+<text x="40" y="1301" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">768</text>
+<text x="114.7" y="1301" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">parameters: <tspan fill="#dcdcaa">structuredClone</tspan>(parameters),</text>
+<text x="60" y="1318" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 2 行 · 已知名字收集与顺序校验</text>
+<text x="101.0" y="1335" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 收进这一步的工具清单</text>
+<text x="40" y="1352" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">771</text>
+<text x="101.0" y="1352" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">collected.<tspan fill="#dcdcaa">push</tspan>(...schemas)</text>
+<text x="60" y="1369" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 21 行 · 已知名字收集与顺序校验</text>
+<text x="87.4" y="1386" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 按配置顺序或名字排好；顺序变了，缓存前缀就废</text>
+<rect x="81.4" y="1392" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="1403" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">793</text>
+<text x="87.4" y="1403" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> tools = <tspan fill="#dcdcaa">orderTools</tspan>(collected, <tspan fill="#569cd6">this</tspan>.toolOrder, knownNames)</text>
+<rect x="796" y="990" width="700" height="362" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="796" y="990" width="700" height="32" rx="9" fill="#333944"/>
+<text x="810" y="1011" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑧ 段排好队，逐个求值成 sections</text>
+<text x="1482" y="1011" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:776–798</text>
+<path d="M848 1022 V1346" stroke="#3b414b" stroke-width="1"/>
+<text x="883.4" y="1046" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 按 ⑤ 的比较器把所有段排一遍</text>
+<rect x="877.4" y="1052" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="1063" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">776</text>
+<text x="883.4" y="1063" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> sectionDefinitions = [...sectionByName.<tspan fill="#dcdcaa">values</tspan>()].<tspan fill="#dcdcaa">sort</tspan>(comparePromptSections)</text>
+<text x="856" y="1080" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 4 行 · complete 段的唯一性检查</text>
+<text x="883.4" y="1097" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 排完的结果放这里</text>
+<text x="836" y="1114" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">781</text>
+<text x="883.4" y="1114" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> sections: <tspan fill="#4ec9b0">AssembledSection</tspan>[] = []</text>
+<text x="856" y="1131" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · complete 段的唯一性检查</text>
+<text x="883.4" y="1148" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 逐个处理</text>
+<text x="836" y="1165" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">783</text>
+<text x="883.4" y="1165" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">for</tspan> (<tspan fill="#569cd6">const</tspan> section <tspan fill="#569cd6">of</tspan> sectionDefinitions) {</text>
+<text x="897.0" y="1182" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 文本是函数就现算，不是就直接拿</text>
+<rect x="891.0" y="1188" width="591.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="1199" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">784</text>
+<text x="897.0" y="1199" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> text = <tspan fill="#569cd6">typeof</tspan> section.text === <tspan fill="#ce9178">'function'</tspan> ? section.<tspan fill="#dcdcaa">text</tspan>(context) : section.text</text>
+<text x="897.0" y="1216" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 一段 = 名字 + 编号 + 文本</text>
+<text x="836" y="1233" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">785</text>
+<text x="897.0" y="1233" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> assembled: <tspan fill="#4ec9b0">AssembledSection</tspan> = { name: section.name, order: section.order, text }</text>
+<text x="856" y="1250" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 5 行 · complete 段的唯一性检查</text>
+<text x="897.0" y="1267" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 收进 sections 数组</text>
+<text x="836" y="1284" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">791</text>
+<text x="897.0" y="1284" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">sections.<tspan fill="#dcdcaa">push</tspan>(assembled)</text>
+<text x="856" y="1301" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 6 行 · complete 段的唯一性检查</text>
+<text x="883.4" y="1318" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 段、上下文、变量合起来就是一份成品</text>
+<text x="836" y="1335" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">798</text>
+<text x="883.4" y="1335" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> assembly: <tspan fill="#4ec9b0">PromptPresentation</tspan> = { sections, contexts, variables }</text>
+<rect x="1592" y="990" width="700" height="311" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="1592" y="990" width="700" height="32" rx="9" fill="#333944"/>
+<text x="1606" y="1011" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑨ renderPrompt()：把段文本拼成一个字符串</text>
+<text x="2278" y="1011" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:350–409</text>
+<path d="M1644 1022 V1295" stroke="#3b414b" stroke-width="1"/>
+<text x="1652.0" y="1046" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 真正把段拼成提示词字符串的函数</text>
+<rect x="1646.0" y="1052" width="632.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="1063" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">350</text>
+<text x="1652.0" y="1063" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">export</tspan> <tspan fill="#569cd6">function</tspan> <tspan fill="#dcdcaa">renderPrompt</tspan>(assembly: <tspan fill="#4ec9b0">PromptAssembly</tspan>): string {</text>
+<text x="1665.7" y="1080" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 退休段不进正文</text>
+<text x="1632" y="1097" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">351</text>
+<text x="1665.7" y="1097" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">return</tspan> assembly.sections.<tspan fill="#dcdcaa">filter</tspan>(section =&gt; !section.retire)</text>
+<text x="1679.4" y="1114" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 允许插值的段过一遍 {{变量}} 替换</text>
+<text x="1632" y="1131" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">352</text>
+<text x="1679.4" y="1131" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">.<tspan fill="#dcdcaa">map</tspan>(section =&gt; section.interpolate === <tspan fill="#569cd6">false</tspan> ? section.text : <tspan fill="#dcdcaa">interpolate</tspan>(section, ass…</text>
+<text x="1679.4" y="1148" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 每段去掉首尾空白</text>
+<text x="1632" y="1165" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">353</text>
+<text x="1679.4" y="1165" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">.<tspan fill="#dcdcaa">map</tspan>(text =&gt; text.<tspan fill="#dcdcaa">trim</tspan>())</text>
+<text x="1679.4" y="1182" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 空段丢掉，不留空行</text>
+<text x="1632" y="1199" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">354</text>
+<text x="1679.4" y="1199" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">.<tspan fill="#dcdcaa">filter</tspan>(text =&gt; text.length &gt; <tspan fill="#b5cea8">0</tspan>)</text>
+<text x="1679.4" y="1216" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 段与段之间用空行隔开</text>
+<rect x="1673.4" y="1222" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="1233" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">355</text>
+<text x="1679.4" y="1233" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">.<tspan fill="#dcdcaa">join</tspan>(<tspan fill="#ce9178">'\n\n'</tspan>)</text>
+<text x="1652" y="1250" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 53 行 · 插值引用不合法时的报错</text>
+<text x="1665.7" y="1267" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 插值就是扫 {{}} 引用</text>
+<text x="1632" y="1284" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">409</text>
+<text x="1665.7" y="1284" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">for</tspan> (<tspan fill="#569cd6">let</tspan> open = text.<tspan fill="#dcdcaa">indexOf</tspan>(<tspan fill="#ce9178">'{{'</tspan>); open &gt;= <tspan fill="#b5cea8">0</tspan>; open = text.<tspan fill="#dcdcaa">indexOf</tspan>(<tspan fill="#ce9178">'{{'</tspan>, last)) {</text>
+<rect x="1592" y="1570" width="700" height="277" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="1592" y="1570" width="700" height="32" rx="9" fill="#333944"/>
+<text x="1606" y="1591" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑩ 整份成品最后还能被插件改写</text>
+<text x="2278" y="1591" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:798–806</text>
+<path d="M1644 1602 V1841" stroke="#3b414b" stroke-width="1"/>
+<text x="1679.4" y="1626" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 先合成一份 PromptPresentation</text>
+<text x="1632" y="1643" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">798</text>
+<text x="1679.4" y="1643" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> assembly: <tspan fill="#4ec9b0">PromptPresentation</tspan> = { sections, contexts, variables }</text>
+<text x="1679.4" y="1660" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 挂点叫 system-prompt/assemble，插件在这里拿整份</text>
+<rect x="1673.4" y="1666" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="1677" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">799</text>
+<text x="1679.4" y="1677" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> transformed = <tspan fill="#569cd6">await</tspan> <tspan fill="#569cd6">this</tspan>.ctx.<tspan fill="#dcdcaa">waterfall</tspan>(</text>
+<text x="1693.0" y="1694" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 交出去的是成品加装配上下文</text>
+<text x="1632" y="1711" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">800</text>
+<text x="1693.0" y="1711" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#dcdcaa">scopeTarget</tspan>(<tspan fill="#569cd6">this</tspan>, scope), <tspan fill="#ce9178">'system-prompt/assemble'</tspan>, assembly, context,</text>
+<text x="1693.0" y="1728" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 没人插手就原样返回</text>
+<text x="1632" y="1745" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">801</text>
+<text x="1693.0" y="1745" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">() =&gt; <tspan fill="#4ec9b0">Promise</tspan>.<tspan fill="#dcdcaa">resolve</tspan>(assembly),</text>
+<text x="1652" y="1762" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 3 行 · complete 段与上下文抑制的特殊处理</text>
+<text x="1693.0" y="1779" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 改写结果摊开</text>
+<text x="1632" y="1796" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">805</text>
+<text x="1693.0" y="1796" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">...transformed,</text>
+<text x="1693.0" y="1813" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 段再按比较器排一次，防止插件打乱顺序</text>
+<rect x="1687.0" y="1819" width="591.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="1830" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">806</text>
+<text x="1693.0" y="1830" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">sections: [...transformed.sections].<tspan fill="#dcdcaa">sort</tspan>(comparePromptSections),</text>
+<rect x="796" y="1570" width="700" height="260" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="796" y="1570" width="700" height="32" rx="9" fill="#333944"/>
+<text x="810" y="1591" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑪ 成品段再插值、去空格、查重名</text>
+<text x="1482" y="1591" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:820–831</text>
+<path d="M848 1602 V1824" stroke="#3b414b" stroke-width="1"/>
+<text x="883.4" y="1626" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 把展示用的段转成落盘用的段</text>
+<text x="836" y="1643" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">820</text>
+<text x="883.4" y="1643" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> renderedSections = presentation.sections.<tspan fill="#dcdcaa">map</tspan>((section): <tspan fill="#4ec9b0">RenderedSection</tspan> =&gt; {</text>
+<text x="897.0" y="1660" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 这里才做插值，结果与 ⑨ 的口径一致</text>
+<rect x="891.0" y="1666" width="591.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="1677" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">821</text>
+<text x="897.0" y="1677" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> text = section.interpolate === <tspan fill="#569cd6">false</tspan> ? section.text : <tspan fill="#dcdcaa">interpolate</tspan>(section, pres…</text>
+<text x="856" y="1694" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 4 行 · 退休段分支</text>
+<text x="910.7" y="1711" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 普通段保留名字、编号、去空格后的文本</text>
+<text x="836" y="1728" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">826</text>
+<text x="910.7" y="1728" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">kind: <tspan fill="#ce9178">'active'</tspan>, name: section.name, order: section.order, text: text.<tspan fill="#dcdcaa">trim</tspan>(),</text>
+<text x="856" y="1745" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 3 行 · 退休段分支</text>
+<text x="883.4" y="1762" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 同名段不许出现两次</text>
+<rect x="877.4" y="1768" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="1779" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">830</text>
+<text x="883.4" y="1779" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#dcdcaa">assertDistinctSections</tspan>(renderedSections)</text>
+<text x="883.4" y="1796" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 成品连同工具清单、增量函数一起返回</text>
+<text x="836" y="1813" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">831</text>
+<text x="883.4" y="1813" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">return</tspan> { ...presentation, tools, systemUpdates: retry =&gt; <tspan fill="#569cd6">this</tspan>.<tspan fill="#dcdcaa">systemUpdates</tspan>(session, re…</text>
+<rect x="0" y="1570" width="700" height="464" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="0" y="1570" width="700" height="32" rx="9" fill="#333944"/>
+<text x="14" y="1591" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑫ systemUpdates()：只补差异，不重发整份</text>
+<text x="686" y="1591" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:835–860</text>
+<path d="M52 1602 V2028" stroke="#3b414b" stroke-width="1"/>
+<text x="73.7" y="1626" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 入口：把日志里已提交的段对齐到这次装配的段</text>
+<text x="40" y="1643" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">835</text>
+<text x="73.7" y="1643" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">private</tspan> <tspan fill="#dcdcaa">systemUpdates</tspan>(session: <tspan fill="#4ec9b0">Session</tspan>, sections: <tspan fill="#569cd6">readonly</tspan> <tspan fill="#4ec9b0">RenderedSection</tspan>[], retry: bool…</text>
+<text x="87.4" y="1660" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 先读日志里现在认了哪些段</text>
+<text x="40" y="1677" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">836</text>
+<text x="87.4" y="1677" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> state = <tspan fill="#569cd6">this</tspan>.admission.<tspan fill="#dcdcaa">stateOf</tspan>(session)</text>
+<text x="60" y="1694" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · 空消息占位与 compose 注释</text>
+<text x="87.4" y="1711" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 重试时若不需要重建，一条都不发</text>
+<text x="40" y="1728" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">838</text>
+<text x="87.4" y="1728" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">if</tspan> (retry &amp;&amp; !state.needsRebuild) <tspan fill="#569cd6">return</tspan> []</text>
+<text x="87.4" y="1745" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 算出这次该做 append 还是 replace</text>
+<rect x="81.4" y="1751" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="1762" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">839</text>
+<text x="87.4" y="1762" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> admission = <tspan fill="#dcdcaa">assembleSystemAdmission</tspan>(state, sections)</text>
+<text x="60" y="1779" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 5 行 · 空消息占位与 compose 注释</text>
+<text x="101.0" y="1796" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 首次提交：把新增的段作为 system 消息追加</text>
+<rect x="95.0" y="1802" width="591.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="1813" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">845</text>
+<text x="101.0" y="1813" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">return</tspan> messages.<tspan fill="#dcdcaa">map</tspan>(message =&gt; ({ message, intent: { surfaceOp: <tspan fill="#ce9178">'append'</tspan> } }))</text>
+<text x="60" y="1830" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 4 行 · 空消息占位与 compose 注释</text>
+<text x="87.4" y="1847" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 后续：逐条找出要被替换的旧节点</text>
+<text x="40" y="1864" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">850</text>
+<text x="87.4" y="1864" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">for</tspan> (<tspan fill="#569cd6">const</tspan> { seq, isEmpty } <tspan fill="#569cd6">of</tspan> additions) {</text>
+<text x="60" y="1881" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 4 行 · 空消息占位与 compose 注释</text>
+<text x="101.0" y="1898" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 替换写成 surfaceOp: replace，不动旧事件</text>
+<text x="40" y="1915" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">855</text>
+<text x="101.0" y="1915" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">updates.<tspan fill="#dcdcaa">push</tspan>({ message, intent: { surfaceOp: { op: <tspan fill="#ce9178">'replace'</tspan>, startSeq: seq, endSeq: …</text>
+<text x="60" y="1932" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 2 行 · 空消息占位与 compose 注释</text>
+<text x="87.4" y="1949" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 头部那一条最后写</text>
+<text x="40" y="1966" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">858</text>
+<text x="87.4" y="1966" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">updates.<tspan fill="#dcdcaa">push</tspan>({ message: admission.message, intent: head === <tspan fill="#569cd6">undefined</tspan></text>
+<text x="60" y="1983" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · 空消息占位与 compose 注释</text>
+<text x="101.0" y="2000" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 头部用 replace 覆盖，不是删日志</text>
+<rect x="95.0" y="2006" width="591.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="2017" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">860</text>
+<text x="101.0" y="2017" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">: { surfaceOp: { op: <tspan fill="#ce9178">'replace'</tspan>, startSeq: head.seq, endSeq: head.seq }, sourceEventSe…</text>
+<rect x="0" y="2184" width="700" height="379" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="0" y="2184" width="700" height="32" rx="9" fill="#333944"/>
+<text x="14" y="2205" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑬ 请求头带上成品，消息从同一份日志折出</text>
+<text x="686" y="2205" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">agent.ts:647–724</text>
+<path d="M52 2216 V2557" stroke="#3b414b" stroke-width="1"/>
+<text x="87.4" y="2240" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 按固定规则拼请求信封</text>
+<rect x="81.4" y="2246" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="2257" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">647</text>
+<text x="87.4" y="2257" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> header = <tspan fill="#dcdcaa">canonicalHeader</tspan>({</text>
+<text x="101.0" y="2274" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 配置（含系统提示词相关项）装进去</text>
+<text x="40" y="2291" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">648</text>
+<text x="101.0" y="2291" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">config,</text>
+<text x="60" y="2308" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · 请求头差异比较与系列标记</text>
+<text x="101.0" y="2325" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 工具清单也在信封里，有才带</text>
+<text x="40" y="2342" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">650</text>
+<text x="101.0" y="2342" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">...tools.length &gt; <tspan fill="#b5cea8">0</tspan> ? { tools } : {},</text>
+<text x="60" y="2359" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 58 行 · 请求头差异比较与系列标记</text>
+<text x="87.4" y="2376" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 消息从内存日志投影，不是从磁盘读</text>
+<rect x="81.4" y="2382" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="2393" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">709</text>
+<text x="87.4" y="2393" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> boundaryMessages = session.<tspan fill="#dcdcaa">deriveMessages</tspan>()</text>
+<text x="60" y="2410" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 6 行 · 请求头差异比较与系列标记</text>
+<text x="87.4" y="2427" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 拼请求</text>
+<text x="40" y="2444" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">716</text>
+<text x="87.4" y="2444" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> request = <tspan fill="#dcdcaa">markAgentLoopRequest</tspan>(<tspan fill="#4ec9b0">Object</tspan>.<tspan fill="#dcdcaa">freeze</tspan>({</text>
+<text x="60" y="2461" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · 请求头差异比较与系列标记</text>
+<text x="101.0" y="2478" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 折好的消息放进来</text>
+<text x="40" y="2495" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">718</text>
+<text x="101.0" y="2495" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">messages: boundaryMessages,</text>
+<text x="60" y="2512" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 5 行 · 请求头差异比较与系列标记</text>
+<text x="87.4" y="2529" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 返回这份冻好的请求</text>
+<text x="40" y="2546" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">724</text>
+<text x="87.4" y="2546" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">return</tspan> request</text>
+<rect x="796" y="2184" width="700" height="260" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="796" y="2184" width="700" height="32" rx="9" fill="#333944"/>
+<text x="810" y="2205" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑭ 环境信息走另一条管道：一条 user 消息</text>
+<text x="1482" y="2205" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">runtime-context.ts:76–88</text>
+<path d="M848 2216 V2438" stroke="#3b414b" stroke-width="1"/>
+<text x="869.7" y="2240" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 拿当前环境快照，跟上一份比</text>
+<text x="836" y="2257" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">76</text>
+<text x="869.7" y="2257" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#dcdcaa">project</tspan>(sections: <tspan fill="#569cd6">readonly</tspan> <tspan fill="#4ec9b0">ContextSnapshotSection</tspan>[]): <tspan fill="#4ec9b0">UserMessage</tspan> | <tspan fill="#569cd6">undefined</tspan> {</text>
+<text x="856" y="2274" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 2 行 · 快照结构拼装</text>
+<text x="883.4" y="2291" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 一模一样就不发，省得白占一轮</text>
+<text x="836" y="2308" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">79</text>
+<text x="883.4" y="2308" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">if</tspan> (previous !== <tspan fill="#569cd6">undefined</tspan> &amp;&amp; <tspan fill="#dcdcaa">deepEqualJson</tspan>(previous, sections)) <tspan fill="#569cd6">return</tspan></text>
+<text x="883.4" y="2325" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 第一次发的开场白</text>
+<text x="836" y="2342" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">80</text>
+<text x="883.4" y="2342" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> intro = <tspan fill="#569cd6">this</tspan>.retained === <tspan fill="#569cd6">undefined</tspan></text>
+<text x="856" y="2359" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 6 行 · 快照结构拼装</text>
+<text x="897.0" y="2376" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 包成 &lt;system-reminder&gt;，不是 system 角色</text>
+<rect x="891.0" y="2382" width="591.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="2393" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">87</text>
+<text x="897.0" y="2393" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">: <tspan fill="#ce9178">`&lt;system-reminder&gt;\n${intro}\n\n${body}\n&lt;/system-reminder&gt;`</tspan></text>
+<text x="883.4" y="2410" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 造出来的其实是一条 user 消息</text>
+<text x="836" y="2427" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">88</text>
+<text x="883.4" y="2427" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">return</tspan> <tspan fill="#dcdcaa">createUserMessage</tspan>({</text>
+<rect x="1592" y="2184" width="700" height="226" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="1592" y="2184" width="700" height="32" rx="9" fill="#333944"/>
+<text x="1606" y="2205" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑮ developer 消息只有一个用途：报工具增删</text>
+<text x="2278" y="2205" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">agent.ts:675–687</text>
+<path d="M1644 2216 V2404" stroke="#3b414b" stroke-width="1"/>
+<text x="1693.0" y="2240" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 比一比这次和上次的工具有什么不同</text>
+<text x="1632" y="2257" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">675</text>
+<text x="1693.0" y="2257" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> currentNames = <tspan fill="#569cd6">new</tspan> <tspan fill="#dcdcaa">Set</tspan>(tools.<tspan fill="#dcdcaa">map</tspan>(tool =&gt; tool.name))</text>
+<text x="1652" y="2274" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 5 行 · 新增/删除列表的构造</text>
+<text x="1706.7" y="2291" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 有增删才发这一条</text>
+<rect x="1700.7" y="2297" width="577.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="2308" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">681</text>
+<text x="1706.7" y="2308" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">session.<tspan fill="#dcdcaa">append</tspan>(<tspan fill="#ce9178">'developer/message'</tspan>, {</text>
+<text x="1720.4" y="2325" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 内容就是「加了谁 / 删了谁」</text>
+<text x="1632" y="2342" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">682</text>
+<text x="1720.4" y="2342" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">...position,</text>
+<text x="1652" y="2359" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 4 行 · 新增/删除列表的构造</text>
+<text x="1679.4" y="2376" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 走 developer 角色，模型据此更新工具认知</text>
+<text x="1632" y="2393" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">687</text>
+<text x="1679.4" y="2393" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">}</text>
+</svg>

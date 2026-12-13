@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2372" height="1375" viewBox="0 0 2372 1375">
+<rect width="2372" height="1375" fill="#ffffff"/>
+<defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#e03131"/></marker></defs>
+<path d="M700 56 L796 56" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="748" y="44" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">先过深度，再抢名额</text>
+<path d="M1496 56 L1592 56" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1544" y="44" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">名额到手才准备孩子配置</text>
+<path d="M1942 243 C1942 318 1942 318 1942 393" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1942" y="318" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">配置备好后抓权限快照</text>
+<path d="M1592 449 L1496 449" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1544" y="437" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">固定边界写进孩子的提示词</text>
+<path d="M796 449 L700 449" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="748" y="437" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">跑完按这条边界决定怎么回话</text>
+<path d="M350 636 C350 711 350 728 350 803" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="350" y="719" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">回到委派那一刻：这些边界在这里定下来</text>
+<path d="M700 859 L796 859" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="748" y="847" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">装出来之后，把定好的东西写进孩子日志</text>
+<rect x="0" y="0" width="700" height="192" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="0" y="0" width="700" height="32" rx="9" fill="#333944"/>
+<text x="14" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">① 深度默认 1：孩子不能再往下派</text>
+<text x="686" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">lib/index.js:265–1611</text>
+<path d="M52 32 V186" stroke="#3b414b" stroke-width="1"/>
+<text x="60.0" y="56" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 算出孩子的深度 = 父 + 1</text>
+<text x="40" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">265</text>
+<text x="60.0" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">function</tspan> <tspan fill="#dcdcaa">resolveChildDepth</tspan>(parent, maxDepth) {</text>
+<text x="60" y="90" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 2 行 · 与结论无关的配置、校验和分支</text>
+<text x="73.7" y="107" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 超过上限直接抛错</text>
+<rect x="67.7" y="113" width="618.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">268</text>
+<text x="73.7" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">if</tspan> (maxDepth !== <tspan fill="#569cd6">void</tspan> <tspan fill="#b5cea8">0</tspan> &amp;&amp; childDepth &gt; maxDepth) <tspan fill="#569cd6">throw</tspan> <tspan fill="#569cd6">new</tspan> <tspan fill="#dcdcaa">SubagentDepthError</tspan>(childDepth…</text>
+<text x="60" y="141" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1342 行 · 与结论无关的配置、校验和分支</text>
+<text x="101.0" y="158" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 真正接入一个孩子时，就按这个上限算</text>
+<text x="40" y="175" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">1611</text>
+<text x="101.0" y="175" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> childDepth = <tspan fill="#dcdcaa">resolveChildDepth</tspan>(parent, spec.maxDepth);</text>
+<rect x="796" y="0" width="700" height="175" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="796" y="0" width="700" height="32" rx="9" fill="#333944"/>
+<text x="810" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">② 默认最多 8 个，满了直接拒绝</text>
+<text x="1482" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">lib/index.js:1167–3321</text>
+<path d="M848 32 V169" stroke="#3b414b" stroke-width="1"/>
+<text x="883.4" y="56" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 名额满了立刻抛错，不会排队等</text>
+<rect x="877.4" y="62" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">1167</text>
+<text x="883.4" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">if</tspan> (<tspan fill="#569cd6">this</tspan>.slots.size &gt;= capacity) <tspan fill="#569cd6">throw</tspan> <tspan fill="#569cd6">new</tspan> <tspan fill="#dcdcaa">SubagentError</tspan>(`subagent limit reached (activ…</text>
+<text x="856" y="90" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 2152 行 · 与结论无关的配置、校验和分支</text>
+<text x="897.0" y="107" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// maxDepth 默认 1</text>
+<text x="836" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">3320</text>
+<text x="897.0" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">maxDepth: z.<tspan fill="#dcdcaa">number</tspan>().<tspan fill="#dcdcaa">step</tspan>(<tspan fill="#b5cea8">1</tspan>).<tspan fill="#dcdcaa">min</tspan>(<tspan fill="#b5cea8">0</tspan>).<tspan fill="#dcdcaa">max</tspan>(<tspan fill="#4ec9b0">Number</tspan>.<tspan fill="#4ec9b0">MAX_SAFE_INTEGER</tspan>).<tspan fill="#569cd6">default</tspan>(<tspan fill="#b5cea8">1</tspan>).<tspan fill="#dcdcaa">volatile</tspan>(…</text>
+<text x="897.0" y="141" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// maxActiveSubagents 默认 8</text>
+<text x="836" y="158" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">3321</text>
+<text x="897.0" y="158" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">maxActiveSubagents: z.<tspan fill="#dcdcaa">number</tspan>().<tspan fill="#dcdcaa">step</tspan>(<tspan fill="#b5cea8">1</tspan>).<tspan fill="#dcdcaa">min</tspan>(<tspan fill="#b5cea8">1</tspan>).<tspan fill="#dcdcaa">max</tspan>(<tspan fill="#4ec9b0">Number</tspan>.<tspan fill="#4ec9b0">MAX_SAFE_INTEGER</tspan>).<tspan fill="#569cd6">default</tspan>(<tspan fill="#b5cea8">8</tspan>)…</text>
+<rect x="1592" y="0" width="700" height="243" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="1592" y="0" width="700" height="32" rx="9" fill="#333944"/>
+<text x="1606" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">③ 模型默认跟父一样</text>
+<text x="2278" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">lib/index.js:279–333</text>
+<path d="M1644 32 V237" stroke="#3b414b" stroke-width="1"/>
+<text x="1665.7" y="56" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 先把父的创建期选项摊开</text>
+<text x="1632" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">279</text>
+<text x="1665.7" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> { provider: _createdProvider, model: _createdModel, reasoningEffort: _createdReason…</text>
+<text x="1652" y="90" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 2 行 · 注释与中间变量</text>
+<text x="1679.4" y="107" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 再盖上父此刻正在用的模型与提供方</text>
+<rect x="1673.4" y="113" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">282</text>
+<text x="1679.4" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">...parent.model.<tspan fill="#dcdcaa">current</tspan>()</text>
+<text x="1652" y="141" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 45 行 · 注释与中间变量</text>
+<text x="1665.7" y="158" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 工具组合来自 Agent Preset，不是随手传参</text>
+<text x="1632" y="175" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">328</text>
+<text x="1665.7" y="175" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> agentPreset = selectedPreset ?? parent.ctx.<tspan fill="#569cd6">get</tspan>(<tspan fill="#ce9178">&quot;agentPresets&quot;</tspan>)?.<tspan fill="#dcdcaa">composedPreset</tspan>(pare…</text>
+<text x="1652" y="192" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 4 行 · 注释与中间变量</text>
+<text x="1679.4" y="209" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 工作目录、父会话、来源、深度一起写进孩子档案</text>
+<text x="1632" y="226" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">333</text>
+<text x="1679.4" y="226" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">origin: <tspan fill="#ce9178">&quot;subagent&quot;</tspan>,</text>
+<rect x="1592" y="393" width="700" height="260" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="1592" y="393" width="700" height="32" rx="9" fill="#333944"/>
+<text x="1606" y="414" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">④ 沙箱继承一份快照，审批固定关掉</text>
+<text x="2278" y="414" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">lib/index.js:391–399</text>
+<path d="M1644 425 V647" stroke="#3b414b" stroke-width="1"/>
+<text x="1652.0" y="449" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 把父当前的权限状态拍下来</text>
+<text x="1632" y="466" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">391</text>
+<text x="1652.0" y="466" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">function</tspan> <tspan fill="#dcdcaa">captureDelegatedPolicyOverrides</tspan>(parent) {</text>
+<text x="1652" y="483" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 3 行 · 与结论无关的配置、校验和分支</text>
+<text x="1679.4" y="500" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 当前是哪一档预设</text>
+<text x="1632" y="517" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">395</text>
+<text x="1679.4" y="517" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">sandboxMode: parent.ctx.<tspan fill="#569cd6">get</tspan>(<tspan fill="#ce9178">&quot;sandboxPolicy&quot;</tspan>)?.<tspan fill="#dcdcaa">overrideOf</tspan>(parent.session),</text>
+<text x="1652" y="534" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · 与结论无关的配置、校验和分支</text>
+<text x="1665.7" y="551" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 只有全放开档才原样继承</text>
+<text x="1632" y="568" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">397</text>
+<text x="1665.7" y="568" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">};</text>
+<text x="1652.0" y="585" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 沙箱覆盖值也要抄过去</text>
+<text x="1632" y="602" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">398</text>
+<text x="1652.0" y="602" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">}</text>
+<text x="1652.0" y="619" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 审批一律固定为 never：孩子不能弹窗问人</text>
+<rect x="1646.0" y="625" width="632.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="636" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">399</text>
+<text x="1652.0" y="636" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">/**</text>
+<rect x="796" y="393" width="700" height="141" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="796" y="393" width="700" height="32" rx="9" fill="#333944"/>
+<text x="810" y="414" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑤ 孩子知道自己是孩子</text>
+<text x="1482" y="414" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">lib/index.js:342–371</text>
+<path d="M848 425 V528" stroke="#3b414b" stroke-width="1"/>
+<text x="856.0" y="449" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 一段专门的说明文字，写进运行环境上下文</text>
+<rect x="850.0" y="455" width="632.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="466" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">342</text>
+<text x="856.0" y="466" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> <tspan fill="#4ec9b0">SUBAGENT_DELEGATION_CONTEXT</tspan> = &quot;<tspan fill="#4ec9b0">You</tspan> are a delegated subagent: your permission scope wa…</text>
+<text x="856" y="483" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 28 行 · 与结论无关的配置、校验和分支</text>
+<text x="883.4" y="500" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 作为一条上下文段交给系统提示词</text>
+<text x="836" y="517" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">371</text>
+<text x="883.4" y="517" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">text: <tspan fill="#4ec9b0">SUBAGENT_DELEGATION_CONTEXT</tspan></text>
+<rect x="0" y="393" width="700" height="243" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="0" y="393" width="700" height="32" rx="9" fill="#333944"/>
+<text x="14" y="414" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑥ 结束时只把结论送回父</text>
+<text x="686" y="414" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">lib/index.js:2472–2483</text>
+<path d="M52 425 V630" stroke="#3b414b" stroke-width="1"/>
+<text x="73.7" y="449" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 结算：找到父，把结果交出去</text>
+<text x="40" y="466" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">2472</text>
+<text x="73.7" y="466" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#dcdcaa">notifySettlement</tspan>(activation, terminal) {</text>
+<text x="60" y="483" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 3 行 · 与结论无关的配置、校验和分支</text>
+<text x="101.0" y="500" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 先找到直接父 Agent</text>
+<text x="40" y="517" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">2476</text>
+<text x="101.0" y="517" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> parent = <tspan fill="#569cd6">this</tspan>.ctx.agents.<tspan fill="#569cd6">get</tspan>(parentId);</text>
+<text x="60" y="534" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · 与结论无关的配置、校验和分支</text>
+<text x="101.0" y="551" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 把结论、收尾句、结构化结果拼成一条消息</text>
+<text x="40" y="568" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">2478</text>
+<text x="101.0" y="568" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> message = <tspan fill="#dcdcaa">createSettlementMessage</tspan>(activation.childId, <tspan fill="#dcdcaa">agentAddress</tspan>(activation.p…</text>
+<text x="60" y="585" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 4 行 · 与结论无关的配置、校验和分支</text>
+<text x="101.0" y="602" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 父闲着就排队，忙着就插话；父拿不到孩子全文</text>
+<rect x="95.0" y="608" width="591.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="619" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">2483</text>
+<text x="101.0" y="619" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">this</tspan>.<tspan fill="#dcdcaa">sendWaking</tspan>(parent, message, parent.status === <tspan fill="#ce9178">&quot;idle&quot;</tspan> ? <tspan fill="#ce9178">&quot;queue&quot;</tspan> : <tspan fill="#ce9178">&quot;steer&quot;</tspan>);</text>
+<rect x="0" y="803" width="700" height="362" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="0" y="803" width="700" height="32" rx="9" fill="#333944"/>
+<text x="14" y="824" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑦ 委派入口：留名字、算深度、抓策略</text>
+<text x="686" y="824" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">lib/index.js:1595–1660</text>
+<path d="M52 835 V1159" stroke="#3b414b" stroke-width="1"/>
+<text x="87.4" y="859" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 先查父到根的整条链</text>
+<text x="40" y="876" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">1595</text>
+<text x="87.4" y="876" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> ancestry = <tspan fill="#569cd6">this</tspan>.<tspan fill="#dcdcaa">ancestryForChild</tspan>(parent);</text>
+<text x="87.4" y="893" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 名字在任何 await 之前先占住</text>
+<rect x="81.4" y="899" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="910" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">1596</text>
+<text x="87.4" y="910" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> reservation = <tspan fill="#569cd6">this</tspan>.<tspan fill="#dcdcaa">reserveName</tspan>(parent, spec.name);</text>
+<text x="60" y="927" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 14 行 · 重名、重复 id 与取消检查</text>
+<text x="101.0" y="944" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 按父的深度算孩子的，再卡上限</text>
+<text x="40" y="961" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">1611</text>
+<text x="101.0" y="961" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> childDepth = <tspan fill="#dcdcaa">resolveChildDepth</tspan>(parent, spec.maxDepth);</text>
+<text x="101.0" y="978" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 把父的选项解析成孩子的选项</text>
+<text x="40" y="995" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">1612</text>
+<text x="101.0" y="995" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> agentOptions = <tspan fill="#dcdcaa">resolveChildAgentOptions</tspan>(parent, spec.agentOptions, childDepth);</text>
+<text x="60" y="1012" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 6 行 · 重名、重复 id 与取消检查</text>
+<text x="101.0" y="1029" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 抓一份父当前的权限覆盖</text>
+<text x="40" y="1046" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">1619</text>
+<text x="101.0" y="1046" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> delegatedPolicies = <tspan fill="#dcdcaa">captureDelegatedPolicyOverrides</tspan>(parent);</text>
+<text x="60" y="1063" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 17 行 · 重名、重复 id 与取消检查</text>
+<text x="114.7" y="1080" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 真正把孩子装出来</text>
+<rect x="108.7" y="1086" width="577.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="1097" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">1637</text>
+<text x="114.7" y="1097" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> activation = <tspan fill="#569cd6">await</tspan> <tspan fill="#569cd6">this</tspan>.<tspan fill="#dcdcaa">materialize</tspan>({</text>
+<text x="60" y="1114" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 22 行 · 重名、重复 id 与取消检查</text>
+<text x="114.7" y="1131" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 把任务包成一条发给孩子的消息</text>
+<text x="40" y="1148" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">1660</text>
+<text x="114.7" y="1148" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> task = <tspan fill="#dcdcaa">createAgentMessage</tspan>(parent, <tspan fill="#dcdcaa">agentAddress</tspan>(<tspan fill="#569cd6">this</tspan>.<tspan fill="#dcdcaa">pathOf</tspan>(parent, ancestry.r…</text>
+<rect x="796" y="803" width="700" height="294" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="796" y="803" width="700" height="32" rx="9" fill="#333944"/>
+<text x="810" y="824" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑧ 孩子起来时，日志里固定写几条</text>
+<text x="1482" y="824" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">lib/index.js:2205–2218</text>
+<path d="M848 835 V1091" stroke="#3b414b" stroke-width="1"/>
+<text x="897.0" y="859" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 要不要继承父的上下文，取决于 provider</text>
+<text x="836" y="876" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">2205</text>
+<text x="897.0" y="876" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> forkEvents = create?.forkAsOf === <tspan fill="#569cd6">void</tspan> <tspan fill="#b5cea8">0</tspan> ? <tspan fill="#569cd6">void</tspan> <tspan fill="#b5cea8">0</tspan> : <tspan fill="#569cd6">await</tspan> create.parent.session…</text>
+<text x="897.0" y="893" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 继承的话，切点退到最近一个 turn/end</text>
+<rect x="891.0" y="899" width="591.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="910" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">2206</text>
+<text x="897.0" y="910" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> forkAt = forkEvents?.<tspan fill="#dcdcaa">findLast</tspan>((event) =&gt; event.<tspan fill="#569cd6">type</tspan> === <tspan fill="#ce9178">&quot;turn/end&quot;</tspan>)?.seq;</text>
+<text x="856" y="927" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 6 行 · 结构化输出与恢复分支</text>
+<text x="924.4" y="944" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 孩子的描述先记一条</text>
+<text x="836" y="961" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">2213</text>
+<text x="924.4" y="961" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">child.session.<tspan fill="#dcdcaa">append</tspan>(<tspan fill="#ce9178">&quot;subagent/descriptor&quot;</tspan>, create.descriptor);</text>
+<text x="924.4" y="978" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 模型选择再记一条</text>
+<text x="836" y="995" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">2214</text>
+<text x="924.4" y="995" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">child.session.<tspan fill="#dcdcaa">append</tspan>(<tspan fill="#ce9178">&quot;model/selection&quot;</tspan>, create.initialModel);</text>
+<text x="924.4" y="1012" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 父的权限覆盖整份抄进孩子日志</text>
+<rect x="918.4" y="1018" width="563.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="1029" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">2215</text>
+<text x="924.4" y="1029" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#dcdcaa">appendDelegatedPolicyOverrides</tspan>(child.session, create.delegatedPolicies);</text>
+<text x="856" y="1046" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 2 行 · 结构化输出与恢复分支</text>
+<text x="924.4" y="1063" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 工作目录当场设好</text>
+<text x="836" y="1080" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">2218</text>
+<text x="924.4" y="1080" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">await</tspan> workingDirectory.<tspan fill="#569cd6">set</tspan>(child, create.cwd, inputs.signal);</text>
+</svg>

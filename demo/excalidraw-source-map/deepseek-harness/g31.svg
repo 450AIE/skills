@@ -1,0 +1,238 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2372" height="1700" viewBox="0 0 2372 1700">
+<rect width="2372" height="1700" fill="#ffffff"/>
+<defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#e03131"/></marker></defs>
+<path d="M700 56 L796 56" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="748" y="44" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">清单决定装谁，依赖表决定它何时能跑</text>
+<path d="M1496 56 L1592 56" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1544" y="44" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">服务构造时自己登记，不靠别人注册</text>
+<path d="M1942 192 C1942 267 1942 335 1942 410" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1942" y="301" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">登记完，装载记录才能查到服务</text>
+<path d="M1592 466 L1496 466" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1544" y="454" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Fiber 盯住服务表，齐了才执行</text>
+<path d="M796 466 L700 466" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="748" y="454" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">服务换了，ctx 读到的是新实现</text>
+<path d="M350 551 C350 626 350 762 350 837" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="350" y="694" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">循环按名字要服务，走到挂点</text>
+<path d="M700 893 L796 893" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="748" y="881" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">一步里出现工具调用，就进工具挂点</text>
+<path d="M1496 893 L1592 893" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1544" y="881" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">回到装载期：挂点能存在，是因为插件体已经跑过</text>
+<path d="M1942 1097 C1942 1172 1942 1172 1942 1247" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1942" y="1172" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">插件体里的每句登记，都落到同一本账</text>
+<path d="M1592 1303 L1496 1303" stroke="#e03131" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="1544" y="1291" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.5" fill="#e03131" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">有账才能按相反顺序撤干净</text>
+<rect x="0" y="0" width="700" height="260" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="0" y="0" width="700" height="32" rx="9" fill="#333944"/>
+<text x="14" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">① 配置清单：一行 = 一个零件</text>
+<text x="686" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">cordis.patch.yml:533–548</text>
+<path d="M52 32 V254" stroke="#3b414b" stroke-width="1"/>
+<text x="87.4" y="56" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 这里写的是「装谁」，不是逻辑：换实现只改这一行</text>
+<rect x="81.4" y="62" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">533</text>
+<text x="87.4" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">- id: tools</text>
+<text x="101.0" y="90" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 名字对应一个 npm 包，启动时按名字去装</text>
+<text x="40" y="107" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">534</text>
+<text x="101.0" y="107" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">name: <tspan fill="#ce9178">'@deepseek-ai/dsh-tools'</tspan></text>
+<text x="60" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 10 行 · 与结论无关的配置、校验和分支</text>
+<text x="87.4" y="141" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 提示词也是插件，不是框架里写死的一段</text>
+<text x="40" y="158" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">545</text>
+<text x="87.4" y="158" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">- id: system-prompt</text>
+<text x="101.0" y="175" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 所以人设、工具、模型全都能替换</text>
+<text x="40" y="192" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">546</text>
+<text x="101.0" y="192" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">name: <tspan fill="#ce9178">'@deepseek-ai/dsh-system-prompt'</tspan></text>
+<text x="60" y="209" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · 与结论无关的配置、校验和分支</text>
+<text x="114.7" y="226" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 人设默认是空的，由部署方填</text>
+<text x="40" y="243" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">548</text>
+<text x="114.7" y="243" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">personaPrefix: <tspan fill="#ce9178">''</tspan></text>
+<rect x="796" y="0" width="700" height="124" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="796" y="0" width="700" height="32" rx="9" fill="#333944"/>
+<text x="810" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">② 装之前先说清「我依赖谁」</text>
+<text x="1482" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">index.ts:289–290</text>
+<path d="M848 32 V118" stroke="#3b414b" stroke-width="1"/>
+<text x="856.0" y="56" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 循环本身也只是个普通服务，没有内核特权</text>
+<text x="836" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">289</text>
+<text x="856.0" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">export</tspan> <tspan fill="#569cd6">class</tspan> <tspan fill="#4ec9b0">AgentLoop</tspan> <tspan fill="#569cd6">extends</tspan> <tspan fill="#4ec9b0">Service</tspan> <tspan fill="#569cd6">implements</tspan> <tspan fill="#4ec9b0">AgentFactory</tspan> {</text>
+<text x="869.7" y="90" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 六个名字写在这儿：缺一个，整个插件就不启动</text>
+<rect x="863.7" y="96" width="618.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="107" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">290</text>
+<text x="869.7" y="107" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">static</tspan> inject = [<tspan fill="#ce9178">'agents'</tspan>, <tspan fill="#ce9178">'sessions'</tspan>, <tspan fill="#ce9178">'llm'</tspan>, <tspan fill="#ce9178">'tools'</tspan>, <tspan fill="#ce9178">'systemPrompt'</tspan>, 'sessionProjection…</text>
+<rect x="1592" y="0" width="700" height="192" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="1592" y="0" width="700" height="32" rx="9" fill="#333944"/>
+<text x="1606" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">③ 服务一构造，就把自己登记进去</text>
+<text x="2278" y="21" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">service.ts:45–60</text>
+<path d="M1644 32 V186" stroke="#3b414b" stroke-width="1"/>
+<text x="1665.7" y="56" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 每个服务拿到的 ctx，就是它看世界的窗口</text>
+<text x="1632" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">45</text>
+<text x="1665.7" y="73" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#dcdcaa">constructor</tspan>(<tspan fill="#569cd6">protected</tspan> ctx: <tspan fill="#4ec9b0">Context</tspan>, name: string) {</text>
+<text x="1652" y="90" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 10 行 · 与结论无关的配置、校验和分支</text>
+<text x="1679.4" y="107" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 先把 ctx 存下来，子类也能读</text>
+<text x="1632" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">56</text>
+<text x="1679.4" y="124" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">self.ctx = ctx</text>
+<text x="1652" y="141" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 3 行 · 与结论无关的配置、校验和分支</text>
+<text x="1679.4" y="158" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 这一行才真正登记：别人按名字就能查到它</text>
+<rect x="1673.4" y="164" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="175" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">60</text>
+<text x="1679.4" y="175" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">self.ctx.reflect.<tspan fill="#dcdcaa">provide</tspan>(name, self, <tspan fill="#569cd6">this</tspan>[symbols.check])</text>
+<rect x="1592" y="410" width="700" height="175" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="1592" y="410" width="700" height="32" rx="9" fill="#333944"/>
+<text x="1606" y="431" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">④ 一句 ctx.plugin() 造出一条装载记录</text>
+<text x="2278" y="431" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">registry.ts:318–331</text>
+<path d="M1644 442 V579" stroke="#3b414b" stroke-width="1"/>
+<text x="1679.4" y="466" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 函数、类、{apply} 三种写法统一成同一个入口</text>
+<text x="1632" y="483" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">318</text>
+<text x="1679.4" y="483" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> callback = <tspan fill="#569cd6">this</tspan>.<tspan fill="#dcdcaa">resolve</tspan>(plugin)</text>
+<text x="1652" y="500" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 11 行 · 与结论无关的配置、校验和分支</text>
+<text x="1679.4" y="517" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// new Fiber 只是建对象，插件体这时候还没跑</text>
+<rect x="1673.4" y="523" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="534" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">330</text>
+<text x="1679.4" y="534" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> fiber = <tspan fill="#569cd6">new</tspan> <tspan fill="#dcdcaa">Fiber</tspan>(<tspan fill="#569cd6">this</tspan>.ctx, config, <tspan fill="#4ec9b0">Inject</tspan>.<tspan fill="#dcdcaa">resolve</tspan>(plugin.inject), runtime, getOu…</text>
+<text x="1679.4" y="551" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// await 它 = 等这条装载真正就绪</text>
+<text x="1632" y="568" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">331</text>
+<text x="1679.4" y="568" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> wrapped = <tspan fill="#4ec9b0">Object</tspan>.<tspan fill="#dcdcaa">create</tspan>(fiber) <tspan fill="#569cd6">as</tspan> <tspan fill="#4ec9b0">Fiber</tspan> &amp; <tspan fill="#4ec9b0">PromiseLike</tspan>&lt;<tspan fill="#4ec9b0">Fiber</tspan>&gt;</text>
+<rect x="796" y="410" width="700" height="277" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="796" y="410" width="700" height="32" rx="9" fill="#333944"/>
+<text x="810" y="431" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑤ 依赖到齐了，插件体才开始跑</text>
+<text x="1482" y="431" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">fiber.ts:642–661</text>
+<path d="M848 442 V681" stroke="#3b414b" stroke-width="1"/>
+<text x="897.0" y="466" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 按名字去服务表里查实现</text>
+<text x="836" y="483" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">642</text>
+<text x="897.0" y="483" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> impl = <tspan fill="#569cd6">this</tspan>._store[name]</text>
+<text x="856" y="500" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · 与结论无关的配置、校验和分支</text>
+<text x="910.7" y="517" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 只要缺一个，就整体停在「未激活」</text>
+<text x="836" y="534" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">644</text>
+<text x="910.7" y="534" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">epoch = <tspan fill="#4ec9b0">INACTIVE</tspan></text>
+<text x="856" y="551" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 4 行 · 与结论无关的配置、校验和分支</text>
+<text x="883.4" y="568" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 算出来的状态交给下面这段</text>
+<text x="836" y="585" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">649</text>
+<text x="883.4" y="585" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">this</tspan>.<tspan fill="#dcdcaa">_setEpoch</tspan>(epoch)</text>
+<text x="856" y="602" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 10 行 · 与结论无关的配置、校验和分支</text>
+<text x="897.0" y="619" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 从「缺」变「齐」，才真正开始加载</text>
+<rect x="891.0" y="625" width="591.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="636" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">660</text>
+<text x="897.0" y="636" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">if</tspan> (epoch !== <tspan fill="#4ec9b0">INACTIVE</tspan> &amp;&amp; oldEpoch === <tspan fill="#4ec9b0">INACTIVE</tspan>) {</text>
+<text x="910.7" y="653" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 这就是热重载能成立的原因</text>
+<text x="836" y="670" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">661</text>
+<text x="910.7" y="670" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">this</tspan>.inertia = <tspan fill="#569cd6">this</tspan>.<tspan fill="#dcdcaa">_reload</tspan>()</text>
+<rect x="0" y="410" width="700" height="141" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="0" y="410" width="700" height="32" rx="9" fill="#333944"/>
+<text x="14" y="431" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑥ ctx 是代理：属性是现查的</text>
+<text x="686" y="431" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">context.ts:76–80</text>
+<path d="M52 442 V545" stroke="#3b414b" stroke-width="1"/>
+<text x="87.4" y="466" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 每个 ctx 都是 Proxy 包出来的，读属性才去查</text>
+<rect x="81.4" y="472" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="483" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">76</text>
+<text x="87.4" y="483" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> self = <tspan fill="#569cd6">new</tspan> <tspan fill="#4ec9b0">Proxy</tspan>&lt;<tspan fill="#569cd6">this</tspan>&gt;(<tspan fill="#569cd6">this</tspan>, <tspan fill="#4ec9b0">ReflectService</tspan>.handler)</text>
+<text x="60" y="500" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 3 行 · 与结论无关的配置、校验和分支</text>
+<text x="87.4" y="517" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 内置服务和插件服务走同一条查找路径</text>
+<text x="40" y="534" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">80</text>
+<text x="87.4" y="534" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">this</tspan>.reflect = <tspan fill="#569cd6">new</tspan> <tspan fill="#dcdcaa">ReflectService</tspan>(self)</text>
+<rect x="0" y="837" width="700" height="226" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="0" y="837" width="700" height="32" rx="9" fill="#333944"/>
+<text x="14" y="858" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑦ 循环里第一处固定挂点</text>
+<text x="686" y="858" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">agent.ts:297–304</text>
+<path d="M52 869 V1057" stroke="#3b414b" stroke-width="1"/>
+<text x="87.4" y="893" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// waterfall：插件排着队，能改上一个的结果</text>
+<rect x="81.4" y="899" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="40" y="910" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">297</text>
+<text x="87.4" y="910" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> decision = <tspan fill="#569cd6">await</tspan> <tspan fill="#569cd6">this</tspan>.dispatch.<tspan fill="#dcdcaa">waterfall</tspan>(</text>
+<text x="101.0" y="927" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 把「这一步领到的消息、模型」交给插件看</text>
+<text x="40" y="944" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">298</text>
+<text x="101.0" y="944" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#ce9178">'agent/pre-step'</tspan>, { messages: claimed, ...position, signal, modelSelection: selection…</text>
+<text x="60" y="961" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 2 行 · 与结论无关的配置、校验和分支</text>
+<text x="114.7" y="978" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 环境消息只是候选，还没进日志</text>
+<text x="40" y="995" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">301</text>
+<text x="114.7" y="995" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> context = <tspan fill="#569cd6">this</tspan>.runtimeContext.<tspan fill="#dcdcaa">project</tspan>(sections)</text>
+<text x="60" y="1012" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 2 行 · 与结论无关的配置、校验和分支</text>
+<text x="128.4" y="1029" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 插件不插手时，就用原来那批消息继续</text>
+<text x="40" y="1046" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">304</text>
+<text x="128.4" y="1046" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">messages: context === <tspan fill="#569cd6">undefined</tspan> ? claimed : [...claimed, context],</text>
+<rect x="796" y="837" width="700" height="260" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="796" y="837" width="700" height="32" rx="9" fill="#333944"/>
+<text x="810" y="858" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑧ 工具调用也有固定挂点</text>
+<text x="1482" y="858" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">pipeline.ts:271–284</text>
+<path d="M848 869 V1091" stroke="#3b414b" stroke-width="1"/>
+<text x="910.7" y="893" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 准不准跑，由插件排队决定，默认放行</text>
+<rect x="904.7" y="899" width="577.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="910" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">271</text>
+<text x="910.7" y="910" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">carrier, <tspan fill="#ce9178">'tools/pre-execute'</tspan>, exec,</text>
+<text x="910.7" y="927" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 没插件插手就是 allow</text>
+<text x="836" y="944" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">272</text>
+<text x="910.7" y="944" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">() =&gt; <tspan fill="#4ec9b0">Promise</tspan>.resolve&lt;<tspan fill="#4ec9b0">PreToolDecision</tspan>&gt;({ kind: <tspan fill="#ce9178">'allow'</tspan> }),</text>
+<text x="856" y="961" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · 与结论无关的配置、校验和分支</text>
+<text x="897.0" y="978" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 只有判成 ask 才去问人</text>
+<text x="836" y="995" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">274</text>
+<text x="897.0" y="995" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> askResolution = gate.kind === <tspan fill="#ce9178">'ask'</tspan></text>
+<text x="910.7" y="1012" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 被拒的调用根本不会进执行包装</text>
+<text x="836" y="1029" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">275</text>
+<text x="910.7" y="1029" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">? <tspan fill="#569cd6">await</tspan> <tspan fill="#569cd6">this</tspan>.<tspan fill="#dcdcaa">serviceAsk</tspan>(exec, gate)</text>
+<text x="856" y="1046" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 8 行 · 与结论无关的配置、校验和分支</text>
+<text x="897.0" y="1063" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 放行之后还有工具自带的最后一道检查</text>
+<text x="836" y="1080" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">284</text>
+<text x="897.0" y="1080" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> denial = decision.kind === <tspan fill="#ce9178">'allow'</tspan> ? <tspan fill="#569cd6">this</tspan>.tools.<tspan fill="#dcdcaa">checkGuards</tspan>(exec) : decision</text>
+<rect x="1592" y="837" width="700" height="260" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="1592" y="837" width="700" height="32" rx="9" fill="#333944"/>
+<text x="1606" y="858" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑨ 依赖齐了才真正执行插件体</text>
+<text x="2278" y="858" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">fiber.ts:394–713</text>
+<path d="M1644 869 V1091" stroke="#3b414b" stroke-width="1"/>
+<text x="1665.7" y="893" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 装载入口：epoch 从「缺」变「齐」时进来</text>
+<text x="1632" y="910" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">703</text>
+<text x="1665.7" y="910" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">private</tspan> <tspan fill="#569cd6">async</tspan> <tspan fill="#dcdcaa">_reload</tspan>() {</text>
+<text x="1679.4" y="927" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 把这一刻查到的服务整份记成 committed</text>
+<text x="1632" y="944" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">704</text>
+<text x="1679.4" y="944" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">this</tspan>.committed = { ...<tspan fill="#569cd6">this</tspan>._store }</text>
+<text x="1652" y="961" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 8 行 · 并发装载与错误收敛</text>
+<text x="1706.7" y="978" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// epoch 没再变，才执行插件体</text>
+<rect x="1700.7" y="984" width="577.3" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="995" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">713</text>
+<text x="1706.7" y="995" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">await</tspan> <tspan fill="#569cd6">this</tspan>.<tspan fill="#dcdcaa">_execute</tspan>(<tspan fill="#569cd6">this</tspan>._runner)</text>
+<text x="1693.0" y="1012" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 这一行才真正跑 apply 里的代码</text>
+<rect x="1687.0" y="1018" width="591.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="1029" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">394</text>
+<text x="1693.0" y="1029" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> effect: <tspan fill="#4ec9b0">Effect</tspan> = runner.execute.<tspan fill="#dcdcaa">call</tspan>(<tspan fill="#569cd6">this</tspan>)</text>
+<text x="1652" y="1046" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 1 行 · 并发装载与错误收敛</text>
+<text x="1706.7" y="1063" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 插件返回的撤销函数，当场收进账本</text>
+<text x="1632" y="1080" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">396</text>
+<text x="1706.7" y="1080" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">return</tspan> runner.<tspan fill="#dcdcaa">collect</tspan>(effect)</text>
+<rect x="1592" y="1247" width="700" height="243" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="1592" y="1247" width="700" height="32" rx="9" fill="#333944"/>
+<text x="1606" y="1268" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑩ 挂上去的能力都记在 fiber 的账上</text>
+<text x="2278" y="1268" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">fiber.ts:446–548</text>
+<path d="M1644 1279 V1484" stroke="#3b414b" stroke-width="1"/>
+<text x="1665.7" y="1303" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// ctx.effect 的落点：所有登记都过这里</text>
+<text x="1632" y="1320" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">446</text>
+<text x="1665.7" y="1320" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#dcdcaa">effect</tspan>(execute: () =&gt; <tspan fill="#4ec9b0">Effect</tspan>, label = <tspan fill="#ce9178">'anonymous'</tspan>): any {</text>
+<text x="1652" y="1337" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 5 行 · 运行时栈与标签信息</text>
+<text x="1679.4" y="1354" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 这一个 effect 自己收着一批撤销函数</text>
+<text x="1632" y="1371" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">452</text>
+<text x="1679.4" y="1371" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">const</tspan> disposables: <tspan fill="#4ec9b0">Disposable</tspan>[] = []</text>
+<text x="1652" y="1388" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 24 行 · 运行时栈与标签信息</text>
+<text x="1706.7" y="1405" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 插件 yield 一个，就收一个</text>
+<text x="1632" y="1422" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">477</text>
+<text x="1706.7" y="1422" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">disposables.<tspan fill="#dcdcaa">push</tspan>(dispose)</text>
+<text x="1652" y="1439" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 70 行 · 运行时栈与标签信息</text>
+<text x="1679.4" y="1456" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 整包 wrapper 挂到 fiber 的账上</text>
+<rect x="1673.4" y="1462" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="1632" y="1473" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">548</text>
+<text x="1679.4" y="1473" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4">removeWrapper = <tspan fill="#569cd6">this</tspan>._disposables.<tspan fill="#dcdcaa">push</tspan>(wrapper)</text>
+<rect x="796" y="1247" width="700" height="226" rx="9" fill="#282c34" stroke="#1f2329"/>
+<rect x="796" y="1247" width="700" height="32" rx="9" fill="#333944"/>
+<text x="810" y="1268" font-family='"Consolas","Microsoft YaHei",monospace' font-size="12.6" font-weight="700" fill="#ff8787">⑪ 卸载按账倒序撤干净</text>
+<text x="1482" y="1268" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#8c949f" text-anchor="end">fiber.ts:459–742</text>
+<path d="M848 1279 V1467" stroke="#3b414b" stroke-width="1"/>
+<text x="869.7" y="1303" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 卸载入口</text>
+<text x="836" y="1320" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">734</text>
+<text x="869.7" y="1320" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">private</tspan> <tspan fill="#569cd6">async</tspan> <tspan fill="#dcdcaa">_unload</tspan>() {</text>
+<text x="856" y="1337" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 3 行 · 错误汇总与状态收尾</text>
+<text x="883.4" y="1354" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 还有依赖方没走，就先等着</text>
+<text x="836" y="1371" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">738</text>
+<text x="883.4" y="1371" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">while</tspan> ([...<tspan fill="#569cd6">this</tspan>.provisions].<tspan fill="#dcdcaa">some</tspan>(impl =&gt; impl.dependents.size)) {</text>
+<text x="856" y="1388" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10" fill="#6f7885">⋮ 省略 3 行 · 错误汇总与状态收尾</text>
+<text x="883.4" y="1405" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 把账清空，逐个执行撤销函数</text>
+<rect x="877.4" y="1411" width="604.6" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="1422" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">742</text>
+<text x="883.4" y="1422" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">await</tspan> <tspan fill="#4ec9b0">Promise</tspan>.<tspan fill="#dcdcaa">all</tspan>(<tspan fill="#569cd6">this</tspan>._disposables.<tspan fill="#dcdcaa">clear</tspan>().<tspan fill="#dcdcaa">map</tspan>(<tspan fill="#569cd6">async</tspan> (dispose) =&gt; {</text>
+<text x="897.0" y="1439" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.9" fill="#7ec699">// 同一个 effect 内部是倒着冲的</text>
+<rect x="891.0" y="1445" width="591.0" height="16" rx="3" fill="none" stroke="#e03131" stroke-width="1.2"/>
+<text x="836" y="1456" font-family='"Consolas","Microsoft YaHei",monospace' font-size="10.6" fill="#5c6370" text-anchor="end">459</text>
+<text x="897.0" y="1456" font-family='"Consolas","Microsoft YaHei",monospace' font-size="11.4" fill="#d4d4d4"><tspan fill="#569cd6">for</tspan> (<tspan fill="#569cd6">const</tspan> disposable <tspan fill="#569cd6">of</tspan> disposables.<tspan fill="#dcdcaa">splice</tspan>(<tspan fill="#b5cea8">0</tspan>).<tspan fill="#dcdcaa">reverse</tspan>()) {</text>
+</svg>
