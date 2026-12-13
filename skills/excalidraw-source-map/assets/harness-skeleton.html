@@ -122,17 +122,43 @@
   <!-- render_flow.py 产物贴这里；没有流程条 = 这一维没写完 -->
   <!-- @flow: 主线流程 -->
   <div class="flw">
-    <div class="flw-hd"><b>主线</b><i class="tag">一张</i><span>实线主干，虚线是条件才走</span></div>
+    <div class="flw-hd"><b>主线</b><i class="tag">一张</i><span>实线是主干；虚线框里是会重来的一圈</span></div>
     <div class="flw-row">
-      <div class="flw-st"><b>收到</b>入口</div>
+      <div class="flw-st"><b>入口</b>收下</div>
       <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">1</span><code>send()</code>：去重、绑定附件、进队列</b><span>这一步只决定收不收</span></div></div>
-      <div class="flw-note">拒收的消息不进日志。</div>
+      <div class="flw-note">拒收的消息不进日志，也不进队列。</div>
     </div>
-    <div class="flw-conn"><div class="cm"><span class="cl">有空才起</span></div></div>
+    <div class="flw-conn"><div class="cm"><span class="cl">队列非空才起驱动</span></div></div>
     <div class="flw-row">
-      <div class="flw-st"><b>循环</b>turn</div>
-      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">2</span><code>step()</code>：问模型 → 有 tool-call 就跑工具</b><span>直到没有下一步</span></div></div>
-      <div class="flw-note">出口见 1.2。</div>
+      <div class="flw-st"><b>领取</b>preStep</div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>领消息 → 组提示词 → 过 <code>pre-step</code></b><span>三件事都在发请求之前做完</span></div></div>
+      <div class="flw-note">钩子能把消息改写或清空；清空则这一步不花模型调用。</div>
+    </div>
+    <div class="flw-grp in">
+      <div class="gt"><b>turn</b> 一圈 = 一次回合，循环到没有下一步</div>
+      <div class="flw-row">
+        <div class="flw-st"><b>请求</b>step</div>
+        <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">3</span><code>llm.stream()</code>：发出请求，逐块读回</b><span>整段结束才写日志</span></div></div>
+        <div class="flw-note">失败走 <code>agent/request-error</code>，可重试；重试复用同一 header。</div>
+      </div>
+      <div class="flw-conn"><div class="cm"><span class="cl">回复里有 tool-call</span></div></div>
+      <div class="flw-row">
+        <div class="flw-st"><b>工具</b>batch</div>
+        <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">4</span>并发执行这批工具，结果灌回下一步的队列</b><span>排队等下一趟</span></div></div>
+        <div class="flw-note">结果按调用顺序归并；单个失败不影响已落盘的部分。</div>
+      </div>
+      <div class="flw-conn"><div class="cm"><span class="cl">没有 tool-call</span></div></div>
+      <div class="flw-row">
+        <div class="flw-st"></div>
+        <div class="flw-mid"><div class="flw-box cond"><b><span class="flw-num">5</span>判据成立，这一圈结束</b><span>判据是调用数，不是回复长短</span></div></div>
+        <div class="flw-note">队列里还有下一步就再绕一圈，没有就出循环。</div>
+      </div>
+    </div>
+    <div class="flw-conn"><div class="cm"><span class="cl">出循环</span></div></div>
+    <div class="flw-row">
+      <div class="flw-st"><b>收尾</b>结束</div>
+      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">6</span><code>turn/end</code>：写收口，回到空闲</b><span>异常和取消也走这里</span></div></div>
+      <div class="flw-note">写在 <code>finally</code> 里，所以任何出口都有记录。</div>
     </div>
   </div>
 
@@ -161,6 +187,17 @@
       <tr><td>出错</td><td>模型 / 工具 / 日志抛错</td><td><code>error</code></td><td>…</td></tr>
     </tbody>
   </table>
+
+  <!-- 场景推演入口：第 1 维必须有；页面由 build_scene.py 生成，与本页并列 -->
+  <!-- @scene: 入口卡 -->
+  <a class="scene-cta" href="sandbox.html">
+    <span class="ic">▶</span>
+    <span class="ct">
+      <b>把这一节走一遍：13 步，每步看数据结构怎么变</b>
+      <s>左栏讲这一步做什么，中栏是它真正执行的那几行，右栏是同一棵树的当前快照。</s>
+    </span>
+    <span class="cr">13 步 · sandbox.html</span>
+  </a>
 </article>
 
 <!-- ══════════════════════════════════════════════════════════════

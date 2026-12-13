@@ -312,6 +312,44 @@ def check_harness(text: str, rep: Report) -> None:
             rep.add("warn", line_of(text, m.start()), "svg-font",
                     "图内文字 %.1fpx < 11px，读者得放大才看得清" % size)
 
+    # ── 以下是 3.1 新增：密度与「现场」的检查 ─────────────────────
+    # 这些不是风格偏好。两格流程条读者读不出过程；没有注释的源码卡只是摘录；
+    # 没有场景推演，第 1 维就只剩「动作」而没有「那一刻的结构」。
+
+    # 流程条密度：主框数 / 条数
+    chunks = text.split('<div class="flw">')[1:]
+    if chunks:
+        per = []
+        for c in chunks:
+            seg = c.split('class="flw"')[0]
+            per.append(seg.count('class="flw-row"'))
+        avg = sum(per) / len(per)
+        if avg < 2.5:
+            rep.add("error", 0, "flw-density",
+                    "%d 条流程条平均只有 %.1f 个主框：入口→出口两格等于表格，不是流程" % (len(per), avg))
+        elif avg < 3.5:
+            rep.add("warn", 0, "flw-density",
+                    "流程条平均 %.1f 个主框，偏薄；主干建议 4–7 环" % avg)
+        if max(per) < 4:
+            rep.add("warn", 0, "flw-density",
+                    "最长的一条流程条只有 %d 个主框，主干应当展开到 4 环以上" % max(per))
+
+    # 源码卡：行数上限 + 注释密度
+    for body in re.findall(r'<pre class="sx"[^>]*>(.*?)</pre>', text, re.S):
+        lines = body.count('<span class="l')
+        cmts = body.count('<span class="c">')
+        if lines > 22:
+            rep.add("warn", 0, "sx-size",
+                    "有一张源码卡 %d 行：超过 22 行读者只滚屏，不读代码，用 trim_sx.py 裁到关键分支" % lines)
+        if lines >= 6 and cmts / lines < 0.12:
+            rep.add("warn", 0, "sx-comment",
+                    "有一张源码卡 %d 行只有 %d 条注释：注解写「为什么走这条」，读者才知道哪行是链路" % (lines, cmts))
+
+    # 场景推演：第 1 维的「现场」层，缺了流程条就只是动作清单
+    if 'class="scene-cta"' not in text and "sandbox" not in text.lower():
+        rep.add("error", 0, "harness-scene",
+                "第 1 维没有场景推演入口：用 build_scene.py 生成一页，再用 .scene-cta 链过去")
+
 
 def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool = False) -> Report:
     rep = Report(path)

@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
 description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十维（执行链路、数据结构、插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.0.0
+version: 3.1.0
 ---
 
 # 源码图集
@@ -25,7 +25,8 @@ version: 3.0.0
 | **B · Excalidraw 画布** | `.excalidraw` + PNG/SVG | 明确要求白板/手绘风，或只想要一张全景图 |
 
 A 的规范：`references/harness-lenses.md`（十维）+ `references/visual-system.md`（技术栈与组件）+
-`atlas.md`（页面）· `source-shots.md`（源码卡）· `structure-views.md`（嵌套结构）· `diagrams.md`（SVG）· `sandbox.md`（沙盒）。
+`atlas.md`（页面）· `source-shots.md`（源码卡）· `structure-views.md`（嵌套结构）· `diagrams.md`（SVG）·
+`sandbox.md`（可跑示例）· `scene-walkthrough.md`（场景推演）。
 B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-format.md` · `variants.md`，校验用 `scripts/verify_excalidraw.py`。
 
 三条路线共用同一套分析流程和你下面这些红线。**先分析，再选形态。**
@@ -38,7 +39,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 
 | # | 维度 | 必答的核心问题 |
 |---|---|---|
-| 1 | 整体执行链路 | 几层循环？**一轮的终止条件有哪些**？每个出口对应哪个 reason？ |
+| 1 | 整体执行链路 | 几层循环？**每一环对应哪个函数**？**一轮的终止条件有哪些**、各对应哪个 reason？走一遍时数据结构怎么变？ |
 | 2 | 数据结构 | 有哪几个核心结构、各活多久、谁持有谁、谁是真相谁是投影 |
 | 3.1 | 插件 | 怎么注册、在 loop 哪几个点生效、怎么卸载 |
 | 3.2 | 工具与权限 | 支持 code mode / PTC 吗？几层审批？规则还是模型审批？ |
@@ -56,7 +57,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 
 ---
 
-## 视觉系统：四类图，一套交互
+## 视觉系统：五类组件，一套交互
 
 | 要表达 | 组件 | 生成方式 |
 |---|---|---|
@@ -64,14 +65,20 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 | 包含关系：谁装在谁里面 | `.ns` 嵌套树 | `scripts/render_tree.py` |
 | 跨角色顺序：谁先调谁 | `.seq` 时序图 | `scripts/render_sequence.py` |
 | 真实代码：哪一行生效 | `.shot` + `pre.sx` | `scripts/slice_source.py` |
+| **同一份数据在 N 个时刻** | 场景推演页 | `scripts/build_scene.py` |
 
-四条硬约束：
+五条硬约束：
 
 1. **每个要点前面必须有一条 `.flw`**。读者先看现象，再看源码。
-2. **数据结构必须有一棵 `.ns`**，最多 3 层；字段表只能补充。
-3. **凡两个以上角色 + 有先后**，用时序图；角色名写源码标识符，中文作用放下面小字。
-4. **大图必须能放大、能拖动、能全屏、能退出全屏**（按钮 + Esc）。统一用 `.viewer[data-zoom]`，
+2. **一条 `.flw` 至少 3 个主框、至少一处分组或分叉，每行都要有旁注。** 只有「入口 → 出口」两格的流程条
+   等于一行表格，读者读完不知道中间发生了什么。主干超过 6 环时用 `.flw-grp` 把循环框出来。
+3. **数据结构必须有一棵 `.ns`**，最多 3 层；字段表只能补充。
+4. **凡两个以上角色 + 有先后**，用时序图；角色名写源码标识符，中文作用放下面小字。
+5. **大图必须能放大、能拖动、能全屏、能退出全屏**（按钮 + Esc）。统一用 `.viewer[data-zoom]`，
    `scripts/build_page.py` 注入的 `atlas.js` 会自动补控件，**不要手写按钮**。
+
+另有一条贯穿全页的约束：**链路环号 = 源码卡 = 场景推演步号**。第 1 节写「④ 写回日志」，
+源码卡就必须是那一步的函数，推演第 4 帧就必须是写完之后的样子。三处不同号，读者每次都要重找位置。
 
 技术栈是**零第三方依赖**：纯 HTML/CSS/内联 SVG + 一段内联 JS，Python 标准库生成，单文件离线可开。
 理由与反模式在 `references/visual-system.md`。
@@ -138,15 +145,23 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    JSON 的字段说明在每个脚本的 docstring 里；改样式改 `assets/atlas.css`，不要改生成结果。
 6. **组装页面** — 复制 `assets/harness-skeleton.html`，按十维填内容；把第 5 步的片段贴到对应
    `<!-- @flow: … -->` 占位处。非 harness 项目用 `assets/atlas-skeleton.html`，按链路清单组织。
-7. **注入资源** — 生成单文件页面（样式与交互内联，离线可开）：
+7. **做场景推演** — 第 1 维必须有：一条消息从进来到收尾，10–14 步，每步只改一件字段。
+   写 JSON（`references/scene-walkthrough.md` 有字段表），跑脚本生成独立页，从主页面链过去。
+   第 3.5 压缩、3.8 日志、3.3 能力收窄值得各补一个：
+   ```bash
+   python scripts/build_scene.py --in scene.json --out sandbox.html --title "运行时沙盘"
+   python scripts/build_scene.py --in scene.json --check
+   ```
+   贴着源码的步，`code` 字段用第 4 步切出来的同一段；推演和正文的数字必须对得上。
+8. **注入资源** — 生成单文件页面（样式与交互内联，离线可开）：
    ```bash
    python scripts/build_page.py --in page.tpl.html --out page.html
    ```
-   幂等：重复跑不会叠两份样式。
-8. **验收** — 结构脚本 + 截图 + 复述测试（见下）。**图里的字必须能在 100% 下读清**；
+   幂等：重复跑不会叠两份样式。场景推演页自带样式，不需要注入。
+9. **验收** — 结构脚本 + 截图 + 复述测试（见下）。**图里的字必须能在 100% 下读清**；
    放大靠查看器，不靠把字号调到 20px。
-9. **推送** — 改完 skill 立刻提交并推到 GitHub，不留未提交改动。`~/.workbuddy/skills/excalidraw-source-map`
-   是指向 `RaccoonWork/github-skills` 的 junction，改这里就是改仓库本体：
+10. **推送** — 改完 skill 立刻提交并推到 GitHub，不留未提交改动。`~/.workbuddy/skills/excalidraw-source-map`
+    是指向 `RaccoonWork/github-skills` 的 junction，改这里就是改仓库本体：
 
 ```bash
 cd /c/Users/11048/RaccoonWork/github-skills
@@ -194,7 +209,11 @@ git push origin main
 **可视化类**
 
 - **每个要点前没有 `.flw` 流程条 → 未完成。** 读者不能在第一步就撞源码。
+- **`.flw` 只有两格（入口/出口）→ 未完成。** 主框少于 3 个、没有分组或分叉、旁注列空着，都是把流程条写成了表格行。
 - **数据结构章节没有 `.ns` 嵌套树 → 未完成。** 字段表替代不了包含关系。
+- **第 1 维没有场景推演页 → 未完成。** 流程条说「做了什么」，推演说「做完之后现场是什么样」，两样缺一读者拼不出全貌。
+- **场景推演里 `delta` 路径与 `snap` 对不上 → 未完成。** 高亮不出现，读者以为什么都没变。
+- **推演里的数字与日志/压缩等章节的结论不一致 → 未完成。** 读者只会信一个，然后两个都不信。
 - 时序图的角色名写成纯中文（「发起方」）而不带源码标识符（`fork(boundary?)`）→ 未完成。
 - 大图没包 `.viewer[data-zoom]`，或全屏后**没有「退出全屏」按钮**、不能拖动缩放 → 未完成。
 - 手写查看器按钮 / 手摆 SVG 坐标 → 未完成；用 `build_page.py` 与 `render_*.py`。
@@ -230,6 +249,8 @@ git push origin main
 | `references/structure-views.md` | 讲「谁装在谁里面」、字段取值域、事件序列 |
 | `references/diagrams.md` | 手画内联 SVG：坐标、字号、留白、箭头、配色 |
 | `references/sandbox.md` | 写可运行示例：mini 实现、真实输出、生效点 |
+| `references/scene-walkthrough.md` | **做场景推演时**：字段表、粒度、快照放什么、验收四问 |
+| `assets/scene-template.html` · `scripts/build_scene.py` | 场景推演的模板与生成器（数据驱动，不手写 HTML） |
 | `references/deep-dive.md` | **仅当读者卡住、要求举例/讲透时**：专题骨架与素材分工 |
 | `references/design-tokens.md` · `layout-patterns.md` · `scene-format.md` · `variants.md` | 只在走路线 B（Excalidraw 画布）时 |
 | `references/pitfalls.md` | 交付前自查对照 |
