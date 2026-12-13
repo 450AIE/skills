@@ -271,17 +271,25 @@ def check_harness(text: str, rep: Report) -> None:
         nxt = re.search(r'<h3[^>]*\bid="|</article>', rest[10:])
         return rest[:nxt.start() + 10] if nxt else rest
 
-    # 链路章：必须有一条流程条
-    trace = text[text.find('id="trace"'):] if 'id="trace"' in text else ""
-    if 'id="trace"' in text and 'class="flw"' not in trace[:trace.find("</article>")]:
-        rep.add("error", line_of(text, text.find('id="trace"')), "harness-flow",
-                "执行链路章没有 .flw 流程条")
+    # 执行链路：全文要有流程条，且第 1 维那一节里要有。
+    # 按维度锚点（a31）定位，不按章节名（trace）：同一条链路在不同页面里
+    # 可能被放成「总览」「链路」「专题」，写死锚点就会把合规页面判成缺图。
+    def has_flw(seg: str) -> bool:
+        return 'class="flw' in seg
+
+    if not has_flw(text):
+        rep.add("error", 0, "harness-flow", "全文没有一条 .flw 流程条：读者只能先啃源码")
+    else:
+        first = section("a31") or section("trace")
+        if first and not has_flw(first):
+            rep.add("error", line_of(text, text.find('id="a31"') if 'id="a31"' in text else 0),
+                    "harness-flow", "第 1 维（整体执行链路）没有 .flw 流程条")
 
     # 数据结构章：必须有一棵嵌套树
     if 'id="data"' in text:
         seg = text[text.find('id="data"'):]
         seg = seg[:seg.find("</article>")]
-        if 'class="ns"' not in seg:
+        if 'class="ns' not in seg:
             rep.add("error", line_of(text, text.find('id="data"')), "harness-tree",
                     "数据结构章没有 .ns 嵌套树")
 
@@ -291,9 +299,12 @@ def check_harness(text: str, rep: Report) -> None:
         seg = section(sid)
         if not seg:
             continue
-        if 'class="flw"' not in seg and 'class="seq"' not in seg:
+        # 这一项的目的是「不许某维纯文字」。所以流程条、时序图、时间线、
+        # 以及任何内联 SVG / 图卡都算数；只查类名会把自绘的图判成没有图。
+        if not re.search(r'class="(flw|seq|tl)|<svg\b|<figure\b', seg):
             line = line_of(text, text.find('id="%s"' % sid))
-            rep.add("error", line, "harness-visual", "%s 这一维既没有流程条也没有时序图" % sid)
+            rep.add("error", line, "harness-visual",
+                    "%s 这一维没有任何图：纯文字读者只能先啃源码，补一条流程条或一张时序图" % sid)
 
     # 查看器：必须带 data-zoom，否则 atlas.js 不接管
     for m in re.finditer(r'<div class="viewer"([^>]*)>', text):
@@ -301,16 +312,35 @@ def check_harness(text: str, rep: Report) -> None:
             rep.add("error", line_of(text, m.start()), "viewer-zoom",
                     "viewer 缺 data-zoom：滚轮/拖动/全屏都不会生效")
 
-    # 注入后必须有退出按钮（未注入时给 warning，提醒跑 build_page）
+    # 有 .viewer 却没有按钮 = atlas.js 没注入，滚轮、拖动、全屏全是死的。
+    # 这是确定性错误，不是风格问题，所以按 error 报。
     if 'class="viewer"' in text and "vfs-exit" not in text:
-        rep.add("warn", 0, "viewer-inject", "页面里没有「退出全屏」按钮，先跑 build_page.py 注入 atlas.js")
+        rep.add("error", 0, "viewer-inject",
+                "页面有 .viewer 但没有「退出全屏」按钮：atlas.js 没注入，缩放/拖动/全屏全部不生效。"
+                "跑 build_page.py --in/--out 注入")
 
-    # 图内字号：低于 11px 直接算错
-    for m in re.finditer(r'<text\b[^>]*font-size="([\d.]+)"[^>]*>', text):
-        size = float(m.group(1))
-        if size < 11:
-            rep.add("warn", line_of(text, m.start()), "svg-font",
-                    "图内文字 %.1fpx < 11px，读者得放大才看得清" % size)
+    # 图内字号：低于 11px 算错。按「一张图」报一次，不逐条报：
+    # 一张 2800 宽的外部大图能有 90 个 10.2px 的 <text>，逐条报就把真问题淹了。
+    # 同时折算成页面宽（1200）下的等效字号，那个数字才是读者眼睛感受到的大小。
+    for blk in re.finditer(r'<svg\b.*?</svg>', text, re.S):
+        body = blk.group(0)
+        sizes = [float(x) for x in re.findall(r'font-size="([\d.]+)"', body)]
+        if not sizes:
+            continue
+        # viewBox 是「minX minY w h」，宽是第 3 个数；取第 1 个会拿到 0
+        vb = re.search(r'viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)', body)
+        vbw = float(vb.group(1)) if vb else 1200.0
+        k = 1200.0 / vbw if vbw else 1.0
+        # 判据是等效字号：680 宽画布里的 9px，在 1200 宽的容器里显示成 15.9px，
+        # 本来就清楚。只有等效之后仍小于 11px 才算「得放大才看得清」。
+        small = [x for x in sizes if x * k < 11]
+        if not small:
+            continue
+        eff = min(small) * k
+        rep.add("warn", line_of(text, blk.start()), "svg-font",
+                "这张图画布 %.0f 宽，图内最小字号 %.1fpx（页面宽下约 %.1fpx）："
+                "要么把字号提到 11px 以上，要么整图交给查看器放大看"
+                % (vbw, min(small), eff))
 
     # ── 以下是 3.1 新增：密度与「现场」的检查 ─────────────────────
     # 这些不是风格偏好。两格流程条读者读不出过程；没有注释的源码卡只是摘录；
@@ -350,6 +380,73 @@ def check_harness(text: str, rep: Report) -> None:
         rep.add("error", 0, "harness-scene",
                 "第 1 维没有场景推演入口：用 build_scene.py 生成一页，再用 .scene-cta 链过去")
 
+    # ── 以下三项在 3.1.1 补：都是「生成时能查、事后才暴露」的坑 ─────
+
+    # 组件样式被重写：页面已经在用 atlas 的 .flw / .ns / .viewer，
+    # 却又另起一个 style 块把同名类重定义一遍。后定义的一定覆盖 atlas.css，
+    # 于是同一个组件在两个页面里栅格、字号、圆角都不一样。
+    # 判据按「块」而不是按「全文」：atlas 块里一定有 CSS 变量定义，
+    # 数全文出现次数会被 atlas.css 自身的 .flw-box.on 之类带偏。
+    COMPONENT = r'\.(flw|flw-[a-z]+|ns|ns-[a-z]+|viewer|vp|qzoom|scene-cta)\s*[{,:]'
+    for bi, blk in enumerate(re.findall(r'<style[^>]*>(.*?)</style>', text, re.S), 1):
+        if '--line:' in blk and ('.flw-box' in blk or '.viewer' in blk):
+            continue  # 这一块就是 atlas.css，允许
+        hits = sorted({m.group(1) for m in re.finditer(COMPONENT, blk)})
+        if hits:
+            rep.add("error", 0, "atlas-rewrite",
+                    "第 %d 个 style 块重定义了 atlas 组件 %s：这里的规则会覆盖 atlas.css，"
+                    "同一组件在两个页面里长得不一样。改样式请改 assets/atlas.css"
+                    % (bi, "、".join("." + h for h in hits[:5])))
+
+    # 流程条的环号：链表里「第 N 环」是正文、源码卡、推演步号三处的接头。
+    # 环号断了或重号，读者就没法从流程条跳到对应的卡。
+    for ci, raw in enumerate(text.split('<div class="flw">')[1:], 1):
+        seg = raw.split('</div>\n\n')[0]
+        nums = [int(n) for n in re.findall(r'class="flw-num">\s*(\d+)\s*<', seg)]
+        boxes = seg.count('class="flw-box')
+        if not nums:
+            continue  # 没有环号的流程条交给 flw-density 判
+        if len(nums) != boxes:
+            rep.add("warn", 0, "flw-number",
+                    "第 %d 条流程条有 %d 个主框、只有 %d 个环号：每个主框都要编号，读者才能往下跳"
+                    % (ci, boxes, len(nums)))
+        want = list(range(1, len(nums) + 1))
+        if nums != want:
+            rep.add("error", 0, "flw-number",
+                    "第 %d 条流程条的环号是 %s，应为 1..%d 连续：断了号，正文里的「第 N 环」就对不上"
+                    % (ci, nums, len(nums)))
+
+
+def check_css_font(text: str, rep: Report) -> None:
+    """样式里的字号同样有 11px 下限。
+
+    SVG 的字号由 render_*.py 控制，但流程条、嵌套树这些是 HTML+CSS，
+    字号写在 atlas.css 里。只查 SVG 会漏掉这一半，最后两头标准不一样。
+    """
+    lines = text.splitlines()
+    for m in re.finditer(r'font-size://s*([//d.]+)px', text):
+        size = float(m.group(1))
+        if size >= 11:
+            continue
+        ln = line_of(text, m.start())
+        src = lines[ln - 1] if 0 < ln <= len(lines) else ""
+        if 'kf-tag' in src:  # 折叠控件上的小标签，不是图内容
+            continue
+        rep.add("warn", ln, "css-font",
+                "样式里 %.1fpx < 11px：图内小字必须放大才读得清" % size)
+
+
+def check_scene_link(path: Path, text: str, rep: Report) -> None:
+    """场景入口卡指向的文件必须存在。指向一个没生成的页面，读者点了就是 404。"""
+    for m in re.finditer(r'<a class="scene-cta"[^>]*href="([^"]+)"', text):
+        href = m.group(1).split('#')[0]
+        if not href or href.startswith(('http', '//', 'mailto:')):
+            continue
+        target = (path.parent / href).resolve()
+        if not target.exists():
+            rep.add("error", line_of(text, m.start()), "scene-link",
+                    "场景入口卡指向 %s，但这个文件不存在：先跑 build_scene.py 生成" % href)
+
 
 def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool = False) -> Report:
     rep = Report(path)
@@ -367,6 +464,8 @@ def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool 
     check_markdown(text, rep)
     check_sx(text, rep, sx_max)
     check_svg(text, rep)
+    check_css_font(text, rep)
+    check_scene_link(path, text, rep)
     if harness:
         check_harness(text, rep)
     return rep

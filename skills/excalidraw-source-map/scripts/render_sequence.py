@@ -59,10 +59,12 @@ HEAD_W = 172
 HEAD_H = 66
 PAD_X = 44
 TOP = 24
-NAME_SIZE = 12.8
-ROLE_SIZE = 10.4
-LABEL_SIZE = 12.6
-NOTE_SIZE = 12.4
+# 字号下限由 references/visual-system.md 规定：正文 >= 11px，角色名 >= 13px。
+# 这里的常量就是下限本身，不写更小的值，否则生成的图必须放大才读得清。
+NAME_SIZE = 13.2
+ROLE_SIZE = 11.2
+LABEL_SIZE = 12.8
+NOTE_SIZE = 12.6
 
 
 def esc(s: str) -> str:
@@ -211,7 +213,7 @@ def render(data: dict) -> str:
             for i, rl in enumerate(roles):
                 parts.append('<text x="%.1f" y="%.1f" font-size="%.1f" fill="%s" text-anchor="middle" '
                              'dominant-baseline="central">%s</text>'
-                             % (x0, head_y + 39 + i * 13, ROLE_SIZE, C['role'], esc(rl)))
+                             % (x0, head_y + 39 + i * 14, ROLE_SIZE, C['role'], esc(rl)))
 
     parts.extend(body)
     parts.append('</svg>')

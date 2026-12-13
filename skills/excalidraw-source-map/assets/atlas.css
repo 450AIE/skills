@@ -164,9 +164,9 @@
           border-bottom:1px solid #eef1f5; }
   .ns-b.d1 > .ns-h { background:#f5f8fb; border-bottom-color:#e8ecf2; }
   .ns-h b { font-family:ui-monospace,Consolas,monospace; font-size:12.1px; color:var(--ink); }
-  .ns-h em { font-style:normal; font-size:10.3px; color:#98a0aa; white-space:nowrap; }
+  .ns-h em { font-style:normal; font-size:11.2px; color:#98a0aa; white-space:nowrap; }
   .ns-h em.k { color:#185fa5; }
-  .ns-h s { margin-left:auto; text-decoration:none; font-size:10.8px; color:#5b6470; text-align:right; }
+  .ns-h s { margin-left:auto; text-decoration:none; font-size:11.2px; color:#5b6470; text-align:right; }
   .ns-why { padding:5px 10px 6px; font-size:11px; line-height:1.6; color:#7b838d;
             border-bottom:1px dashed #eef1f5; }
   .ns-why b { color:#8c5347; font-weight:600; }
@@ -177,7 +177,7 @@
   .ns-r .t { color:#98a0aa; }
   .ns-r .t b { color:#41546b; font-weight:600; }
   .ns-note { padding:4px 10px 5px; font-size:11px; line-height:1.65; color:#7b838d; }
-  .ns-note code { font-size:10.2px; }
+  .ns-note code { font-size:11.2px; }
   .ns-more { display:flex; align-items:center; gap:7px; padding:5px 10px; font-size:11px; color:#6b7280; }
   .ns-more i { font-style:normal; color:#b6bdc6; }
 
@@ -231,16 +231,16 @@
          padding:13px 16px 15px; margin:16px 0; box-shadow:0 2px 10px rgba(31,35,41,.04); }
   .flw-hd { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin-bottom:6px; }
   .flw-hd b { font-size:13.5px; letter-spacing:.2px; }
-  .flw-hd .tag { font-style:normal; font-size:10.5px; color:#0b7a4b;
+  .flw-hd .tag { font-style:normal; font-size:11.2px; color:#0b7a4b;
                  border:1px solid #cfe9d9; background:#eef8f1; border-radius:5px; padding:1px 6px; }
   .flw-hd span { font-size:12.5px; color:var(--muted); }
 
   .flw-row { display:grid; grid-template-columns:74px minmax(0,1fr) 288px; gap:12px; align-items:center; }
-  .flw-st { font-size:10.9px; color:#9aa2ac; text-align:right; line-height:1.35; padding-right:2px; }
+  .flw-st { font-size:11.2px; color:#9aa2ac; text-align:right; line-height:1.35; padding-right:2px; }
   .flw-st b { display:block; font-size:12px; color:#5b6470; font-weight:600; white-space:nowrap; }
   .flw-note { font-size:11.4px; line-height:1.65; color:#98a0aa; }
   .flw-note b { color:#8c5347; font-weight:600; }
-  .flw-note code { font-size:10.6px; background:#f2f4f7; border-radius:3px; padding:0 3px; }
+  .flw-note code { font-size:11.2px; background:#f2f4f7; border-radius:3px; padding:0 3px; }
 
   .flw-conn { display:grid; grid-template-columns:74px minmax(0,1fr) 288px; gap:12px; }
   .flw-conn .cm { grid-column:2; position:relative; height:24px; }
@@ -256,7 +256,7 @@
   .flw-box > b { display:block; font-size:12.8px; color:#20242a; font-weight:600; line-height:1.45; }
   .flw-box > b code { font-size:11.6px; background:#f2f4f7; border-radius:3px; padding:0 3px; }
   .flw-box > span { display:block; margin-top:4px; font-size:11.4px; color:#6b7280; line-height:1.55; }
-  .flw-box > span code { font-size:10.6px; background:#f2f4f7; border-radius:3px; padding:0 3px; }
+  .flw-box > span code { font-size:11.2px; background:#f2f4f7; border-radius:3px; padding:0 3px; }
   .flw-box.on { background:#f0f9f4; border-color:#8ec0ac; }
   .flw-box.off { border-style:dashed; border-color:#d5dbe4; background:#fcfcfd; }
   .flw-box.off > b { color:#7b838d; }
