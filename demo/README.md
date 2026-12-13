@@ -51,11 +51,13 @@
 
 本地直接双击 `index.html` 即可（没有外链、没有 CDN、没有 fetch）。图都能用滚轮缩放、按住拖动；每张图有「全屏」按钮，全屏后右上角有「退出全屏 ✕」，Esc 同样能退。
 
-要在 GitHub 上看，两种方式：
+**在 GitHub 上直接点 `index.html` 看到的是源码，不是页面**，这是正常的。想在线看，把本仓库开 GitHub Pages（Settings → Pages → Source 选 `main` / 根目录），然后访问：
 
-- **raw.githack**（仓库公开时可用）：
-  `https://raw.githack.com/450AIE/skills/main/demo/excalidraw-source-map/deepseek-harness/index.html`
-- 或者把本仓库开 GitHub Pages，再访问 `/demo/excalidraw-source-map/deepseek-harness/`。
+```
+https://450aie.github.io/skills/demo/excalidraw-source-map/deepseek-harness/
+```
+
+也可以从 `demo/index.html` 这个入口页点进去。
 
 ### 再生成
 

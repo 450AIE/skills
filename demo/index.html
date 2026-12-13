@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill 案例库 · demo</title>
+<style>
+  :root { --ink:#1f2329; --muted:#6b7280; --line:#e3e6ea; --bg:#f7f8fa; --accent:#0b7a4b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+  .wrap { max-width:920px; margin:0 auto; padding:56px 24px 72px; }
+  h1 { font-size:26px; margin:0 0 10px; letter-spacing:-.2px; }
+  .lead { color:var(--muted); font-size:14.5px; margin:0 0 6px; }
+  .lead code { font-size:13px; background:#eceff3; border-radius:4px; padding:0 4px; }
+  h2 { font-size:12.5px; color:#8b93a0; font-weight:600; letter-spacing:.4px;
+       font-family:ui-monospace,Consolas,monospace; margin:44px 0 14px; }
+  .card { display:block; text-decoration:none; color:inherit; background:#fff;
+          border:1px solid var(--line); border-radius:12px; padding:20px 22px;
+          box-shadow:0 1px 3px rgba(20,30,50,.04); transition:.16s ease; }
+  .card:hover { border-color:#c9d3df; box-shadow:0 4px 16px rgba(20,30,50,.08); transform:translateY(-1px); }
+  .card .path { font:12px/1.5 ui-monospace,Consolas,monospace; color:#9aa2ac; }
+  .card h3 { font-size:17px; margin:6px 0 8px; }
+  .card p { margin:0 0 12px; color:#4b5563; font-size:14px; }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; }
+  .tags span { font-size:11.5px; color:#41546b; background:#f2f5f9; border:1px solid #e2e8f0;
+               border-radius:20px; padding:2px 9px; }
+  .tags span.k { color:var(--accent); background:#eef8f1; border-color:#cfe9d9; }
+  footer { margin-top:46px; padding-top:18px; border-top:1px solid var(--line);
+           color:var(--muted); font-size:12.5px; }
+  footer a { color:#41546b; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Skill 案例库</h1>
+  <p class="lead">这里放各个 skill 真正交付出来的成品，不是模板也不是截图。点进去就能看，全部离线可开。</p>
+  <p class="lead">目录约定：<code>demo/&lt;skill 名&gt;/&lt;案例名&gt;/</code>；说明见 <a href="README.md">README</a>。</p>
+
+  <h2>excalidraw-source-map</h2>
+  <a class="card" href="excalidraw-source-map/deepseek-harness/index.html">
+    <div class="path">demo/excalidraw-source-map/deepseek-harness/</div>
+    <h3>deepseek-harness 源码图集</h3>
+    <p>一个 agent harness 的全景讲解：从执行链路到并发锁，按 skill 的十维组织成单页图集，配真实行号的源码卡、嵌套结构树和内联时序图。</p>
+    <div class="tags">
+      <span class="k">十维齐全</span><span>9 张可缩放源码图</span><span>3 张时序图</span>
+      <span>130+ 源码卡</span><span>2 个沙盒</span><span>单文件离线</span>
+    </div>
+  </a>
+
+  <footer>
+    页面本身也是 skill 的产物：零第三方依赖、纯 HTML/CSS/内联 SVG。
+  </footer>
+</div>
+</body>
+</html>
