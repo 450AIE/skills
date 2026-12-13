@@ -84,6 +84,26 @@
   .note b, .pp-note b { color:#7a5a10; }
   .note p, .pp-note p { margin:0; font-size:13.2px; line-height:1.85; color:#4b4536; }
 
+  /* 小知识折叠：正文中间插进来的术语/背景讲解，默认收起。
+     summary = 一句话结论（关着也读得懂）；折叠体 = 证据（日志/代码/表格）。
+     注意 pre 里的缩进会照实渲染，包 <div class="fb"> 时不要给代码行加空格。 */
+  .pp-fold { border:1px solid #e6eaef; border-radius:8px; background:#fbfcfd; margin:14px 0; }
+  .pp-fold > summary { cursor:pointer; list-style:none; display:flex; gap:8px; align-items:flex-start;
+                       padding:9px 13px; font-size:12.6px; }
+  .pp-fold > summary::-webkit-details-marker { display:none; }
+  .pp-fold > summary::before { content:'▸'; color:#9aa0a8; font-size:11px; line-height:1.7; flex:none; }
+  .pp-fold[open] > summary::before { content:'▾'; }
+  .pp-fold[open] > summary { border-bottom:1px solid #ececf0; }
+  .pp-fold > summary:hover { color:#185FA5; }
+  .pp-fold .kf-tag { flex:none; margin-top:1px; font-size:10.2px; font-weight:700; letter-spacing:.4px;
+                     color:#8a5a00; background:#fdf2e3; border:1px solid #eddcbb;
+                     border-radius:4px; padding:1px 6px; }
+  .pp-fold .kf-tx { font-weight:600; line-height:1.6; color:#3b4048; }
+  .pp-fold .fb { padding:4px 13px 10px; }
+  .pp-fold .fb > :first-child { margin-top:6px; }
+  .pp-fold .fb > :last-child { margin-bottom:6px; }
+  .pp-fold .fb .cap { margin-top:12px; }
+
   /* 目录：一行铺开，比侧边栏省 300px 宽度 */
   .toc { border:1px solid var(--line); border-radius:10px; background:#fff;
          padding:13px 18px 14px; margin:20px 0 0; font-size:13.4px; line-height:2.1; }
@@ -371,6 +391,28 @@ console.<span class="f">log</span>(a === b, table.size)</pre>
       <li><b>反事实</b>：把 <code>set</code> 挪到 <code>build</code> 之前，第一次拿到的是空壳，输出会变成 <code>false 2</code>。</li>
     </ol>
   </div>
+
+  <h3 class="fl" id="d5"><span class="n">5</span>小知识折叠：主线上不打断，需要时再展开</h3>
+
+  <p>
+    正文流到一半突然解释一个术语，读者就得自己找回落点。这类讲解一律折起来：
+    <b>summary 写一句话结论</b>（关着也读得懂），<b>折叠体放证据</b>（日志对照、代码、表格）。两处不重复同一句话。
+  </p>
+
+  <details class="pp-fold">
+    <summary><span class="kf-tag">小知识</span><span class="kf-tx">seed 是什么：构造时先塞进事件数组的一批事件，没有别的含义</span></summary>
+    <div class="fb">
+      <p>
+        一个 session 的全部历史就是一条只追加的事件数组，每条事件带一个 <code>seq</code>。
+        新建会话时它是空的；<b>seed 就是构造时先塞进去的那批事件</b>。
+      </p>
+      <div class="cap">父 session 的 log<span class="role">类型名取自源码，内容为示意</span></div>
+      <pre class="code">seq 6  step/end
+seq 7  turn/end     // 切点：最后一个 turn/end
+seq 8  turn/start   // 当前这一轮，还没闭合</pre>
+      <p>fork 时取 <code>seq 0 … 7</code>，末尾补一条继承标记，一起交给 <code>create()</code>；构造函数只校验 <code>seq</code> 连续。</p>
+    </div>
+  </details>
 
   <p class="sub" style="margin-top:22px">
     收尾不要写「自查题」，也不要写「先纠正三个误会」。
