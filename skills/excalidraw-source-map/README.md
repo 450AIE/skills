@@ -82,6 +82,7 @@ scripts/
   slice_source.py             按 文件:行号 切片 → 直接产出 pre.sx（自动转义/着色/行号/gap）
   probe_page.py               从大页面抽出单篇 → 独立探针页（避免 #anchor 白屏）
   shoot.py                    无头截图 + 裁切（自动探测 Chrome/Edge）
+  trim_sx.py                  把已有截图裁成「只留几行 + gap」，行号自动重算
   lint_atlas.py               结构校验：标签配对/死锚点/目录同步/编号漂移/Markdown 残留
   verify_excalidraw.py        画布路线的几何与样式校验
 assets/
@@ -99,6 +100,10 @@ assets/
 python scripts/slice_source.py src/session/index.ts --start 879 --end 902 \
     --hl 884,890 --gaps 895-897 --bar --label packages/core/session/src/index.ts
 
+# 截图太长：只留几行，其余折成带说明的 gap（行号自动重算，别手删 span）
+python scripts/trim_sx.py docs/atlas.html --rg "L2205–L2206" --keep 2205,2206,2241,2249 \
+    --note 2241:"中间是 setup 回调与两个分支，与切点无关"
+
 # 结构校验（0 error 才算过）
 python scripts/lint_atlas.py docs/atlas.html
 
@@ -111,7 +116,7 @@ python scripts/shoot.py --page /tmp/probe/probe_fork.html --out /tmp/fork.png \
 python scripts/verify_excalidraw.py <文件或目录> [--variant A|B|C]
 ```
 
-四个脚本都零依赖（`shoot.py` 的裁切功能才需要 Pillow，没装会跳过裁切）。
+五个脚本都零依赖（`shoot.py` 的裁切功能才需要 Pillow，没装会跳过裁切）。
 
 ## 设计取向
 
