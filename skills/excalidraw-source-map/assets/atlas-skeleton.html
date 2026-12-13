@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>源码图集骨架</title>
+<!--
+  图集页骨架（atlas-skeleton）
+  ────────────────────────────────────────────────────────────
+  这是一份**可复制的最小完整页**：样式、导航、目录、六类组件各一个实例。
+  用法：整份复制 → 改标题与导航 → 把 <article> 换成你的内容 → 删掉示例节。
+
+  组件清单（都在下面那段 style 里，按出现顺序）：
+    .topic / h3.fl / p / table.cmp      正文骨架
+    .note                               浅黄提示框（放「一句话定义」「别踩这里」）
+    .toc                                章节目录（一行铺开）
+    .shot / .shot-bar / pre.sx          源码截图（窗口条 + 真实行号 + 高亮）
+    .ns / .ns-b / .ns-c / .ns-r         嵌套数据结构视图（树形，可多层）
+    .segs                               横向条带对比（切点 / 区间 / 分段）
+    .hook                               生效点卡片（沙盒示例的第三段）
+    .sim                                可交互演示容器
+    .cmp-bar                            不画图的条形占比（可选）
+
+  硬约束（改样式前先读）：
+    * 行号来自 CSS 计数器 counter-reset:ln N（N = 起始行 - 1），
+      行内**不许**手写数字，也不许手改 —— 改代码必须重跑 scripts/slice_source.py。
+    * 代码块底一律 #282c34，正文永远不与之混色。
+    * 页面高度动辄上万像素：scroll-behavior 必须是 auto。
+-->
+<style>
+  :root {
+    --red:#e03131; --blue:#1971c2; --ink:#1f2329; --muted:#646a73;
+    --line:#e5e6eb; --bg:#f7f8fa;
+    --code-bg:#282c34; --code-fg:#abb2bf; --shot-bar:#21252b;
+  }
+  * { box-sizing:border-box; }
+  /* 长页面里 smooth 会让锚点滑很久；一律瞬时 */
+  html { scroll-behavior:auto; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+
+  /* ── 顶栏：只放章节入口，不放图例、不放标语 ───────────────────── */
+  nav { position:sticky; top:0; z-index:100; background:rgba(255,255,255,.95);
+        backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+        display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:10px 32px; font-size:13px; }
+  nav .brand { font-weight:700; margin-right:10px; letter-spacing:.3px; }
+  nav a { color:var(--ink); text-decoration:none; padding:5px 10px; border-radius:6px;
+          border:1px solid transparent; white-space:nowrap; }
+  nav a:hover { background:#f2f3f5; }
+  nav .hint { margin-left:auto; color:var(--muted); font-size:12px; }
+
+  /* ── 正文骨架 ───────────────────────────────────────────────── */
+  .topic { max-width:1180px; margin:0 auto; padding:0 40px 40px; }
+  .topic .hd { border-top:2px solid var(--ink); margin-top:52px; padding-top:24px; }
+  .topic.first .hd { border-top:0; margin-top:8px; padding-top:0; }
+  .topic h2 { margin:0 0 8px; font-size:23px; letter-spacing:.2px; }
+  .topic .sub { color:var(--muted); font-size:14.5px; line-height:1.85; max-width:900px; }
+  .topic h3.fl { display:flex; align-items:center; gap:12px; margin:44px 0 10px;
+                 font-size:18px; scroll-margin-top:64px; }
+  .topic h3.fl .n { flex:none; width:26px; height:26px; border-radius:50%; background:var(--ink);
+                    color:#fff; font-size:13px; font-weight:700;
+                    display:flex; align-items:center; justify-content:center; }
+  .topic h4.mini { margin:30px 0 6px; font-size:15.5px; color:var(--ink); }
+  .topic p { font-size:14.5px; line-height:1.95; color:#3b4048; margin:10px 0; }
+  .topic p b { color:var(--ink); }
+  .topic ul { font-size:14.5px; line-height:2; color:#3b4048; padding-left:22px; }
+  .topic li b { color:var(--ink); }
+  .topic code { background:#f2f3f5; padding:1px 5px; border-radius:4px; font-size:13px;
+                font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+  .topic p code, .topic li code { overflow-wrap:anywhere; }
+
+  /* 表格：第一列固定宽，读起来是「键 → 值」而不是「两段文字」 */
+  table.cmp { width:100%; border-collapse:collapse; margin:16px 0; font-size:13.5px; }
+  table.cmp th, table.cmp td { border:1px solid var(--line); padding:9px 13px;
+                               text-align:left; vertical-align:top; line-height:1.75; }
+  table.cmp th { background:#f7f8fa; font-weight:600; color:var(--ink); }
+  table.cmp td:first-child { width:150px; color:var(--muted); }
+  table.cmp.wide td:first-child { width:212px; }
+  table.cmp code { font-size:12.2px; }
+
+  /* 提示框：一段话能说清的，不要另开一节 */
+  .note, .pp-note { border:1px solid #e8e4d8; background:#fdfcf7; border-radius:9px;
+                    padding:10px 14px 11px; margin:14px 0; }
+  .note b, .pp-note b { color:#7a5a10; }
+  .note p, .pp-note p { margin:0; font-size:13.2px; line-height:1.85; color:#4b4536; }
+
+  /* 目录：一行铺开，比侧边栏省 300px 宽度 */
+  .toc { border:1px solid var(--line); border-radius:10px; background:#fff;
+         padding:13px 18px 14px; margin:20px 0 0; font-size:13.4px; line-height:2.1; }
+  .toc .tt { font-weight:700; font-size:12.5px; color:var(--muted);
+             letter-spacing:.6px; display:block; margin-bottom:2px; }
+  .toc a { color:#0b5cd5; text-decoration:none; margin-right:16px; white-space:nowrap; }
+  .toc a:hover { text-decoration:underline; }
+
+  /* ── 源码截图 ──────────────────────────────────────────────────
+     窗口条 = 文件名 + 行号区间；pre.sx = 真行号 + 三色荧光。
+     行号用 counter 生成：counter-reset:ln (起始行-1)，每个 .l 自增 1。
+     跨段跳行用 .gap —— 它把 counter 一次推进 N，所以后面的行号仍然对。   */
+  .shot { margin:20px 0 24px; }
+  .shot-frame { border:1px solid #1b1f25; border-radius:10px; overflow:hidden;
+                box-shadow:0 10px 26px rgba(18,22,28,.13); background:var(--code-bg); }
+  .shot-bar { display:flex; align-items:center; gap:9px; padding:9px 13px;
+              background:var(--shot-bar); border-bottom:1px solid #171a1f; }
+  .shot-bar .dots { display:inline-flex; gap:6px; flex:none; }
+  .shot-bar .dots i { width:10px; height:10px; border-radius:50%; display:block; }
+  .shot-bar .dots i:nth-child(1) { background:#ff5f57; }
+  .shot-bar .dots i:nth-child(2) { background:#febc2e; }
+  .shot-bar .dots i:nth-child(3) { background:#28c840; }
+  .shot-bar .fp { font:11.8px/1.5 ui-monospace,Consolas,monospace; color:#b6bfcb;
+                  overflow-wrap:anywhere; }
+  .shot-bar .rg { margin-left:auto; flex:none; font:11px/1.4 ui-monospace,Consolas,monospace;
+                  color:#8a939f; border:1px solid #363c45; border-radius:999px; padding:2px 9px; }
+  /* font-size:0 吃掉 .l 之间的换行符：<pre> 默认保留空白，两个 block 之间的 "\n"
+     会渲染成一个空行，把行距翻倍。.l 自己声明字号，所以不受影响。 */
+  pre.sx { margin:0; padding:11px 0 13px; overflow:auto; background:var(--code-bg);
+           font-size:0; color:var(--code-fg); counter-reset:ln 0; tab-size:4; }
+  pre.sx .l { display:block; position:relative; padding:0 20px 0 calc(62px + 1.6em);
+              counter-increment:ln; white-space:pre-wrap; overflow-wrap:anywhere;
+              text-indent:-1.6em;
+              font:12.6px/1.72 ui-monospace,SFMono-Regular,Consolas,monospace; }
+  pre.sx .l::before { content:counter(ln); position:absolute; left:0; width:44px;
+                      text-align:right; color:#4d5461; font-size:11.2px; }
+  pre.sx .l.hl  { background:rgba(97,175,239,.11); box-shadow:inset 2px 0 0 #61afef; }
+  pre.sx .l.hl::before { color:#8fb8e8; }
+  pre.sx .l.add { background:rgba(152,195,121,.10); box-shadow:inset 2px 0 0 #98c379; }
+  pre.sx .l.add::before { color:#98c379; }
+  pre.sx .l.cut { background:rgba(224,49,49,.10); box-shadow:inset 2px 0 0 var(--red); }
+  pre.sx .l.cut::before { color:#e58c8c; }
+  pre.sx .l.dim { opacity:.5; }
+  pre.sx .l.gap::before { content:"⋯"; color:#6b7280; }
+  pre.sx .l.gap { color:#6b7280; }
+  pre.sx .k { color:#c678dd; }   /* 关键字 */
+  pre.sx .s { color:#98c379; }   /* 字符串 */
+  pre.sx .c { color:#6a9955; }   /* 注释 */
+  pre.sx .n { color:#d19a66; }   /* 数字 */
+  pre.sx .f { color:#61afef; }   /* 调用名 */
+  pre.sx .p { color:#e5c07b; }   /* 标点加重 */
+  .shot figcaption { padding:9px 14px 11px; background:var(--shot-bar);
+                     border-top:1px solid #171a1f; font-size:12.3px;
+                     line-height:1.78; color:#98a2b0; }
+  .shot figcaption b { color:#c9d1d9; }
+
+  /* 普通代码块（不是截图）：没有行号，用于伪代码 / 树 / 时序 */
+  .cap { display:flex; align-items:center; gap:10px; margin:20px 0 -1px; padding:7px 14px;
+         background:#2b2f36; color:#c9d1d9; border-radius:9px 9px 0 0; font-size:12px;
+         font-family:ui-monospace,Consolas,monospace; }
+  .cap .role { margin-left:auto; color:#8b949e; }
+  .cap .run { margin-left:auto; color:#7ee787; font-size:11.5px; }
+  pre.code { margin:0 0 4px; padding:16px 18px; background:var(--code-bg);
+             border-radius:0 0 9px 9px; overflow:auto; font-size:12.8px; line-height:1.72;
+             font-family:ui-monospace,SFMono-Regular,Consolas,monospace; color:var(--code-fg); }
+  pre.code.wrap { white-space:pre-wrap; overflow-wrap:anywhere; }
+  pre.code .k { color:#c678dd; } pre.code .s { color:#98c379; }
+  pre.code .c { color:#6a9955; } pre.code .n { color:#d19a66; }
+  pre.code .f { color:#61afef; } pre.code .p { color:#e5c07b; }
+
+  /* 终端输出：比代码更深，绿/黄/红只标关键 3–5 行 */
+  .cap.out { background:#161b22; color:#8b949e; }
+  pre.out { margin:0 0 4px; padding:14px 18px; background:#0f1115; border-radius:0 0 9px 9px;
+            overflow:auto; font-size:12.4px; line-height:1.72; color:#9aa4b2;
+            font-family:ui-monospace,Consolas,monospace; }
+  pre.out .g { color:#7ee787; } pre.out .r { color:#ff7b72; }
+  pre.out .y { color:#e3b341; } pre.out .dim { color:#6b7280; }
+
+  /* ── 嵌套数据结构 ──────────────────────────────────────────────
+     一层一个 .ns-b；字段用 .ns-r（两列：键 / 值）。
+     缩进靠 .ns-c 的左边框画出「这是谁的子节点」，不靠空格。
+     深度上限 3 层：再深就折成一张字段表，读者不会数第 4 层的括号。   */
+  .ns { border:1px solid #e4e8ee; border-radius:11px; background:#fff; padding:11px 13px 13px; }
+  .ns-top { margin:0 0 8px; font-size:11.6px; color:#7b838d; }
+  .ns-b { border:1px solid #e4e8ee; border-radius:9px; background:#fff; }
+  .ns-b.d1 { border-color:#d3dae3; box-shadow:0 1px 2px rgba(20,30,50,.03); }
+  .ns-h { display:flex; align-items:baseline; gap:7px; padding:6px 10px;
+          border-bottom:1px solid #eef1f5; }
+  .ns-b.d1 > .ns-h { background:#f5f8fb; border-bottom-color:#e8ecf2; }
+  .ns-h b { font-family:ui-monospace,Consolas,monospace; font-size:12.1px; color:var(--ink); }
+  .ns-h em { font-style:normal; font-size:10.3px; color:#98a0aa; white-space:nowrap; }
+  .ns-h em.k { color:#185fa5; }
+  .ns-h s { margin-left:auto; text-decoration:none; font-size:10.8px; color:#5b6470; text-align:right; }
+  .ns-why { padding:5px 10px 6px; font-size:11px; line-height:1.6; color:#7b838d;
+            border-bottom:1px dashed #eef1f5; }
+  .ns-why b { color:#8c5347; font-weight:600; }
+  .ns-c { margin:6px 0 7px 10px; padding-left:10px; border-left:1px solid #e9ecf1; }
+  .ns-r { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:3px 9px;
+          padding:2px 10px 2px 0; font-size:11.6px; line-height:1.62; }
+  .ns-r .k { font-family:ui-monospace,Consolas,monospace; color:#2c2c2a; }
+  .ns-r .t { color:#98a0aa; }
+  .ns-r .t b { color:#41546b; font-weight:600; }
+  .ns-note { padding:4px 10px 5px; font-size:11px; line-height:1.65; color:#7b838d; }
+  .ns-note code { font-size:10.2px; }
+  .ns-more { display:flex; align-items:center; gap:7px; padding:5px 10px; font-size:11px; color:#6b7280; }
+  .ns-more i { font-style:normal; color:#b6bdc6; }
+
+  /* ── 横向条带：把「一段区间」画成比例尺 ─────────────────────── */
+  .segs { display:flex; gap:8px; margin:16px 0 5px; }
+  .segs .seg { flex:1; border:1px solid #e6e9ee; border-radius:9px;
+               padding:9px 11px 10px; background:#fff; }
+  .segs .seg b { display:block; font-size:12.4px; color:var(--ink); margin-bottom:3px; }
+  .segs .seg span { font-size:11.4px; line-height:1.7; color:#8b9199; }
+  .segs .seg.cut { flex:2.4; border-color:#e6cdc2; background:#fdf8f5; }
+  .segs .seg.keep { flex:1.2; border-color:#bfe4cd; background:#f5faf7; }
+  .segs-cap { margin:0 0 12px; font-size:11.8px; color:#8b9199; }
+
+  /* ── 生效点 / 交互演示 ──────────────────────────────────────── */
+  .hook { border:1px solid #d6e4ff; background:#f5f9ff; border-radius:10px;
+          padding:13px 18px; margin:14px 0 18px; font-size:13.8px; line-height:1.9; color:#243b53; }
+  .hook .t { display:block; font-weight:700; color:#0b5cd5; font-size:13px;
+             letter-spacing:.4px; margin-bottom:5px; }
+  .hook ol { margin:4px 0 0; padding-left:20px; font-size:13.6px; }
+  .hook li { line-height:1.88; margin:2px 0; }
+  .hook code { background:#e3edfb; }
+
+  .sim { border:1px solid var(--line); border-radius:12px; background:#fff; padding:18px 20px; margin:18px 0; }
+  .sim .bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .sim button { font-family:inherit; font-size:13px; padding:7px 14px; border-radius:8px;
+                border:1px solid var(--line); background:#fff; cursor:pointer; color:var(--ink); }
+  .sim button:hover { background:#f5f6f8; }
+  .sim button.go { border-color:#185fa5; background:#e6f1fb; color:#0c447c; }
+  .sim button.stop { border-color:#a32d2d; background:#fcebeb; color:#791f1f; }
+  .sim ol { list-style:none; margin:0; padding:0;
+            font-family:ui-monospace,Consolas,monospace; font-size:12.6px; }
+  .sim li { padding:6px 10px; border-radius:6px; margin-bottom:4px; background:#f7f8fa; color:#57606a; }
+  .sim li.add { background:#e6f1fb; color:#0c447c; }
+
+  /* 图：只给 viewBox，别写死 width/height（否则小屏横向溢出） */
+  figure.dia { margin:18px 0 6px; text-align:center; }
+  figure.dia svg { max-width:100%; height:auto; }
+  figure.dia figcaption { margin-top:8px; font-size:12.3px; color:#8b9199; line-height:1.8; }
+
+  footer { padding:20px 40px 70px; font-size:13px; color:var(--muted); line-height:2; max-width:1040px; }
+  @media (max-width:900px) {
+    .topic { padding:0 20px 32px; }
+    nav { padding:8px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="brand">源码图集</span>
+  <a href="#demo">01 示例篇</a>
+  <span class="hint">← 章节入口只放这里，编号即导航</span>
+</nav>
+
+<main>
+<article class="topic first" id="demo">
+  <div class="hd">
+    <h2>示例篇：六类组件各一个</h2>
+    <p class="sub">这一篇的唯一作用是「抄」。看到哪种信息，就复制对应的小节。</p>
+  </div>
+
+  <!-- 目录：一行铺开。新增节时记得同步这里，lint_atlas.py 会查死链 -->
+  <div class="toc">
+    <span class="tt">本页</span>
+    <a href="#d1">1 源码截图</a>
+    <a href="#d2">2 嵌套数据结构</a>
+    <a href="#d3">3 区间条带</a>
+    <a href="#d4">4 沙盒示例</a>
+  </div>
+
+  <!-- ① 一句话定义：放开头，不要留给读者自己归纳 -->
+  <div class="note">
+    <p><b>这份骨架里所有 CSS 都是成品。</b>不要重新设计配色，也不要给卡片加彩色边框分类——
+      分类靠位置、编号和留白。</p>
+  </div>
+
+  <h3 class="fl" id="d1"><span class="n">1</span>源码截图：只贴关键代码，注释写满</h3>
+
+  <p>
+    三段式：<b>一句话说这一步在干什么</b> → 截图 → 图注点明「哪一行是证据」。
+    截图里只留决策、赋值、调用下一跳的那几行，其余用 <code>.gap</code> 折掉。
+  </p>
+
+  <!-- 下面这块由 scripts/slice_source.py --bar 直接生成，不要手写行号 -->
+  <figure class="shot">
+    <div class="shot-frame">
+      <div class="shot-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="fp">src/example.ts</span>
+        <span class="rg">L12–L20</span>
+      </div>
+      <pre class="sx" style="counter-reset:ln 11">
+<span class="l">  <span class="k">const</span> entry = <span class="k">this</span>.index.<span class="f">get</span>(key)   <span class="c">// 只看这一句：查不到就是 null，不做兜底</span></span>
+<span class="l hl">  <span class="k">if</span> (entry === <span class="k">null</span>) <span class="k">return</span> <span class="k">undefined</span>          <span class="c">// ① 唯一的提前返回：这里不建、不补、不警告</span></span>
+<span class="l">  <span class="k">const</span> value = <span class="f">resolve</span>(entry, ctx)             <span class="c">// ② 解析失败会抛，交给上层的 catch</span></span>
+<span class="l">  <span class="f">commit</span>(key, value)                          <span class="c">// ③ 状态只在这里写一次</span></span>
+<span class="l gap" style="counter-increment:ln 4">// …… 省略 4 行（L16–L19）</span>
+<span class="l">  <span class="k">return</span> value                                <span class="c">// ④ 调用方拿到的就是刚落盘的那个对象</span></span>
+      </pre>
+    </div>
+    <figcaption>
+      <b>绿色那行是唯一的提前返回。</b>省略的 4 行是参数校验与埋点，不影响控制流——
+      省略必须写明省了几行，不要用「……」假装完整。
+    </figcaption>
+  </figure>
+
+  <h3 class="fl" id="d2"><span class="n">2</span>嵌套数据结构：让读者看见「谁装在谁里面」</h3>
+
+  <p>
+    讲清楚一个对象「身上挂了几层」，比贴十行代码有效。
+    每一层一个 <code>.ns-b</code>，字段用 <code>.ns-r</code>（键 / 值两列），
+    子节点包进 <code>.ns-c</code>——左边那条竖线就是父子关系，不靠空格对齐。
+  </p>
+
+  <!-- 深度上限 3 层。第 4 层读者就开始数括号了，折成字段表 -->
+  <div class="ns">
+    <div class="ns-top">从外到内：一个服务、它持有的表、表里的一条记录</div>
+    <div class="ns-b d1">
+      <div class="ns-h"><b>Service</b><em class="k">ctx.service</em><s>生命周期由 fiber 管</s></div>
+      <div class="ns-why"><b>为什么这层要画出来</b>：它决定「谁能在什么时候读表」，而不是表长什么样。</div>
+      <div class="ns-c">
+        <div class="ns-r"><span class="k">name</span><span class="t">字符串；同名的后注册者覆盖前者</span></div>
+        <div class="ns-r"><span class="k">table</span><span class="t">一张 Map，键是 <code>key</code>，值是 <b>Entry</b>↓</span></div>
+        <div class="ns-b d2" style="margin:6px 10px 6px 0">
+          <div class="ns-h"><b>Entry</b><em>Map 的值</em><s>一条记录</s></div>
+          <div class="ns-c">
+            <div class="ns-r"><span class="k">value</span><span class="t">已解析的实例</span></div>
+            <div class="ns-r"><span class="k">deps</span><span class="t">字符串数组；只存键名，不存引用</span></div>
+            <div class="ns-r"><span class="k">state</span><span class="t"><b>'pending' | 'ready'</b>；pending 时 value 是 undefined</span></div>
+          </div>
+        </div>
+        <div class="ns-note">所以「表里有没有这一项」和「这一项能不能用」是两件事——这也是半初始化状态的来源。</div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="fl" id="d3"><span class="n">3</span>区间条带：讲「切在哪、留多少」时用它</h3>
+
+  <p>
+    凡是「把一段连续的序列切成几份」的问题（压缩保留哪一段、fork 从哪切、diff 命中哪块），
+    都先给一条横向比例尺，再讲代码。读者先看见形状，才愿意读判断条件。
+  </p>
+
+  <!-- flex 的 flex 值就是宽度比例：cut 2.4 与 keep 1.2 是三比一 -->
+  <div class="segs">
+    <div class="seg cut"><b>被处理的一段</b><span>从头累加到够数为止；这一段会被摘要替换</span></div>
+    <div class="seg keep"><b>保留的一段</b><span>原样留在日志尾部，下轮照常发送</span></div>
+  </div>
+  <p class="segs-cap">宽度是真实比例的近似值，不是装饰——比例错了，读者的直觉就错了。</p>
+
+  <h3 class="fl" id="d4"><span class="n">4</span>沙盒示例：代码 → 真实输出 → 生效点</h3>
+
+  <p>三段，顺序不能换。少了第三段，读者自己归纳，归纳错也没人纠正。</p>
+
+  <div class="cap">min-repro.mjs<span class="run">$ node min-repro.mjs</span></div>
+  <pre class="code wrap"><span class="c">// 把真实实现压到 40 行，行为一一对应（对应 src/example.ts L12–L20）</span>
+<span class="k">const</span> table = <span class="k">new</span> <span class="f">Map</span>()
+
+<span class="k">function</span> <span class="f">get</span>(key) {
+  <span class="k">const</span> hit = table.<span class="f">get</span>(key)          <span class="c">// ① 查表，不做兜底</span>
+  <span class="k">if</span> (hit) <span class="k">return</span> hit.value            <span class="c">// ② 有就直接返回</span>
+  <span class="k">const</span> made = { key, value: <span class="f">build</span>(key) }  <span class="c">// ③ 没有才建</span>
+  table.<span class="f">set</span>(key, made)                <span class="c">// ④ 建完立刻落盘，供下次命中</span>
+  <span class="k">return</span> made.value
+}
+<span class="k">function</span> <span class="f">build</span>(k) { <span class="k">return</span> { k, at: <span class="f">Date.now</span>() } }
+
+<span class="k">const</span> a = <span class="f">get</span>(<span class="s">'x'</span>), b = <span class="f">get</span>(<span class="s">'x'</span>)
+console.<span class="f">log</span>(a === b, table.size)</pre>
+
+  <div class="cap out">真实输出<span class="role">注意第二行：size 是 1，不是 2</span></div>
+  <pre class="out">true <span class="g">1</span>
+<span class="dim"># 同一个 key 拿到的是同一个对象；表里只有一条</span></pre>
+
+  <!-- 生效点：证据 / 归因 / 反事实，三条写满 -->
+  <div class="hook">
+    <span class="t">⚡ 生效点：这一行到底做了什么</span>
+    <ol>
+      <li><b>证据</b>：输出 <code>true 1</code>——两次调用返回同一引用，表里只有一条记录。</li>
+      <li><b>归因</b>：<code>table.set(key, made)</code> 那行在建完之后立刻落盘；没有它，第二次会再建一个。</li>
+      <li><b>反事实</b>：把 <code>set</code> 挪到 <code>build</code> 之前，第一次拿到的是空壳，输出会变成 <code>false 2</code>。</li>
+    </ol>
+  </div>
+
+  <p class="sub" style="margin-top:22px">
+    收尾不要写「自查题」，也不要写「先纠正三个误会」。
+    读者要的是把代码读完，不是被考一遍。
+  </p>
+</article>
+</main>
+
+<footer>
+  骨架到此结束。删掉示例节，把 <code>&lt;article&gt;</code> 换成你的内容即可。
+</footer>
+
+</body>
+</html>

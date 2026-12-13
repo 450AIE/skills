@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>源码截图 · 反面 / 正面</title>
+<!--
+  同一段逻辑，两种截法。
+  ─────────────────────────────────────────────
+  左：整函数原样贴，24 行，零注释 —— 读者跳读，且说不出哪一行是关键。
+  右：只留 12 行，每 2–3 行一条注释，关键行蓝色 —— 读者一眼知道看哪里。
+
+  这不是排版差异，是「证据有没有指向」的差异。
+  复制右边那块，配上 scripts/slice_source.py 生成的行号即可。
+-->
+<style>
+  :root { --ink:#1f2329; --muted:#646a73; --line:#e5e6eb; --code-bg:#282c34; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 40px 60px; background:#f7f8fa; color:var(--ink);
+         font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+  h1 { font-size:20px; margin:0 0 6px; }
+  .sub { color:var(--muted); font-size:14px; line-height:1.85; max-width:860px; margin:0 0 24px; }
+  /* 上下堆叠而不是左右并排：并排时每栏只有 430px，注释会被迫换行，
+     两栏的"同一段代码"就对不齐了——对照页的前提是行能对齐 */
+  .pair { display:grid; grid-template-columns:1fr; gap:26px; max-width:1120px; }
+
+  .lb { display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:12.6px; font-weight:700; }
+  .lb i { font-style:normal; font-size:10.6px; font-weight:600; border-radius:20px;
+          padding:1px 9px; border:1px solid #e2e6ec; background:#fff; color:#5b6470; }
+  .lb.bad { color:#a32d2d; } .lb.bad i { color:#791f1f; background:#fcebeb; border-color:#f0c9c9; }
+  .lb.good { color:#1d6b58; } .lb.good i { color:#1d6b58; background:#f1f8f6; border-color:#bcd8d1; }
+
+  /* ── 源码截图组件（与图集页同款） ── */
+  .shot-frame { border:1px solid #1b1f25; border-radius:10px; overflow:hidden;
+                box-shadow:0 10px 26px rgba(18,22,28,.13); background:var(--code-bg); }
+  .shot-bar { display:flex; align-items:center; gap:9px; padding:9px 13px;
+              background:#21252b; border-bottom:1px solid #171a1f; }
+  .shot-bar .dots { display:inline-flex; gap:6px; flex:none; }
+  .shot-bar .dots i { width:10px; height:10px; border-radius:50%; display:block; }
+  .shot-bar .dots i:nth-child(1) { background:#ff5f57; }
+  .shot-bar .dots i:nth-child(2) { background:#febc2e; }
+  .shot-bar .dots i:nth-child(3) { background:#28c840; }
+  .shot-bar .fp { font:11.8px/1.5 ui-monospace,Consolas,monospace; color:#b6bfcb; }
+  .shot-bar .rg { margin-left:auto; flex:none; font:11px/1.4 ui-monospace,Consolas,monospace;
+                  color:#8a939f; border:1px solid #363c45; border-radius:999px; padding:2px 9px; }
+  /* font-size:0 是为了吃掉 .l 之间的换行符：<pre> 默认保留空白，两个 block 之间的
+     "\n" 会渲染成一个空行，行距直接翻倍。.l 自己声明字号，不受影响。 */
+  pre.sx { margin:0; padding:11px 0 13px; overflow:auto; background:var(--code-bg);
+           font-size:0; color:#abb2bf; counter-reset:ln 0; tab-size:4; }
+  pre.sx .l { display:block; position:relative; padding:0 20px 0 calc(62px + 1.6em);
+              counter-increment:ln; white-space:pre-wrap; overflow-wrap:anywhere;
+              text-indent:-1.6em; font:12.6px/1.72 ui-monospace,SFMono-Regular,Consolas,monospace; }
+  pre.sx .l::before { content:counter(ln); position:absolute; left:0; width:44px;
+                      text-align:right; color:#4d5461; font-size:11.2px; }
+  pre.sx .l.hl { background:rgba(97,175,239,.11); box-shadow:inset 2px 0 0 #61afef; }
+  pre.sx .l.hl::before { color:#8fb8e8; }
+  pre.sx .l.dim { opacity:.42; }
+  /* 跳行：counter 一次推进 N，行号仍对；::before 显示 ⋯ 而不是数字 */
+  pre.sx .l.gap::before { content:"⋯"; color:#6b7280; }
+  pre.sx .l.gap { color:#6b7280; }
+  pre.sx .k { color:#c678dd; } pre.sx .s { color:#98c379; }
+  pre.sx .c { color:#6a9955; } pre.sx .n { color:#d19a66; } pre.sx .f { color:#61afef; }
+
+  .why { margin:14px 0 0; font-size:13.2px; line-height:1.85; color:#4b4536;
+         background:#fdfcf7; border:1px solid #e8e4d8; border-radius:9px; padding:11px 14px; }
+  .why b { color:#7a5a10; }
+  .why ol { margin:6px 0 0; padding-left:20px; }
+  .why li { margin:3px 0; }
+
+  .rules { max-width:1280px; margin:34px 0 0; }
+  table { width:100%; border-collapse:collapse; font-size:13.2px; background:#fff; }
+  th, td { border:1px solid var(--line); padding:9px 12px; text-align:left; vertical-align:top; line-height:1.75; }
+  th { background:#f7f8fa; font-weight:600; }
+  td:first-child { width:150px; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>源码截图：同一段逻辑，两种截法</h1>
+<p class="sub">
+  左边是「贴源码」，右边是「给证据」。判断标准只有一条：
+  <b>删掉之后还能不能证明那句断言</b>——不能就留，能就删。
+</p>
+
+<div class="pair">
+
+  <!-- ══════════ 反面 ══════════ -->
+  <div>
+    <div class="lb bad"><span>反面</span><i>24 行 · 0 条注释 · 全都一样</i></div>
+    <div class="shot-frame">
+      <div class="shot-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="fp">src/store.ts</span>
+        <span class="rg">L40–L63</span>
+      </div>
+      <pre class="sx" style="counter-reset:ln 39">
+<span class="l">  <span class="k">async</span> <span class="f">create</span>(id, options) {</span>
+<span class="l">    <span class="k">if</span> (id !== <span class="k">undefined</span>) {</span>
+<span class="l">      <span class="k">if</span> (<span class="k">typeof</span> id !== <span class="s">'string'</span>) {</span>
+<span class="l">        <span class="k">throw</span> <span class="k">new</span> <span class="f">TypeError</span>(<span class="s">'id must be a string'</span>)</span>
+<span class="l">      }</span>
+<span class="l">      <span class="k">if</span> (id.length === <span class="n">0</span>) {</span>
+<span class="l">        <span class="k">throw</span> <span class="k">new</span> <span class="f">TypeError</span>(<span class="s">'id must not be empty'</span>)</span>
+<span class="l">      }</span>
+<span class="l">      <span class="k">if</span> (<span class="k">this</span>.entries.<span class="f">has</span>(id)) {</span>
+<span class="l">        <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'already exists'</span>)</span>
+<span class="l">      }</span>
+<span class="l">    }</span>
+<span class="l">    <span class="k">const</span> meta = options?.meta ?? {}</span>
+<span class="l">    <span class="k">if</span> (!<span class="f">isPlainRecord</span>(meta)) {</span>
+<span class="l">      <span class="k">throw</span> <span class="k">new</span> <span class="f">TypeError</span>(<span class="s">'meta must be a plain record'</span>)</span>
+<span class="l">    }</span>
+<span class="l">    <span class="k">const</span> session = <span class="k">new</span> <span class="f">Session</span>(id, meta)</span>
+<span class="l">    <span class="k">this</span>.entries.<span class="f">set</span>(session.id, session)</span>
+<span class="l">    <span class="k">this</span>.ctx.<span class="f">effect</span>(<span class="k">function</span>* () {</span>
+<span class="l">      <span class="k">yield</span> <span class="k">this</span>.<span class="f">enter</span>(session)</span>
+<span class="l">      <span class="k">this</span>.<span class="f">announce</span>(session)</span>
+<span class="l">    }.<span class="f">bind</span>(<span class="k">this</span>), <span class="s">'sessions.create()'</span>)</span>
+<span class="l">    <span class="k">return</span> session</span>
+</pre>
+    </div>
+    <div class="why">
+      <b>问题不是"太长"，是没有指向。</b>
+      <ol>
+        <li>11 行参数校验占了一半篇幅，读者读到第 12 行已经不知道要看什么。</li>
+        <li>零注释：读者无法区分「这里必须这样」和「这里恰好这样」。</li>
+        <li>关键顺序（先入表、再 effect、最后返回）藏在普通行里，看不出来。</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ══════════ 正面 ══════════ -->
+  <div>
+    <div class="lb good"><span>正面</span><i>11 行 · 7 条注释 · 3 行关键</i></div>
+    <div class="shot-frame">
+      <div class="shot-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="fp">src/store.ts</span>
+        <span class="rg">L40–L63</span>
+      </div>
+      <pre class="sx" style="counter-reset:ln 39">
+<span class="l dim">  <span class="k">async</span> <span class="f">create</span>(id, options) {                 <span class="c">// 签名必须留：async 本身是信息（下面有 yield）</span></span>
+<span class="l gap" style="counter-increment:ln 15">// …… 省略 15 行（L41–L55）：id 非空、meta 必须是 plain record 的参数校验</span>
+<span class="l">    <span class="k">const</span> session = <span class="k">new</span> <span class="f">Session</span>(id, meta)      <span class="c">// 构造不做 IO，只校验</span></span>
+<span class="l hl">    <span class="k">this</span>.entries.<span class="f">set</span>(session.id, session)     <span class="c">// ① 先入表：后面 announce 时，监听者已经能查到这个 id</span></span>
+<span class="l hl">    <span class="k">this</span>.ctx.<span class="f">effect</span>(<span class="k">function</span>* () {               <span class="c">// ② effect 拿到的是「撤销这笔账」的权利，不是 session</span></span>
+<span class="l">      <span class="k">yield</span> <span class="k">this</span>.<span class="f">enter</span>(session)              <span class="c">// ③ 先 yield 再 announce：announce 抛错时，enter 已被回滚</span></span>
+<span class="l">      <span class="k">this</span>.<span class="f">announce</span>(session)                  <span class="c">//    顺序反了会留下一个「已 enter 但没公布」的孤儿</span></span>
+<span class="l">    }.<span class="f">bind</span>(<span class="k">this</span>), <span class="s">'sessions.create()'</span>)</span>
+<span class="l hl">    <span class="k">return</span> session                           <span class="c">// ④ 返回的是刚入表的那个对象，不复制</span></span>
+  </pre>
+    </div>
+    <div class="why">
+      <b>四件事被显式化了</b>
+      <ol>
+        <li>校验折成一行 <code>.gap</code>，并写明省了几行——读者知道「这里跳过了什么」。</li>
+        <li>①②③④ 编号 + 行尾注释，把「顺序约束」说出来。这是代码本身读不出来的。</li>
+        <li>蓝色只标 3 行：入表、effect、return。其余压暗。</li>
+        <li>行号仍是 L40–L63 的真实区段，徽标没变——<b>省掉的行不是假装不存在</b>。</li>
+      </ol>
+    </div>
+  </div>
+
+</div>
+
+<div class="rules">
+  <table>
+    <tr><th>维度</th><th>判定</th></tr>
+    <tr><td>行数</td><td>8–20 行。超过 24 行一屏放不下，读者必须滚动，"这是一段逻辑"的感知就没了。</td></tr>
+    <tr><td>关键行</td><td>蓝色 ≤ 4 行。全蓝等于没有重点。</td></tr>
+    <tr><td>注释</td><td>每 2–3 行一条，写在行尾并对齐到 60–70 列。只写"为什么"，不写"是什么"。</td></tr>
+    <tr><td>省略</td><td>必须用 <code>.gap</code>，并写明 <code>// …… 省略 11 行（L40–L50）</code>。</td></tr>
+    <tr><td>行号</td><td>由 <code>counter-reset:ln N</code>（N = 起始行-1）生成；改代码就重跑 <code>scripts/slice_source.py</code>。</td></tr>
+    <tr><td>验证</td><td>拿掉任意一行注释，读者还能不能说出「为什么这样写」？不能说明注释不够。</td></tr>
+  </table>
+</div>
+
+</body>
+</html>

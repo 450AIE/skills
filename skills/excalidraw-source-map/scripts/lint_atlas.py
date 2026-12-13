@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""图集页结构校验：标签配对、锚点、目录同步、编号一致、Markdown 残留。
+
+它替代的是「肉眼扫一遍」——一万多行的页面里，断掉一个 `</div>`、
+目录里漏一条、`<span class="n">7</span>` 配 `id="fk8"`，这些肉眼都发现不了，
+但读者点一下就撞墙。
+
+用法
+----
+    python lint_atlas.py docs/atlas.html
+    python lint_atlas.py docs/atlas.html --json
+    python lint_atlas.py docs/ --strict       # 目录下所有 .html；warning 也算失败
+
+退出码：0 通过；1 有 error；2 只跑 --strict 时出现 warning。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+VOID = {
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+    "meta", "param", "source", "track", "wbr",
+}
+RAW_TEXT = {"script", "style", "textarea", "title"}
+
+TAG_RE = re.compile(r"<(/?)([a-zA-Z][\w:-]*)([^>]*?)(/?)>", re.S)
+ID_RE = re.compile(r'\bid="([^"]+)"')
+HREF_RE = re.compile(r'href="#([^"]+)"')
+NUMBERED_H3_RE = re.compile(
+    r'<h3[^>]*\bid="([^"]+)"[^>]*>\s*<span class="n">(\d+)</span>'
+)
+TOC_RE = re.compile(r'<div class="toc".*?</div>\s*(?=<)', re.S)
+SX_PRE_RE = re.compile(r'<pre class="sx"[^>]*>(.*?)</pre>', re.S)
+SX_LINE_RE = re.compile(r'<span class="l[^"]*"[^>]*>(.*?)</span>\s*(?=<span class="l|$)', re.S)
+
+
+@dataclass
+class Issue:
+    level: str      # error | warn
+    line: int
+    code: str
+    msg: str
+
+    def __str__(self) -> str:
+        tag = "ERROR" if self.level == "error" else "WARN "
+        return f"{tag} L{self.line:<6} [{self.code}] {self.msg}"
+
+
+@dataclass
+class Report:
+    path: Path
+    issues: list[Issue] = field(default_factory=list)
+    stats: dict = field(default_factory=dict)
+
+    def add(self, level: str, line: int, code: str, msg: str) -> None:
+        self.issues.append(Issue(level, line, code, msg))
+
+    @property
+    def errors(self) -> list[Issue]:
+        return [i for i in self.issues if i.level == "error"]
+
+    @property
+    def warns(self) -> list[Issue]:
+        return [i for i in self.issues if i.level == "warn"]
+
+
+def line_of(text: str, pos: int) -> int:
+    return text.count("\n", 0, pos) + 1
+
+
+def check_tags(text: str, rep: Report) -> None:
+    """栈式配对检查。`<` 后面不是字母或 / 就当普通文本，避免误判 `a < b`。"""
+    stack: list[tuple[str, int]] = []
+    for m in TAG_RE.finditer(text):
+        closing, name, attrs, self_close = m.group(1), m.group(2).lower(), m.group(3), m.group(4)
+        if name in RAW_TEXT or self_close or name in VOID:
+            continue
+        pos_line = line_of(text, m.start())
+        if closing:
+            if not stack:
+                rep.add("error", pos_line, "tag-extra-close", f"多余的 </{name}>")
+                continue
+            top, top_line = stack[-1]
+            if top == name:
+                stack.pop()
+            else:
+                rep.add(
+                    "error", pos_line, "tag-mismatch",
+                    f"</{name}> 关不掉 <{top}>（它在 L{top_line} 打开）；"
+                    f"大概率是 L{top_line} 附近漏了闭合，或多写了一个 </{name}>",
+                )
+                # 尽量恢复：往回找同名标签
+                for k in range(len(stack) - 1, -1, -1):
+                    if stack[k][0] == name:
+                        del stack[k:]
+                        break
+        else:
+            stack.append((name, pos_line))
+    for name, ln in stack:
+        rep.add("error", ln, "tag-unclosed", f"<{name}> 在 L{ln} 打开，全文没闭合")
+
+
+def check_anchors(text: str, rep: Report, dynamic: re.Pattern[str]) -> None:
+    ids = {m.group(1) for m in ID_RE.finditer(text)}
+    seen: dict[str, int] = {}
+    for m in HREF_RE.finditer(text):
+        target = m.group(1)
+        if target in ids or dynamic.match(target):
+            continue
+        seen.setdefault(target, line_of(text, m.start()))
+    for target, ln in sorted(seen.items(), key=lambda kv: kv[1]):
+        rep.add("error", ln, "anchor-missing", f'href="#{target}" 没有对应 id')
+    rep.stats["ids"] = len(ids)
+    rep.stats["links"] = len(seen)
+
+
+def check_toc(text: str, rep: Report, dynamic: re.Pattern[str]) -> None:
+    ids = {m.group(1) for m in ID_RE.finditer(text)}
+    for m in TOC_RE.finditer(text):
+        block = m.group(0)
+        base = line_of(text, m.start())
+        for lm in HREF_RE.finditer(block):
+            target = lm.group(1)
+            if target in ids or dynamic.match(target):
+                continue
+            rep.add(
+                "error", base + block.count("\n", 0, lm.start()),
+                "toc-dead", f"目录里的 #{target} 指向不存在的章节",
+            )
+
+
+def check_numbering(text: str, rep: Report) -> None:
+    """h3 的编号徽标必须和 id 后缀一致：id="fk3" ↔ <span class="n">3</span>。"""
+    for m in NUMBERED_H3_RE.finditer(text):
+        anchor, shown = m.group(1), m.group(2)
+        tail = re.search(r"(\d+)$", anchor)
+        if tail and tail.group(1) != shown:
+            rep.add(
+                "error", line_of(text, m.start()), "number-drift",
+                f'id="{anchor}" 显示编号 {shown}，重编号时漏改了',
+            )
+    # 同一篇内编号应从 1 连续递增（第 0 节「前置总览」允许 0 起）
+    for am in re.finditer(r'<article\b[^>]*\bid="([^"]+)"', text):
+        start = am.start()
+        end = text.find("</article>", start)
+        body = text[start:end]
+        nums = [int(x.group(2)) for x in NUMBERED_H3_RE.finditer(body)]
+        expect = [list(range(1, len(nums) + 1)), list(range(0, len(nums)))]
+        if nums and nums not in expect:
+            rep.add(
+                "warn", line_of(text, start), "number-gap",
+                f'article#{am.group(1)} 的章节编号是 {nums}，不是从 1（或 0）连续排下来的',
+            )
+
+
+def mask_raw(text: str) -> str:
+    """把 <style> / <script> 的内容换成等长空白。
+
+    CSS 注释里常出现 `<pre>`、`<span>` 这类词，script 里会有 `<div>` 字符串；
+    不遮掉会被当成真标签，报出一堆假错。
+    """
+    def blank(m: re.Match[str]) -> str:
+        head, body, tail = m.group(1), m.group(2), m.group(3)
+        return head + re.sub(r"[^\n]", " ", body) + tail
+
+    return re.sub(
+        r"(<(?:style|script)\b[^>]*>)(.*?)(</(?:style|script)>)",
+        blank, text, flags=re.S | re.I,
+    )
+
+
+def mask_comments(text: str) -> str:
+    """把 <!-- … --> 换成等长空白。注释里写 `<article>`、`**粗体**` 是说明文字，
+    不是标签也不是排版错误——不遮掉会一片假报。"""
+    def blank(m: re.Match[str]) -> str:
+        return re.sub(r"[^\n]", " ", m.group(0))
+
+    return re.sub(r"<!--.*?-->", blank, text, flags=re.S)
+
+
+def mask_pre(text: str) -> str:
+    """把 <pre>…</pre> 的内容替换成等长空白（保留换行），用于做「正文级」检查。
+
+    代码块里出现 `## 标题`、`**粗体**`、`|---|` 是**内容**（比如贴的 prompt 原文、
+    Markdown 样例），不是排版错误。不遮掉就会一片假报。
+    """
+    def blank(m: re.Match[str]) -> str:
+        body = m.group(0)
+        return re.sub(r"[^\n]", " ", body)
+
+    return re.sub(r"<pre\b.*?</pre>", blank, text, flags=re.S)
+
+
+def check_markdown(text: str, rep: Report) -> None:
+    body = mask_pre(mask_raw(mask_comments(text)))
+    for m in re.finditer(r"\*\*[^*<\n]{1,40}\*\*", body):
+        rep.add("error", line_of(text, m.start()), "md-bold",
+                f"Markdown 粗体漏进 HTML：{m.group(0)[:40]}")
+    for m in re.finditer(r"^\s{0,4}#{2,6}\s+\S", body, re.M):
+        rep.add("error", line_of(text, m.start()), "md-heading",
+                "Markdown 标题漏进 HTML，应改成 <h3 class=\"fl\">")
+    for m in re.finditer(r"^\s*\|[-\s|:]+\|\s*$", body, re.M):
+        rep.add("error", line_of(text, m.start()), "md-table",
+                "Markdown 表格分隔行漏进 HTML，应改成 <table class=\"cmp\">")
+
+
+def check_sx(text: str, rep: Report, max_width: int = 160) -> None:
+    """源码截图块：长行与空块。"""
+    for m in SX_PRE_RE.finditer(text):
+        body = m.group(1)
+        base = line_of(text, m.start())
+        lines = [re.sub(r"<[^>]+>", "", x.group(1)) for x in SX_LINE_RE.finditer(body)]
+        lines = [x.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&") for x in lines]
+        if not lines:
+            rep.add("warn", base, "sx-empty", "pre.sx 里没有 .l 行，行号会全空")
+        longest = max((len(x) for x in lines), default=0)
+        if longest > max_width:
+            rep.add("warn", base, "sx-long",
+                    f"pre.sx 有 {longest} 字符的长行（阈值 {max_width}）：确认 .l 的换行没被覆盖；"
+                    "若是必须整行显示的真实源码（如整段 prompt 原文），用 --sx-max 放宽")
+        if not re.search(r"counter-reset:ln\s+\d+", m.group(0)):
+            rep.add("error", base, "sx-no-start",
+                    "pre.sx 缺 style=\"counter-reset:ln N\"，行号会从 1 开始")
+    rep.stats["shots"] = len(SX_PRE_RE.findall(text))
+
+
+def check_svg(text: str, rep: Report) -> None:
+    """内联 SVG 的两个常见塌方。
+
+    1. `<svg>` 没 viewBox → 尺寸随容器乱跳。
+    2. `dominant-baseline` 一半写一半没写 → 同一张图里文字一半偏上一半居中。
+       整张图都没写不算错（作者按 alphabetic 基准调的坐标），所以只报不一致。
+    """
+    for m in re.finditer(r"<svg\b.*?</svg>", text, re.S):
+        block = m.group(0)
+        base = line_of(text, m.start())
+        if "viewBox" not in block[:400]:
+            rep.add("error", base, "svg-viewbox", "<svg> 缺 viewBox")
+        texts = re.findall(r"<text\b([^>]*)>", block)
+        if not texts:
+            continue
+        with_baseline = [t for t in texts if "dominant-baseline" in t]
+        if 0 < len(with_baseline) < len(texts):
+            rep.add("warn", base, "svg-baseline",
+                    f"{len(texts) - len(with_baseline)}/{len(texts)} 个 <text> 没写 "
+                    "dominant-baseline，同一张图里文字基线会不一致")
+
+
+def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160) -> Report:
+    rep = Report(path)
+    text = path.read_text(encoding="utf-8", errors="replace")
+    # 顺序很重要：先遮注释，再遮 style/script。
+    # 反过来的话，注释里提到的 <style> 会被当成真标签，一路吃到真正的 </style>。
+    scannable = mask_raw(mask_comments(text))
+    rep.stats["lines"] = text.count("\n") + 1
+    rep.stats["articles"] = len(re.findall(r"<article\b", scannable))
+    rep.stats["figures"] = len(re.findall(r"<figure\b", scannable))
+    check_tags(scannable, rep)
+    check_anchors(text, rep, dynamic)
+    check_toc(text, rep, dynamic)
+    check_numbering(text, rep)
+    check_markdown(text, rep)
+    check_sx(text, rep, sx_max)
+    check_svg(text, rep)
+    return rep
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(
+        description="图集页结构校验",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=__doc__,
+    )
+    ap.add_argument("target", help="HTML 文件或目录")
+    ap.add_argument("--json", action="store_true", help="输出 JSON")
+    ap.add_argument("--strict", action="store_true", help="warning 也让退出码非 0")
+    ap.add_argument("--dynamic-anchor", default=r"^f\d+$",
+                    help="由 JS 注入、不该要求静态 id 的锚点正则，默认 ^f\\d+$")
+    ap.add_argument("--sx-max", type=int, default=160,
+                    help="pre.sx 单行字符数告警阈值，默认 160")
+    args = ap.parse_args(argv)
+
+    dynamic = re.compile(args.dynamic_anchor)
+    target = Path(args.target)
+    files = sorted(target.rglob("*.html")) if target.is_dir() else [target]
+    if not files:
+        print(f"没有 HTML 文件：{target}", file=sys.stderr)
+        return 1
+
+    reports = [lint(f, dynamic, args.sx_max) for f in files]
+    total_err = sum(len(r.errors) for r in reports)
+    total_warn = sum(len(r.warns) for r in reports)
+
+    if args.json:
+        print(json.dumps(
+            [{
+                "path": str(r.path),
+                "stats": r.stats,
+                "issues": [vars(i) for i in r.issues],
+            } for r in reports],
+            ensure_ascii=False, indent=2,
+        ))
+    else:
+        for r in reports:
+            head = (f"{r.path}  {r.stats.get('lines', 0)} 行 · "
+                    f"{r.stats.get('articles', 0)} 篇 · "
+                    f"{r.stats.get('shots', 0)} 个源码截图")
+            print(head)
+            if not r.issues:
+                print("  ✓ 无问题")
+            for i in sorted(r.issues, key=lambda x: (x.line, x.code)):
+                print("  " + str(i))
+            print()
+
+    print(f"合计：{total_err} error / {total_warn} warn")
+    if total_err:
+        return 1
+    if args.strict and total_warn:
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
