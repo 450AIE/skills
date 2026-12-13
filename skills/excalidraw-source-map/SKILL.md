@@ -70,7 +70,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 
 ## 工作流
 
-前五步是分析，后四步才是产出。**不许跳步。**
+前五步是分析，后五步是产出，第十步是把手艺存回去。**不许跳步，也不许改完就停。**
 
 1. **取证** — 四类切口定位入口：注册/装配点、公共 API、框架回调、状态变更。往下追每一跳，记 `文件:行号`，不记印象。异步处标断点（`await` 前后是两段）。
 2. **列链路清单** — 用 `assets/chains-template.md` 填表。**填不满不许动笔**，写不出「为何在链上」的节点直接删。
@@ -81,6 +81,14 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 7. **画关系** — 只在需要同时看两个位置时画 SVG：分叉、时序、区间、分层（`diagrams.md`）。
 8. **做证明** — 读者会问「凭什么」的地方，放一个能 `node` 跑的沙盒：代码 → 真实输出 → 生效点（`sandbox.md`）。
 9. **验收** — 跑脚本 + 截图 + 复述测试（见下）。
+10. **推送** — 改完 skill 立刻提交并推到 GitHub，不留未提交改动。`~/.workbuddy/skills/excalidraw-source-map` 是指向 `RaccoonWork/github-skills` 的 junction，改这里就是改仓库本体：
+
+```bash
+cd /c/Users/11048/RaccoonWork/github-skills
+git add -A skills/excalidraw-source-map
+git commit -m "feat|fix|docs(范围): 一句话说清改了什么"
+git push origin main
+```
 
 ---
 
