@@ -97,6 +97,8 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 | 多个 SVG 复用同一个 marker id | 后定义的箭头消失 | id 加前缀（`fkR`/`saR`） |
 | 目录没跟着重编号改 | 点一下 404 | `lint_atlas.py` 查 |
 | 页面 `scroll-behavior:smooth` | 一万像素的页面点一下滑三秒 | 改 `auto` |
+| 把「消息」当成「回合边界」 | 读者按 UI 经验反驳：只能点已完成的消息，怎么会切在半路 | 拆开两个粒度：一条回复是 `assistant/message` 一条事件，`step/end`、`turn/end` 是它后面两条独立事件；切在回复上，后两条在范围外 |
+| 写「允许切在任意 seq（手动分支时常用）」 | 触发同一个反驳，且没交代 boundary 是什么 | 写清 boundary 是 **inclusive 的事件序号**、默认取父的最后一条事件；父正在流式输出才会落在半轮 |
 
 ### 画布
 
