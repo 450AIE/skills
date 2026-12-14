@@ -375,6 +375,42 @@ def check_harness(text: str, rep: Report) -> None:
             rep.add("warn", 0, "sx-comment",
                     "有一张源码卡 %d 行只有 %d 条注释：注解写「为什么走这条」，读者才知道哪行是链路" % (lines, cmts))
 
+    # ── 源码链：流程图有环号，就必须有一条把它和代码钉起来的链 ────────
+    # 只有流程条 + 一堆孤立的源码卡，读者看到的是「图讲顺序」「卡讲实现」，
+    # 但两者之间没有接头：第 3 环到底对应哪张卡？只能自己猜。
+    # 按 div 配平切流程条：flow 内部有嵌套 div，用 "</div>\n\n" 切会提前截断，
+    # 一条 9 环的流程条只能数到第 1 环。
+    flw_nums = []
+    for m in re.finditer(r'<div class="flw">', text):
+        i = m.start()
+        depth = 0
+        seg = text[i:i + 20000]
+        for t in re.finditer(r'<div\b|</div>', seg):
+            depth += 1 if t.group(0) == '<div' else -1
+            if depth == 0:
+                seg = seg[:t.end()]
+                break
+        got = [int(n) for n in re.findall(r'class="flw-num">\s*(\d+)\s*<', seg)]
+        if got:
+            flw_nums.append(got)
+    chains = re.findall(r'<div class="sxchain">(.*?)(?=<div class="sxchain">|</article>)', text, re.S)
+    chain_nums = [[int(n) for n in re.findall(r'class="sxc-n">\s*(\d+)\s*<', c)] for c in chains]
+
+    if flw_nums and not chains:
+        rep.add("error", 0, "sx-chain",
+                "流程条有环号，但页面没有一条源码链：%d 个环号对应的代码散在各处，"
+                "读者只能自己猜「第 3 环是哪张卡」。用 render_sxchain.py 做一条，环号对齐" % len(flw_nums))
+    elif chains and flw_nums:
+        # 不要求覆盖全部环：有的环没有值得贴的代码（比如「回到 idle」）。
+        # 但必须是对应流程图环号的子集，且至少 3 环，否则链太短看不出链路。
+        ok = any(set(c) and set(c) <= set(f) and len(c) >= 3
+                 for c in chain_nums for f in flw_nums)
+        if not ok:
+            rep.add("error", 0, "sx-chain",
+                    "源码链的环号 %s 不是任何一条流程条环号的子集（且至少 3 环）："
+                    "两条线要能互相跳，环号必须来自同一条流程条"
+                    % (chain_nums[0] if chain_nums else []))
+
     # 场景推演：第 1 维的「现场」层，缺了流程条就只是动作清单
     if 'class="scene-cta"' not in text and "sandbox" not in text.lower():
         rep.add("error", 0, "harness-scene",
@@ -446,6 +482,16 @@ def check_scene_link(path: Path, text: str, rep: Report) -> None:
         if not target.exists():
             rep.add("error", line_of(text, m.start()), "scene-link",
                     "场景入口卡指向 %s，但这个文件不存在：先跑 build_scene.py 生成" % href)
+            continue
+        body = target.read_text(encoding="utf-8", errors="replace")
+        if '"tab":' not in body:
+            rep.add("error", line_of(text, m.start()), "scene-link",
+                    "%s 不是 build_scene.py 的产物：没有场景数据，点进去是一张空页" % href)
+            continue
+        steps = body.count('"title":')
+        if steps < 8:
+            rep.add("warn", line_of(text, m.start()), "scene-steps",
+                    "%s 只有 %d 步：少于 8 步看不出结构怎么变，补到 10–14 步" % (href, steps))
 
 
 def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool = False) -> Report:

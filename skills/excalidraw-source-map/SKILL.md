@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
 description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十维（执行链路、数据结构、插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.1.1
+version: 3.2.0
 ---
 
 # 源码图集
@@ -26,7 +26,7 @@ version: 3.1.1
 
 A 的规范：`references/harness-lenses.md`（十维）+ `references/visual-system.md`（技术栈与组件）+
 `atlas.md`（页面）· `source-shots.md`（源码卡）· `structure-views.md`（嵌套结构）· `diagrams.md`（SVG）·
-`sandbox.md`（可跑示例）· `scene-walkthrough.md`（场景推演）。
+`sandbox.md`（可跑示例）· `scene-walkthrough.md`（场景推演）· `sx-chain.md`（源码链）。
 B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-format.md` · `variants.md`，校验用 `scripts/verify_excalidraw.py`。
 
 三条路线共用同一套分析流程和你下面这些红线。**先分析，再选形态。**
@@ -133,7 +133,8 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 2. **逐维取证** — 按每一维的「取证清单」找符号，记 `文件:行号`。四类切口：注册/装配点、公共 API、
    框架回调、状态变更。异步处标断点（`await` 前后是两段）。判断「没有这个能力」也要留下查过的位置。
 3. **定图的形状** — 每维先想「读者要看的是流程、包含、还是顺序」：
-   流程 → `.flw`；包含 → `.ns`；跨角色顺序 → `.seq`；真实代码 → `.shot`。选错形状比写错字更伤。
+   流程 → `.flw`；包含 → `.ns`；跨角色顺序 → `.seq`；真实代码 → `.shot`；
+   **代码怎么串成链路 → `.sxchain`**（流程条一有环号，这一项就是必需，不是可选）。选错形状比写错字更伤。
 4. **切片** — 用 `scripts/slice_source.py` 生成源码卡，不手拼；太长用 `scripts/trim_sx.py` 裁。
    留签名、分支条件、状态写入、调用下一跳；简单判断不贴代码，省略写 `.gap` 并说明省掉的是什么。
 5. **生成图** — 写 JSON，跑脚本，不手摆坐标：
@@ -141,8 +142,11 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    python scripts/render_flow.py     --in flow.json --out flow.html
    python scripts/render_tree.py     --in tree.json --out tree.html
    python scripts/render_sequence.py --in seq.json  --out seq.html
+   python scripts/render_sxchain.py  --in chain.json --out chain.html   # 源码链
    ```
    JSON 的字段说明在每个脚本的 docstring 里；改样式改 `assets/atlas.css`，不要改生成结果。
+   源码链紧贴流程条放（中间不隔说明段），环号取同一条流程条的 `.flw-num`，
+   代码从源文件切片、写真实 `start` 行号。规范见 `references/sx-chain.md`。
 6. **组装页面** — 复制 `assets/harness-skeleton.html`，按十维填内容；把第 5 步的片段贴到对应
    `<!-- @flow: … -->` 占位处。非 harness 项目用 `assets/atlas-skeleton.html`，按链路清单组织。
 7. **做场景推演** — 第 1 维必须有：一条消息从进来到收尾，10–14 步，每步只改一件字段。
@@ -210,6 +214,10 @@ git push origin main
 
 - **每个要点前没有 `.flw` 流程条 → 未完成。** 读者不能在第一步就撞源码。
 - **`.flw` 只有两格（入口/出口）→ 未完成。** 主框少于 3 个、没有分组或分叉、旁注列空着，都是把流程条写成了表格行。
+- **流程条带环号，却没有一条源码链 → 未完成。** 环号是正文、源码卡、推演步号三处的接头；
+  代码那一侧不挂环号，接头就断了一头，读者只能自己猜「第 3 环是哪张卡」。
+  用 `render_sxchain.py`，环号取自同一条流程条（子集即可，至少 3 环）。
+- **源码链与流程条中间隔了说明段落 → 未完成。** 「上面那条流程条」会变成「上文某处」。
 - **数据结构章节没有 `.ns` 嵌套树 → 未完成。** 字段表替代不了包含关系。
 - **第 1 维没有场景推演页 → 未完成。** 流程条说「做了什么」，推演说「做完之后现场是什么样」，两样缺一读者拼不出全貌。
 - **场景推演里 `delta` 路径与 `snap` 对不上 → 未完成。** 高亮不出现，读者以为什么都没变。
@@ -259,6 +267,7 @@ git push origin main
 | `references/diagrams.md` | 手画内联 SVG：坐标、字号、留白、箭头、配色 |
 | `references/sandbox.md` | 写可运行示例：mini 实现、真实输出、生效点 |
 | `references/scene-walkthrough.md` | **做场景推演时**：字段表、粒度、快照放什么、验收四问 |
+| `references/sx-chain.md` | **把源码串成链路时**：环号规则、切片方式、验收五问 |
 | `assets/scene-template.html` · `scripts/build_scene.py` | 场景推演的模板与生成器（数据驱动，不手写 HTML） |
 | `references/deep-dive.md` | **仅当读者卡住、要求举例/讲透时**：专题骨架与素材分工 |
 | `references/design-tokens.md` · `layout-patterns.md` · `scene-format.md` · `variants.md` | 只在走路线 B（Excalidraw 画布）时 |
@@ -296,7 +305,9 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 | `viewer-inject` | 有 `.viewer` 但没有退出按钮 → `atlas.js` 没注入，查看器是死的 |
 | `atlas-rewrite` | 另起 style 块重定义 `.flw-*` / `.ns-*` / `.viewer` → 覆盖 `atlas.css` |
 | `flw-number` | 流程条环号断裂、重号，或主框数与环号数不一致 |
-| `scene-link` | `.scene-cta` 指向的推演页不存在 |
+| `scene-link` | `.scene-cta` 指向的推演页不存在或不是 `build_scene.py` 产物 |
+| `scene-steps` | 推演少于 8 步，看不出结构怎么变 |
+| `sx-chain` | 流程条有环号但没有源码链，或链的环号与流程图对不上 |
 | `css-font` | 样式里字号 < 11px（`kf-tag` 折叠控件除外） |
 | `svg-font` | 折算到页面宽后等效字号 < 11px，一张图报一次，不逐条报 |
 

@@ -339,3 +339,35 @@
   .scene-cta .ct s { font-size:12.4px; color:#5b6470; line-height:1.6; text-decoration:none; }
   .scene-cta .cr { margin-left:auto; flex:none; font-size:11.4px; color:#7d8792;
                    font-family:ui-monospace,Consolas,monospace; }
+
+  /* ══ 源码链 .sxchain ══════════════════════════════════════════════
+     把「流程条的环号」和「每环的代码」钉在一起：左侧一条竖线，
+     环号是线上的节点，条件写在环与环之间。
+     孤立的源码卡只能证明「这里有一段代码」，连起来才看得出「链路怎么走」。
+     生成走 scripts/render_sxchain.py，环号必须与同节 .flw-num 一致。 */
+  .sxchain { position:relative; margin:20px 0 8px; }
+  .sxchain::before { content:""; position:absolute; left:18px; top:34px; bottom:34px;
+                     width:2px; background:linear-gradient(#d8dee6,#e6ebf1); border-radius:1px; }
+  .sxc-i { position:relative; padding-left:52px; }
+  .sxc-n { position:absolute; left:0; top:9px; width:38px; height:38px; border-radius:50%;
+           background:#fff; border:1.5px solid #b9c4d2; color:#3b4450;
+           font:700 14px/1 ui-monospace,Consolas,monospace;
+           display:flex; align-items:center; justify-content:center; z-index:1; }
+  .sxc-i.key .sxc-n { border-color:#0b7a4b; color:#0b7a4b; background:#f4fbf7; }
+  .sxc-b { border:1px solid var(--line); border-radius:10px; background:#fff; overflow:hidden;
+           margin-bottom:2px; }
+  .sxc-h { display:flex; align-items:baseline; gap:9px; padding:9px 12px;
+           border-bottom:1px solid #eef1f5; background:#fcfdfe; flex-wrap:wrap; }
+  .sxc-h b { font-size:13.2px; color:#20242a; font-weight:600; }
+  .sxc-h span { font-size:12.2px; color:#646a73; }
+  .sxc-h code { margin-left:auto; font-size:11.4px; color:#8b9199;
+                font-family:ui-monospace,Consolas,monospace; }
+  /* 环与环之间：条件写在线上，白底把竖线切断 */
+  .sxc-c { position:relative; height:30px; padding-left:52px; display:flex; align-items:center; }
+  .sxc-c span { position:relative; z-index:1; background:var(--bg); padding:0 8px 0 0;
+                font-size:11.6px; color:#5b6470; }
+  .sxc-c span::before { content:"↓"; margin-right:6px; color:#9aa2ac; }
+  .sxchain .sx { border-top:0; }
+  .sxc-hd { display:flex; align-items:baseline; gap:10px; margin:22px 0 12px; }
+  .sxc-hd b { font-size:13.8px; color:#20242a; }
+  .sxc-hd span { font-size:12.2px; color:#8b9199; }

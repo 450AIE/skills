@@ -1,0 +1,62 @@
+<div class="sxc-hd"><b>同一条链的四环代码：环号取自上面那条流程条</b><span>packages/core/agent-loop/src/agent.ts@841f76d3 · 行号为真实行号</span></div>
+<div class="sxchain">
+<div class="sxc-i">
+  <div class="sxc-n">1</div>
+  <div class="sxc-b">
+    <div class="sxc-h"><b>send(message, target, wakeup)</b><span>决定进哪个队列，以及要不要叫醒驱动</span><code>packages/core/agent-loop/src/agent.ts · L167–L173</code></div>
+    <pre class="sx" style="counter-reset:ln 166">
+<span class="l">  send(message: UserMessage, target: InboxTarget, wakeup: boolean): <span class="k">void</span> {</span>
+<span class="l">    <span class="c">// Waking input cannot join an aborted activity, so it starts the next turn.</span></span>
+<span class="l">    <span class="c">// Captured before the insertion so a reentrant cancel from a splice observer cannot reclassify it.</span></span>
+<span class="l">    <span class="k">const</span> wakingAfterAbort = wakeup &amp;&amp; <span class="k">this</span>.phase.kind !== <span class="s">'idle'</span> &amp;&amp; <span class="k">this</span>.phase.abort.signal.aborted</span>
+<span class="l">    <span class="k">const</span> resolvedTarget = wakingAfterAbort ? <span class="s">'next-turn'</span> : target</span>
+<span class="l">    <span class="k">this</span>.inbox.splice(resolvedTarget, Infinity, 0, [message])</span>
+<span class="l">    <span class="k">if</span> (wakeup) <span class="k">this</span>.wakeDriver(wakingAfterAbort)</span>
+</pre>
+  </div>
+</div>
+<div class="sxc-c"><span>队列非空才叫醒驱动；被取消的接续请求强制进下一回合</span></div>
+<div class="sxc-i key">
+  <div class="sxc-n">3</div>
+  <div class="sxc-b">
+    <div class="sxc-h"><b>preStep()：claim + 定模型 + 组提示词</b><span>一步开始前把消息领走，装配交给 systemPrompt</span><code>packages/core/agent-loop/src/agent.ts · L285–L290</code></div>
+    <pre class="sx" style="counter-reset:ln 284">
+<span class="l">  <span class="k">private</span> <span class="k">async</span> preStep(target: InboxTarget, position: { turn: number; step: number }): Promise&lt;PreparedStep&gt; {</span>
+<span class="l">    /* v8 ignore next -- <span class="k">private</span> callers establish the running phase before proposing a step */</span>
+<span class="l">    <span class="k">if</span> (<span class="k">this</span>.phase.kind !== <span class="s">'running'</span>) <span class="k">throw</span> <span class="k">new</span> Error(<span class="s">`agent "${this.id}": pre-step outside running phase`</span>)</span>
+<span class="l">    <span class="k">const</span> signal = <span class="k">this</span>.phase.abort.signal</span>
+<span class="l">    <span class="k">const</span> claimed = <span class="k">this</span>.inbox.claim(target, position.turn)</span>
+<span class="l">    <span class="k">const</span> selection = <span class="k">this</span>.model.current()</span>
+</pre>
+  </div>
+</div>
+<div class="sxc-c"><span>先看这一步有没有 tool-call：没有就是 completed</span></div>
+<div class="sxc-i key">
+  <div class="sxc-n">7</div>
+  <div class="sxc-b">
+    <div class="sxc-h"><b>tools.execute()：并发跑，结果回灌 next-step</b><span>没有 tool-call 才不会走到这里；结果灌回队列形成下一步</span><code>packages/core/agent-loop/src/agent.ts · L571–L577</code></div>
+    <pre class="sx" style="counter-reset:ln 570">
+<span class="l">          <span class="k">const</span> result = <span class="k">await</span> <span class="k">this</span>.loopCtx.tools.execute({</span>
+<span class="l">            calls: toolCalls, signal, agent: <span class="k">this</span>, log: { turn, step },</span>
+<span class="l">            maxParallelToolCalls, toolStep: decision.toolStep,</span>
+<span class="l">          })</span>
+<span class="l">          <span class="k">for</span> (<span class="k">const</span> context <span class="k">of</span> result.additionalContexts) {</span>
+<span class="l">            <span class="k">this</span>.inbox.splice(<span class="s">'next-step'</span>, <span class="k">this</span>.inbox.nextStep.length, 0, [context])</span>
+<span class="l">          }</span>
+</pre>
+  </div>
+</div>
+<div class="sxc-c"><span>turn/end 记完原因，再看队列还有没有下一步</span></div>
+<div class="sxc-i">
+  <div class="sxc-n">8</div>
+  <div class="sxc-b">
+    <div class="sxc-h"><b>session.append('turn/end', …)</b><span>写在 finally 里，异常和取消也一定有这条</span><code>packages/core/agent-loop/src/agent.ts · L406–L409</code></div>
+    <pre class="sx" style="counter-reset:ln 405">
+<span class="l">    } <span class="k">finally</span> {</span>
+<span class="l">      <span class="k">try</span> {</span>
+<span class="l">        <span class="c">// oxlint-disable-next-line typescript/no-non-null-assertion -- every exit assigns a turn ending</span></span>
+<span class="l">        <span class="k">this</span>.session.append(<span class="s">'turn/end'</span>, { turn, reason: turnEnds! })</span>
+</pre>
+  </div>
+</div>
+</div>
