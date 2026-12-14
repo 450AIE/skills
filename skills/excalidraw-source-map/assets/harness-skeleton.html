@@ -91,7 +91,7 @@
       <tr><td>1 执行链路</td><td>一次输入怎么跑到收尾，中途从哪几个口子退出</td><td>流程条 + 出口表</td></tr>
       <tr><td>2 数据结构</td><td>有哪几个核心结构，谁装谁，谁是真相谁是投影</td><td>嵌套树</td></tr>
       <tr><td>3.1 插件</td><td>怎么注册、在循环哪几个点生效、怎么撤</td><td>流程条 + 钩子权限表</td></tr>
-      <tr><td>3.2 工具权限</td><td>一次工具调用过几道关，规则还是模型说了算</td><td>时序图 + 权限矩阵</td></tr>
+      <tr><td>3.2 工具权限</td><td>一次工具调用过几道关，规则还是模型说了算</td><td>工具清单（分类+数目）+ 时序图 + 权限矩阵</td></tr>
       <tr><td>3.3 沙箱</td><td>管哪些操作、越权会怎样</td><td>表 + 进程链</td></tr>
       <tr><td>3.4 提示词</td><td>system 怎么拼、缓存边界在哪、消息有哪几种</td><td>拼装流程条 + 类型表</td></tr>
       <tr><td>3.5 压缩</td><td>何时压、谁来摘要、各类消息怎么处理</td><td>流程条 + 保留表</td></tr>
@@ -332,6 +332,29 @@
       <tr><td>策略 / 审批</td><td>规则或模型</td><td>错误结果或跳过</td></tr>
     </tbody>
   </table>
+
+  <!-- 占位：换成 render_tools.py 的产物：分类 → 工具 → 个数 → 装配来源，个数与合计由脚本算。
+       「一切即插件」的 harness 按官方默认装配逐行数，默认关的 / 按模式开的放 modes；规范见 references/tool-inventory.md -->
+  <figure class="tinv" data-total="8">
+    <div class="tinv-hd"><b>__HARNESS__ 默认装配：8 个内置工具，分 4 类</b><i class="tag">8 个</i><span>口径：默认装配；默认关的、按模式开的放在下表</span></div>
+    <table class="cmp tinv-t">
+      <thead><tr><th>分类</th><th>模型可调用的工具</th><th class="n">个数</th><th>装配来源</th></tr></thead>
+      <tbody>
+        <tr><td>文件读写</td><td><code>read</code> <code>write</code> <code>edit</code></td><td class="n">3</td><td><code>tool-fs</code></td></tr>
+        <tr><td>搜索</td><td><code>glob</code> <code>grep</code></td><td class="n">2</td><td><code>tool-fs-search</code></td></tr>
+        <tr><td>终端</td><td><code>bash</code></td><td class="n">1</td><td><code>tool-bash</code><span class="tinv-cond">Windows 下换成 <code>pwsh</code></span></td></tr>
+        <tr><td>待办</td><td><code>todo_write</code> <code>exit_plan_mode</code></td><td class="n">2</td><td><code>tool-todo</code> · <code>plan-mode</code></td></tr>
+      </tbody>
+      <tfoot><tr><td>合计</td><td>4 类</td><td class="n">8</td><td>逐行相加，不手写</td></tr></tfoot>
+    </table>
+    <table class="cmp tinv-m">
+      <thead><tr><th>模式</th><th>模型直接看到</th><th class="n">入口数</th><th>怎么来的</th></tr></thead>
+      <tbody>
+        <tr><td>标准（默认）</td><td>8 个工具直接可调</td><td class="n">8</td><td><code>tool-registry-native</code>：每个工具一份 <code>schema</code></td></tr>
+        <tr><td><code>PTC</code></td><td>只有 <code>run_code</code> 一个入口</td><td class="n">1</td><td>8 个工具折成脚本绑定，入口数不是绑定数</td></tr>
+      </tbody>
+    </table>
+  </figure>
 
   <!-- ── 3.3 ─────────────────────────────────────────────────── -->
   <h3 class="fl" id="a33"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.3</span>沙箱：控制哪些工具和操作</h3>

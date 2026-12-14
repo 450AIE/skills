@@ -383,3 +383,24 @@
   .sxc-hd { display:flex; align-items:baseline; gap:10px; margin:22px 0 12px; }
   .sxc-hd b { font-size:13.8px; color:#20242a; }
   .sxc-hd span { font-size:12.2px; color:#8b9199; }
+
+  /* ── 工具清单卡（.tinv）────────────────────────────────────────
+     工具章的第一个问题不是「审批几层」，而是「给了模型哪些工具、各几个」。
+     每行个数与合计都由 render_tools.py 按 tools 列表长度算，不手写；
+     插件型 harness 用「装配来源」列写插件行 id，模式差异放下面第二张表。 */
+  figure.tinv { margin:18px 0 6px; }
+  .tinv-hd { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin:0 0 4px; }
+  .tinv-hd b { font-size:13.5px; letter-spacing:.2px; }
+  .tinv-hd .tag { font-style:normal; font-size:11.2px; color:#0b7a4b; background:#eef8f1;
+                  border:1px solid #b9dfca; border-radius:20px; padding:1px 8px; }
+  .tinv-hd span { font-size:12.5px; color:var(--muted); }
+  table.tinv-t { margin:8px 0 0; }
+  table.tinv-t td:first-child { width:118px; color:var(--ink); font-weight:600; }
+  table.tinv-t th.n, table.tinv-t td.n, table.tinv-m th.n, table.tinv-m td.n {
+                  text-align:right; width:72px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  table.tinv-t td code { margin:1px 5px 1px 0; }
+  table.tinv-t tfoot td { background:#fafbfc; font-weight:600; color:var(--ink); }
+  .tinv-cond { display:block; margin-top:3px; font-size:12px; color:var(--muted); line-height:1.7; }
+  table.tinv-m { margin-top:10px; }
+  table.tinv-m td:first-child { width:150px; color:var(--ink); font-weight:600; }
+  .tinv-foot { margin:8px 0 0; font-size:12.2px; color:var(--muted); line-height:1.8; }

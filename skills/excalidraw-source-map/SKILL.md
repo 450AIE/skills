@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
 description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十维（执行链路、数据结构、插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.6.0
+version: 3.7.0
 ---
 
 # 源码图集
@@ -42,7 +42,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 | 1 | 整体执行链路 | 几层循环？**每一环对应哪个函数**？**一轮的终止条件有哪些**、各对应哪个 reason？走一遍时数据结构怎么变？ |
 | 2 | 数据结构 | 有哪几个核心结构、各活多久、谁持有谁、谁是真相谁是投影 |
 | 3.1 | 插件 | 怎么注册、在 loop 哪几个点生效、怎么卸载 |
-| 3.2 | 工具与权限 | 支持 code mode / PTC 吗？几层审批？规则还是模型审批？ |
+| 3.2 | 工具与权限 | 内置工具分几类、共几个、默认开哪几个？支持 code mode / PTC 吗？几层审批？规则还是模型审批？ |
 | 3.3 | 沙箱 | 管哪些工具和操作、越权后果、平台差异 |
 | 3.4 | 提示词 | 缓存策略、system 怎么拼、工具怎么进、AGENTS.md 与个性化怎么注入、有哪些消息类型 |
 | 3.5 | 上下文压缩 | 界限、是否另起模型摘要、压缩提示词、对各类消息怎么处理 |
@@ -57,7 +57,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 
 ---
 
-## 视觉系统：七类组件，一套交互
+## 视觉系统：八类组件，一套交互
 
 | 要表达 | 组件 | 生成方式 |
 |---|---|---|
@@ -66,6 +66,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 | 跨角色顺序：谁先调谁 | `.seq` 时序图 | `scripts/render_sequence.py` |
 | 真实代码：哪一行生效 | `.shot` + `pre.sx` | `scripts/slice_source.py` |
 | **字段级：这个字段谁写、谁读、什么时候清** | `.sxf` 字段注释卡 | `scripts/render_struct.py` |
+| **工具面：给了模型哪些工具、各几个** | `.tinv` 工具清单卡 | `scripts/render_tools.py` |
 | **同一份数据在 N 个时刻**（三个场景：消息 / 工具 / 压缩） | 场景推演页 | `scripts/build_scene.py` |
 
 六条硬约束：
@@ -83,6 +84,11 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 4. **凡两个以上角色 + 有先后**，用时序图；角色名写源码标识符，中文作用放下面小字。
 5. **大图必须能放大、能拖动、能全屏、能退出全屏**（按钮 + Esc）。统一用 `.viewer[data-zoom]`，
    `scripts/build_page.py` 注入的 `atlas.js` 会自动补控件，**不要手写按钮**。
+6. **工具章（3.2）必须有一张 `.tinv` 工具清单卡**：分类 → 工具 → 个数 → 装配来源，
+   个数与合计由脚本按工具名个数算出，不手写。**「一切即插件」的 harness 按官方默认装配逐行数**
+   （插件行 id 写进来源列），默认关的行、按模式开的行（标准 native / PTC / Team / 预设）
+   放进第二张表 `modes`，写清「模型直接看到 / 入口数 / 怎么来的」；内建工具集型的 harness
+   按源码常量数，默认集合与预设集合分开。规范见 `references/tool-inventory.md`。
 
 还有一条位置约束：**`<nav>` 必须是 `<body>` 的第一块，`<header>` 在它下面**。
 顶栏 `position:sticky` 常驻，标题是正文的一部分——顺序写反，读者一往下读就没有章节入口了。
@@ -166,6 +172,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    python scripts/render_sequence.py --in seq.json  --out seq.html
    python scripts/render_sxchain.py  --in chain.json --out chain.html   # 源码链
    python scripts/render_struct.py   --in struct.json --out struct.html # 字段注释卡
+   python scripts/render_tools.py    --in tools.json  --out tools.html  # 工具清单卡
    ```
    JSON 的字段说明在每个脚本的 docstring 里；改样式改 `assets/atlas.css`，不要改生成结果。
    源码链紧贴流程条放（中间不隔说明段），环号取同一条流程条的 `.flw-num`，
@@ -267,6 +274,10 @@ git push origin main
   从 1 连续编号；主框有几个就编几个。
 - **数据结构章只有树和表、没有 `.sxf` 字段注释卡 → 未完成。** 读者读到「`byId: Map<string, SessionEntry>`」
   仍然不知道谁往里塞、什么时候读、失败时谁负责回滚。一段代码值不值钱，全看那两行注释。
+- **工具章没有「内置工具分类及其数目」清单卡（`.tinv`）→ 未完成。** 读者答不出「给了模型哪些工具、各几个」，
+  后面的审批、沙箱讨论全是悬空的。「一切即插件」的 harness 要按官方默认装配逐行数（来源列写插件行 id），
+  默认关的行、按模式开的行（标准 / PTC / Team / 预设）单列进 `modes`，别混进合计；
+  个数与合计由 `render_tools.py` 按工具名个数算，手写数字迟早与列表对不上。
 - **源码卡的注释还是英文 → 未完成。** 代码是英文的没问题（标识符就是证据），注释是给人读的；
   「`// Outer loop: continues when …`」这种原样搬过来，等于让读者在中文页里做一次翻译。
   用 `slice_source.py --zh` 换掉，行号不动。
@@ -317,6 +328,8 @@ git push origin main
 | `references/sx-chain.md` | **把源码串成链路时**：环号规则、切片方式、验收五问 |
 | `assets/scene-template.html` · `scripts/build_scene.py` | 场景推演的模板与生成器（数据驱动，不手写 HTML） |
 | `scripts/render_struct.py` | **字段注释卡**：给结构切片、逐字段压注释，产出 `figure.sxf` |
+| `references/tool-inventory.md` | **写工具章时**：内置工具分类及其数目的口径、JSON 字段、验收四问、反例 |
+| `scripts/render_tools.py` | **工具清单卡**：分类 → 工具 → 个数 → 装配来源，产出 `figure.tinv`；模式对照作为第二张表 |
 | `references/deep-dive.md` | **仅当读者卡住、要求举例/讲透时**：专题骨架与素材分工 |
 | `references/design-tokens.md` · `layout-patterns.md` · `scene-format.md` · `variants.md` | 只在走路线 B（Excalidraw 画布）时 |
 | `references/pitfalls.md` | 交付前自查对照 |
@@ -357,6 +370,7 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 | `scene-back` | 推演页没有回图集的按钮、按钮 href 是 `#`、或指向的页面不存在 |
 | `scene-kinds` | 推演页场景 < 3，或缺 turn / tool / compact 三种之一：读者看不到循环的分支 |
 | `harness-struct` | 数据结构章没有 `.sxf` 字段注释卡：树和表都不回答「谁写这个字段」 |
+| `tools-inventory` | 工具章（3.2）没有 `.tinv` 工具清单卡，或行内个数与列出的工具名个数对不上、合计与各行之和不一致、模式入口数不是数字 |
 | `struct-density` | 字段卡注释少于代码行的 35%：只注一半，读者仍要自己读代码 |
 | `struct-size` | 字段卡切了 60 行以上源码：该用 `skip` 只留关键字段 |
 | `sxf-cn` | 字段卡注释或图注里夹着英文单词：注释要中文直译，字段名下一行就有 |

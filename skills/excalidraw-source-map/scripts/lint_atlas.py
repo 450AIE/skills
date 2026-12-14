@@ -652,6 +652,100 @@ def check_sxf_cn(text: str, rep: Report) -> None:
                     "术语也要译——读者是来跳过读源码的" % "、".join(words[:4]))
 
 
+def check_tools_inventory(text: str, rep: Report) -> None:
+    """工具章必须有「内置工具分类及其数目」清单卡（figure.tinv）。
+
+    读者判断一个 harness 的工具面，第一个问题是「给了模型哪些工具、各几个、默认开几个」。
+    只写「支持很多工具」或只讲审批，数字就悬空了。这条既查「有没有」，
+    也重算一遍个数：行内个数必须等于该行列出的工具名个数，合计必须等于各行之和——
+    手改列表忘了改数字，是这类卡片最常见的错。
+    """
+    m = re.search(r'<h3[^>]*\bid="a32"', text)
+    if not m:
+        # 锚点被改过名时，退回到「工具」二字的标题上，别把合规页面放过
+        for cand in re.finditer(r"<h3[^>]*>.*?</h3>", text, re.S):
+            if "工具" in re.sub(r"<[^>]+>", "", cand.group(0)):
+                m = cand
+                break
+    if not m:
+        return
+    rest = text[m.start():]
+    nxt = re.search(r'<h3[^>]*\bid="|</article>', rest[10:])
+    seg = rest[:nxt.start() + 10] if nxt else rest
+    line = line_of(text, m.start())
+
+    fig = re.search(r'<figure class="tinv"[^>]*>.*?</figure>', seg, re.S)
+    if not fig:
+        rep.add("error", line, "tools-inventory",
+                "工具章没有「内置工具分类及其数目」清单卡（figure.tinv）："
+                "工具给了哪些、各几个、默认开几个都没数；用 render_tools.py 生成")
+        return
+    body = fig.group(0)
+
+    total_attr = re.search(r'data-total="(\d+)"', body)
+    if not total_attr:
+        rep.add("error", line, "tools-inventory", "figure.tinv 缺 data-total：合计要能被脚本重算核对")
+        return
+    total = int(total_attr.group(1))
+
+    tbl = re.search(r'<table[^>]*class="[^"]*\btinv-t\b[^"]*"[^>]*>(.*?)</table>', body, re.S)
+    if not tbl:
+        rep.add("error", line, "tools-inventory", "figure.tinv 里没有 table.tinv-t 明细表")
+        return
+    tb = re.search(r"<tbody>(.*?)</tbody>", tbl.group(1), re.S)
+    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", tb.group(1) if tb else "", re.S)
+    if len(rows) < 3:
+        rep.add("error", line, "tools-inventory",
+                "工具清单只分了 %d 类：至少 3 类，一类两三个工具不成其为「分类」" % len(rows))
+        return
+
+    s_sum = 0
+    for i, row in enumerate(rows, 1):
+        tds = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+        if len(tds) < 4:
+            rep.add("error", line, "tools-inventory", "工具清单第 %d 行少于 4 格（分类 / 工具 / 个数 / 来源）" % i)
+            continue
+        cat = re.sub(r"<[^>]+>", "", tds[0]).strip()
+        if not re.search(r"[\u4e00-\u9fff]", cat):
+            rep.add("error", line, "tools-inventory",
+                    "工具清单第 %d 行分类名「%s」没有中文：分类名写中文，标识符放反引号里" % (i, cat))
+        codes = len(re.findall(r"<code>", tds[1]))
+        num_txt = re.sub(r"<[^>]+>", "", tds[2]).strip()
+        if not num_txt.isdigit():
+            rep.add("error", line, "tools-inventory", "工具清单第 %d 行个数「%s」不是数字" % (i, num_txt))
+            continue
+        n = int(num_txt)
+        if n != codes:
+            rep.add("error", line, "tools-inventory",
+                    "工具清单第 %d 行写 %d 个，但列了 %d 个工具名：数字与列表对不上" % (i, n, codes))
+        s_sum += n
+
+    if s_sum != total:
+        rep.add("error", line, "tools-inventory",
+                "工具清单合计写 %d，各行相加是 %d：改列表时忘了改总数" % (total, s_sum))
+
+    foot = re.search(r"<tfoot>(.*?)</tfoot>", tbl.group(1), re.S)
+    if not foot:
+        rep.add("error", line, "tools-inventory", "工具清单缺合计行（tfoot）：读者要一眼看到总数")
+    else:
+        fn = re.sub(r"<[^>]+>", " ", foot.group(1))
+        nums = [int(x) for x in re.findall(r"\b\d+\b", fn)]
+        if total not in nums:
+            rep.add("error", line, "tools-inventory", "工具清单合计行里没有总数 %d" % total)
+
+    modes = re.search(r'<table[^>]*class="[^"]*\btinv-m\b[^"]*"[^>]*>(.*?)</table>', body, re.S)
+    if modes:
+        mtb = re.search(r"<tbody>(.*?)</tbody>", modes.group(1), re.S)
+        for i, row in enumerate(re.findall(r"<tr[^>]*>(.*?)</tr>", mtb.group(1) if mtb else "", re.S), 1):
+            tds = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+            if len(tds) < 4:
+                rep.add("error", line, "tools-inventory", "模式对照第 %d 行少于 4 格" % i)
+                continue
+            num_txt = re.sub(r"<[^>]+>", "", tds[2]).strip()
+            if not num_txt.isdigit():
+                rep.add("error", line, "tools-inventory", "模式对照第 %d 行入口数「%s」不是数字" % (i, num_txt))
+
+
 def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool = False) -> Report:
     rep = Report(path)
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -678,6 +772,7 @@ def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool 
     check_sxf_cn(text, rep)
     if harness:
         check_harness(text, rep)
+        check_tools_inventory(text, rep)
     return rep
 
 
