@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import sys
@@ -587,6 +588,30 @@ def check_scene_back(path: Path, text: str, rep: Report) -> None:
             "推演页没有回图集的按钮（.scn-back）：读者点进来只能靠浏览器后退")
 
 
+def check_sxf_cn(text: str, rep: Report) -> None:
+    """字段注释卡里的注释必须全是中文。
+
+    源码是英文的，字段卡的注释就是把那几行译成中文。夹一个英文单词，
+    读者就得在两种语言之间切一次；夹一串，这张卡就退化成「又看了一遍源码」。
+    字段名不用抄——它就在注释的下一行。按卡聚合报一条，免得一个字段一条刷屏。
+    """
+    for m in re.finditer(r'<figure class="shot sxf">.*?</figure>', text, re.S):
+        body = m.group(0)
+        notes = [re.sub(r"<[^>]+>", "", x) for x in
+                 re.findall(r'<span class="l[^"]*\bnt\b[^"]*">(.*?)</span>', body, re.S)]
+        notes = [re.sub(r"^\s*//\s*", "", html.unescape(n)).strip() for n in notes]
+        cap = re.search(r"<figcaption>(.*?)</figcaption>", body, re.S)
+        if cap:
+            notes.append(re.sub(r"<[^>]+>", "", html.unescape(cap.group(1))))
+        words = list(dict.fromkeys(
+            w for n in notes for w in re.findall(r"[A-Za-z]{2,}", n)
+        ))
+        if words:
+            rep.add("warn", line_of(text, m.start()), "sxf-cn",
+                    "字段卡注释夹带英文「%s」：注释一律中文直译，字段名不用抄（就在下一行），"
+                    "术语也要译——读者是来跳过读源码的" % "、".join(words[:4]))
+
+
 def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool = False) -> Report:
     rep = Report(path)
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -608,6 +633,7 @@ def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool 
     check_scene_link(path, text, rep)
     check_scene_kinds(path, text, rep)
     check_scene_back(path, text, rep)
+    check_sxf_cn(text, rep)
     if harness:
         check_harness(text, rep)
     return rep
