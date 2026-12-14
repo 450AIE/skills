@@ -21,6 +21,7 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 - [ ] ★ `id="fk3"` 与徽标 `<span class="n">3</span>` 一致；重编号后没有漂移。
 - [ ] ★ 没有 Markdown 残留（`**粗体**`、`## 标题`、`|---|`）。
 - [ ] ★ 每个 `pre.sx` 都有 `counter-reset:ln N`。
+- [ ] ★ 推演页有三个场景（一条消息 / 一次工具调用 / 一次上下文压缩），每步都写了 `src`。
 - [ ] ★ 顶栏 `<nav>` 在 `<header>` 之前（body 第一块），滚动后章节入口仍在。
 - [ ] ★ 数据结构章有 `.sxf` 字段注释卡，且注释行 ≥ 代码行的 35%。
 

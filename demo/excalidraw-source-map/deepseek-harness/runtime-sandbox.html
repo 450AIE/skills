@@ -1227,17 +1227,17 @@ function buildDep() {
 }
 
 /* ── 注册场景 ── */
-scene({ id: 'turn', tab: '一条消息', name: '一条消息的旅程',
+scene({ id: 'turn', kind: 'turn', tab: '一条消息', name: '一条消息的旅程',
   h1: '一条消息的旅程：从输入框到数据结构',
   sub: '左边是<b>产品视角</b>（你看到的窗口），右边是<b>运行时视角</b>（同一棵树，跨步只改字段，不换卡片）。' +
        '中间告诉你<b>这一步是谁在动谁</b>。黄色 = 本步值变了，绿色 = 本步新增，灰斜体 = 这个节点的职责。',
   build: buildTurn });
-scene({ id: 'tool', tab: '一次工具', name: '一次工具调用的四道关',
+scene({ id: 'tool', kind: 'tool', tab: '一次工具', name: '一次工具调用的四道关',
   h1: '一次工具调用：四道关，卡在哪一环',
   sub: '模型只负责「点菜」，跑不跑由宿主这条固定管线决定：<code>createExecution → pre-execute → ask → guards → execute → post-execute</code>。' +
        '每一关都能拒绝它，而且拒绝不抛异常——只变成一条 <code>isError</code> 的工具结果。',
   build: buildTool });
-scene({ id: 'compact', tab: '上下文压缩', name: '上下文满了：摘要与 system 重建',
+scene({ id: 'compact', kind: 'compact', tab: '上下文压缩', name: '上下文满了：摘要与 system 重建',
   h1: '上下文满了：压缩与 system 重建',
   sub: '压缩不是删消息，是<b>在日志里折叠一个区段</b>：一条 <code>compaction/summary</code> 代表旧的几十条，' +
        '同时把 <code>needsRebuild</code> 置为 true，逼下一次装配<b>全量重写</b> system——这是唯一一次 KV cache 从头算。',

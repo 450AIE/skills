@@ -535,6 +535,29 @@ def check_scene_link(path: Path, text: str, rep: Report) -> None:
                     "%s 只有 %d 步：少于 8 步看不出结构怎么变，补到 10–14 步" % (href, steps))
 
 
+def check_scene_kinds(path: Path, text: str, rep: Report) -> None:
+    """推演页的场景数不能只有一个。
+
+    只讲「一条消息」是走马观花：循环真正的分支在工具调用与上下文压缩上，
+    这两条不讲，读者遇到「为什么会话越跑越慢」「为什么改完文件模型还记得」就答不上来。
+    """
+    # build_scene 产物用 scn-tabs；早期手写的沙盘用 scens，两者都要按同一把尺子量
+    anchor = 'id="scn-tabs"' if 'id="scn-tabs"' in text else ('id="scens"' if 'id="scens"' in text else "")
+    if not anchor:
+        return
+    kinds = re.findall(r'["\']?kind["\']?\s*:\s*["\']([a-z][a-z\-]*)["\']', text)
+    tabs = len(re.findall(r'["\']?tab["\']?\s*:', text))
+    line = line_of(text, text.find(anchor))
+    if tabs < 3:
+        rep.add("error", line, "scene-kinds",
+                "推演页只有 %d 个场景：少于 3 个，读者只看到主路径，看不到工具调用与上下文压缩" % tabs)
+    missing = [k for k in ("turn", "tool", "compact") if k not in kinds]
+    if missing:
+        rep.add("error", line, "scene-kinds",
+                "推演页缺场景 kind：%s（turn = 一条消息、tool = 一次工具调用、compact = 一次上下文压缩）"
+                % " / ".join(missing))
+
+
 def check_scene_back(path: Path, text: str, rep: Report) -> None:
     """推演页是独立文件，必须自己能回图集。
 
@@ -583,6 +606,7 @@ def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool 
     check_svg(text, rep)
     check_css_font(text, rep)
     check_scene_link(path, text, rep)
+    check_scene_kinds(path, text, rep)
     check_scene_back(path, text, rep)
     if harness:
         check_harness(text, rep)

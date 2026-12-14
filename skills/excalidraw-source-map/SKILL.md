@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
 description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十维（执行链路、数据结构、插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.3.0
+version: 3.4.0
 ---
 
 # 源码图集
@@ -66,7 +66,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 | 跨角色顺序：谁先调谁 | `.seq` 时序图 | `scripts/render_sequence.py` |
 | 真实代码：哪一行生效 | `.shot` + `pre.sx` | `scripts/slice_source.py` |
 | **字段级：这个字段谁写、谁读、什么时候清** | `.sxf` 字段注释卡 | `scripts/render_struct.py` |
-| **同一份数据在 N 个时刻** | 场景推演页 | `scripts/build_scene.py` |
+| **同一份数据在 N 个时刻**（三个场景：消息 / 工具 / 压缩） | 场景推演页 | `scripts/build_scene.py` |
 
 六条硬约束：
 
@@ -157,12 +157,18 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    代码从源文件切片、写真实 `start` 行号。规范见 `references/sx-chain.md`。
 6. **组装页面** — 复制 `assets/harness-skeleton.html`，按十维填内容；把第 5 步的片段贴到对应
    `<!-- @flow: … -->` 占位处。非 harness 项目用 `assets/atlas-skeleton.html`，按链路清单组织。
-7. **做场景推演** — 第 1 维必须有：一条消息从进来到收尾，10–14 步，每步只改一件字段。
+7. **做场景推演** — 第 1 维必须有，而且**至少三个场景**：
+   `kind: "turn"`（一条消息走完循环）、`kind: "tool"`（一次工具调用）、`kind: "compact"`（一次上下文压缩）。
+   只讲「一条消息」是走马观花——循环真正的分支在工具与压缩上，这两条不讲，
+   读者遇到「为什么改完文件模型还记得」「为什么会话越跑越久」就答不上来。
+   每个场景 8–14 步，每步只改一件字段。
    写 JSON（`references/scene-walkthrough.md` 有字段表），跑脚本生成独立页，从主页面链过去。
    **JSON 根上必须写 `back`**：`{"href": "index.html#trace", "label": "返回 xx 图集"}`。
    推演页是独立文件、同标签页打开，没有这个按钮读者就只剩浏览器后退一条路；
    `build_scene.py` 会把顶栏常驻的「← 返回」和末帧底栏的收尾口一起填上，href 打不开直接报错。
-   第 3.5 压缩、3.8 日志、3.3 能力收窄值得各补一个：
+   页面固定三栏：**左 = 界面**（读者看到的气泡、工具卡、输入框，靠场景级 `ui.chat` + 步级 `ui.upTo` 渐进显隐）、
+   **中 = 源码与阐述**（这一步真跑的 3–6 行 + 它为什么这么写，右上角写 `src: 文件:行区间`）、
+   **右 = 数据结构**（同一棵树跨步只改字段）。每一步都要给 `src`，读者才回查得到原文。
    ```bash
    python scripts/build_scene.py --in scene.json --out sandbox.html --title "运行时沙盘"
    python scripts/build_scene.py --in scene.json --check
@@ -231,6 +237,8 @@ git push origin main
 - **源码链与流程条中间隔了说明段落 → 未完成。** 「上面那条流程条」会变成「上文某处」。
 - **数据结构章节没有 `.ns` 嵌套树 → 未完成。** 字段表替代不了包含关系。
 - **第 1 维没有场景推演页 → 未完成。** 流程条说「做了什么」，推演说「做完之后现场是什么样」，两样缺一读者拼不出全貌。
+- **推演页只有一个场景 → 未完成。** 至少 turn / tool / compact 三个；只讲主路径，读者遇不到分支。
+- **中栏没有 `src` → 未完成。** 贴了代码却不说是哪个文件的哪几行，读者没法回查，也没法判断是不是这一段生效。
 - **场景推演里 `delta` 路径与 `snap` 对不上 → 未完成。** 高亮不出现，读者以为什么都没变。
 - **推演里的数字与日志/压缩等章节的结论不一致 → 未完成。** 读者只会信一个，然后两个都不信。
 - 时序图的角色名写成纯中文（「发起方」）而不带源码标识符（`fork(boundary?)`）→ 未完成。
@@ -324,11 +332,12 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 | `flw-number` | 流程条环号断裂、重号，或主框数与环号数不一致 |
 | `scene-link` | `.scene-cta` 指向的推演页不存在或不是 `build_scene.py` 产物 |
 | `scene-back` | 推演页没有回图集的按钮、按钮 href 是 `#`、或指向的页面不存在 |
+| `scene-kinds` | 推演页场景 < 3，或缺 turn / tool / compact 三种之一：读者看不到循环的分支 |
 | `harness-struct` | 数据结构章没有 `.sxf` 字段注释卡：树和表都不回答「谁写这个字段」 |
 | `struct-density` | 字段卡注释少于代码行的 35%：只注一半，读者仍要自己读代码 |
 | `struct-size` | 字段卡切了 60 行以上源码：该用 `skip` 只留关键字段 |
 | `topbar-first` | 顶栏写在 `<header>` 后面：滚动后没有章节入口 |
-| `scene-steps` | 推演少于 8 步，看不出结构怎么变 |
+| `scene-steps` | 推演总步数少于 8，看不出结构怎么变 |
 | `sx-chain` | 流程条有环号但没有源码链，或链的环号与流程图对不上 |
 | `css-font` | 样式里字号 < 11px（`kf-tag` 折叠控件除外） |
 | `svg-font` | 折算到页面宽后等效字号 < 11px，一张图报一次，不逐条报 |

@@ -8,251 +8,322 @@
   场景推演模板：同一份数据结构，在 N 个时刻各拍一张照。
   页面由 scripts/build_scene.py 从 JSON 生成，不要手改下面的 SCENARIOS。
 
-  每一步要写六样：t（阶段）、title、body（为什么）、flow（调用链）、code（这一步真实行）、delta（谁变了）。
-  snap 只有第一帧写全，后面每帧写完整快照——渲染器自己对比，不靠人记。
+  版式固定三栏，左中右各答一问：
+    左「产品视角」  读者/用户此刻看到什么（窗口、气泡、工具卡）
+    中「源码与阐述」这一步真正执行的那几行 + 它为什么这么写
+    右「数据结构」  同一棵树跨步只改字段，黄底 = 本步变了
 
-  这是独立文件，所以必须有回头路：顶栏常驻「← 返回图集」，走到最后一帧底栏再给一次。
-  href 与文字来自 JSON 根上的 back.href / back.label，由 build_scene.py 替换，不要手改这一段。
+  顶栏在最上面（sticky 由整页不滚动保证），控制条紧随其后。
+  这一步要有回头路：顶栏常驻「← 返回图集」，最后一帧底栏再给一次。
+  href 与文字来自 JSON 根上的 back.href / back.label。
 -->
 <style>
   :root{
-    --ink:#1f2329; --body:#3b4048; --muted:#646a73; --line:#e5e6eb; --bg:#f7f8fa;
-    --blue:#1971c2; --red:#e03131; --green:#0b7a4b; --amber:#b8821a;
-    --chg:#fff8e1; --chg-bd:#e8c86a;
+    --red:#e03131; --blue:#1971c2; --ink:#1f2329; --body:#3b4048; --muted:#646a73;
+    --line:#e5e6eb; --bg:#f7f8fa; --soft:#fbfcfd;
+    --green:#0b7a4b; --amber:#b8821a;
+    --chg:#FFF3CC; --chg-b:#d9a94e; --add:#E3F3E8; --add-b:#4c9a6a; --del:#FBE9E9; --del-b:#c05252;
     --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
     --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13px}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+       display:flex;flex-direction:column;height:100vh;overflow:hidden;font-size:13px}
 
-  .scn-head{padding:16px 24px 10px;background:#fff;border-bottom:1px solid var(--line)}
-  .scn-head h1{margin:0 0 4px;font-size:19px;font-weight:700;letter-spacing:.2px}
-  .scn-head .sd{font-size:12.5px;color:var(--muted);line-height:1.7}
-  .scn-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
-  .scn-tab{font-family:var(--sans);font-size:12px;padding:4px 12px;border-radius:20px;cursor:pointer;
-           border:1px solid var(--line);background:#fff;color:var(--body)}
-  .scn-tab:hover{border-color:#c3d6ee;color:var(--blue)}
-  .scn-tab.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
-  .scn-tab .n{font-family:var(--mono);font-size:10px;opacity:.6;margin-left:5px}
-  .scn-tab.on .n{opacity:.8}
-
-  .scn-ctl{display:flex;align-items:center;gap:10px;padding:9px 24px;background:#fff;
-           border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
-  .scn-ctl button{font-family:var(--sans);font-size:12px;padding:5px 11px;border-radius:7px;cursor:pointer;
-                  border:1px solid var(--line);background:#fff;color:var(--body)}
-  .scn-ctl button:hover{border-color:#c3d6ee;color:var(--blue)}
-  .scn-ctl button:disabled{opacity:.4;cursor:not-allowed}
-  .scn-ctl button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
-  .scn-rail{display:flex;gap:3px;flex-wrap:wrap;margin-left:6px}
-  .scn-rail i{width:20px;height:19px;border-radius:5px;border:1px solid var(--line);background:#fff;
-              font:10px/19px var(--mono);text-align:center;color:var(--muted);cursor:pointer;font-style:normal}
-  .scn-rail i.done{background:#eef4fb;border-color:#cadcef;color:#5c86b3}
-  .scn-rail i.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;
-                 box-shadow:0 0 0 3px rgba(25,113,194,.14)}
-  .scn-now{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
-  /* 回图集：推演页是独立文件，控制条常驻在顶部，所以按钮也放这里——
-     读者任何时候都退得出去，不用靠浏览器后退。href 由 build_scene.py 按 JSON 的 back 填。 */
-  .scn-back{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:12px;
-            padding:5px 11px;border-radius:7px;text-decoration:none;color:var(--body);
-            border:1px solid var(--line);background:#fff}
+  /* ── 顶栏：整页第一块，永远在最上面 ── */
+  .scn-top{flex:none;background:#fff;border-bottom:1px solid var(--line);padding:10px 18px 8px}
+  .scn-top .tl{display:flex;align-items:baseline;gap:11px;flex-wrap:wrap}
+  .scn-top .k{font-size:11.5px;font-weight:800;color:var(--red);letter-spacing:1.6px}
+  .scn-top h1{margin:0;font-size:16.5px;font-weight:700;letter-spacing:.2px}
+  .scn-top .sd{margin:5px 0 0;font-size:12.4px;color:#4b5158;line-height:1.7;max-width:1240px}
+  .scn-top .sd b{color:var(--ink)}
+  /* 回图集：顶栏常驻，读者任何时候都退得出去 */
+  .scn-back{margin-left:auto;display:inline-flex;align-items:center;gap:5px;flex:none;
+            font-size:12px;padding:4px 10px;border-radius:6px;text-decoration:none;
+            color:var(--body);border:1px solid var(--line);background:#fff}
   .scn-back:hover{border-color:#c3d6ee;color:var(--blue);background:#f7fbff}
   .scn-back .ar{color:var(--blue);font-weight:700}
-  .scn-sep{flex:none;width:1px;height:18px;background:var(--line)}
 
-  .scn-main{display:grid;grid-template-columns:340px minmax(0,1fr) 380px;gap:12px;
-            padding:12px 24px 8px;align-items:stretch}
-  .scn-pane{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;
-            display:flex;flex-direction:column;min-height:260px}
-  .scn-ph{padding:7px 12px;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:700;
-          color:var(--muted);letter-spacing:.3px;background:#fbfcfd}
-  .scn-pb{padding:11px 12px 13px;flex:1;min-height:0;overflow:auto}
-  .scn-stage{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.6px;
-             color:#8a5a00;background:#fdf2e3;border:1px solid #eddcbb;border-radius:4px;
-             padding:1px 7px;margin-bottom:7px}
-  .scn-pb h3{margin:0 0 7px;font-size:14.5px;font-weight:700;line-height:1.5}
-  .scn-pb p{margin:0;font-size:12.8px;line-height:1.85;color:var(--body)}
-  .scn-pb p b{color:var(--ink)}
-  .scn-pb p code,.scn-code code{font-family:var(--mono);font-size:11.8px;background:#f2f3f5;
-                                padding:1px 4px;border-radius:3px}
-  .scn-flow{list-style:none;margin:11px 0 0;padding:0;border-top:1px dashed var(--line)}
-  .scn-flow li{position:relative;font-family:var(--mono);font-size:11.6px;color:var(--body);
-               padding:5px 0 5px 15px;border-bottom:1px dashed var(--line)}
-  .scn-flow li:last-child{border-bottom:0}
-  .scn-flow li::before{content:"›";position:absolute;left:2px;color:var(--blue);font-weight:700}
+  /* ── 控制条 ── */
+  .hud{flex:none;display:flex;flex-direction:column;gap:7px;padding:8px 18px 7px;
+       background:#fff;border-bottom:1px solid var(--line)}
+  .scens{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .scens .lb{font-size:10.6px;letter-spacing:1.2px;color:#a3abb5;font-weight:700;margin-right:2px}
+  .sc{font-family:var(--sans);font-size:12px;padding:4px 12px;border-radius:20px;cursor:pointer;
+      border:1px solid #dfe3e8;background:#fff;color:#4a5058;display:inline-flex;align-items:center;gap:5px}
+  .sc:hover{border-color:#c3d6ee;color:var(--blue)}
+  .sc.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+  .sc .n{font-family:var(--mono);font-size:10px;opacity:.55}
+  .sc.on .n{opacity:.8}
+  .hud2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .ctl{display:flex;gap:6px}
+  .ctl button{font-family:var(--sans);font-size:12px;padding:4px 10px;border-radius:7px;cursor:pointer;
+              border:1px solid #dfe3e8;background:#fff;color:#2b3038}
+  .ctl button:hover{background:#f2f6fb;border-color:#c3d6ee;color:var(--blue)}
+  .ctl button:disabled{opacity:.4;cursor:not-allowed}
+  .ctl button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+  .ctl button.pri:hover{background:#1560a8;color:#fff}
+  .rail{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+  .rail i{width:21px;height:19px;border-radius:5px;border:1px solid #dfe3e8;background:#fff;
+          font:10.5px/19px var(--mono);text-align:center;color:#98a0aa;cursor:pointer;font-style:normal}
+  .rail i.done{background:#eef4fb;border-color:#cadcef;color:#5c86b3}
+  .rail i.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;
+             box-shadow:0 0 0 3px rgba(25,113,194,.14)}
+  .now{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
 
-  .scn-code{margin:0;padding:0;font-size:0;background:#282c34;border-radius:8px;overflow:auto;
-            counter-reset:cln 0}
-  .scn-code .cl{display:block;counter-increment:cln;padding:1px 12px 1px 44px;position:relative;
-                font:12.2px/1.75 var(--mono);color:#abb2bf;white-space:pre-wrap;word-break:break-word}
-  .scn-code .cl::before{content:counter(cln);position:absolute;left:0;width:32px;text-align:right;
-                        color:#4d5461;font-size:10.6px}
-  .scn-code .cl.hl{background:rgba(97,175,239,.12);box-shadow:inset 2px 0 0 #61afef}
-  .scn-code .cl.cm{color:#6a9955}
+  /* ── 三栏 ── */
+  .scn-grid{flex:1;min-height:0;display:grid;grid-template-columns:300px 424px minmax(0,1fr);
+            gap:12px;padding:12px 16px 14px;align-items:stretch}
+  .pane{background:#fff;border:1px solid var(--line);border-radius:11px;display:flex;flex-direction:column;
+        min-height:0;overflow:hidden;box-shadow:0 1px 2px rgba(20,30,50,.03)}
+  .pane-h{flex:none;padding:8px 12px;border-bottom:1px solid var(--line);display:flex;
+          align-items:baseline;gap:8px;background:var(--soft);flex-wrap:wrap}
+  .pane-h b{font-size:12.2px}
+  .pane-h span{font-size:11.2px;color:var(--muted)}
+  .pane-b{flex:1;min-height:0;overflow:auto;padding:11px 12px 13px}
+  .pane-f{flex:none;padding:7px 12px;border-top:1px solid var(--line);font-size:11.2px;
+          color:#7b838d;line-height:1.6;background:var(--soft)}
+  .pane-f b{color:#4a5058}
+  .pane-f code{font-family:var(--mono);font-size:10.8px;background:#eef1f5;padding:1px 4px;border-radius:3px}
 
-  .scn-tree{font-family:var(--mono);font-size:11.8px;line-height:1.7}
-  .tn{position:relative}
-  .tn-kids{margin-left:13px;padding-left:11px;border-left:1px solid #e3e7ec}
-  .tn-row{display:flex;gap:7px;align-items:baseline;padding:1px 4px;border-radius:4px;position:relative}
-  .tn-row.chg{background:var(--chg);box-shadow:inset 0 0 0 1px var(--chg-bd)}
-  .tn-row.touch{animation:tnflash 1.1s ease-out}
+  /* ── 左：界面 ── */
+  .win{display:flex;flex-direction:column;height:100%;min-height:0}
+  .win-bar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;background:#f4f6f9;
+           border-bottom:1px solid var(--line);font-size:11.3px;color:#4a5058}
+  .dot{width:7px;height:7px;border-radius:50%;background:#d7dbe0;flex:none}
+  .dot.g{background:#4caf6d}
+  .win-bar .sid{margin-left:auto;font-family:var(--mono);font-size:10.2px;color:#9aa2ac}
+  .win-body{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;
+            background:#fbfcfd}
+  .bub{max-width:94%;padding:7px 10px;border-radius:9px;font-size:12.2px;line-height:1.7;
+       word-break:break-word}
+  .bub.u{align-self:flex-end;background:#dceafc;color:#12365e;border-bottom-right-radius:3px}
+  .bub.a{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px}
+  .bub .who{display:block;font-size:10.2px;color:#a3abb5;margin-bottom:2px;letter-spacing:.3px}
+  .caret{display:inline-block;width:6px;height:12px;background:#4a5058;vertical-align:-2px;
+         animation:bl .9s steps(1) infinite}
+  @keyframes bl{50%{opacity:0}}
+  .tcard{align-self:stretch;border:1px solid #dde4ec;border-radius:8px;background:#fff;overflow:hidden;
+         font-family:var(--mono);font-size:11px}
+  .tcard .th{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#f3f7fb;
+             border-bottom:1px solid #e4ebf3;font-size:10.8px;color:#3d566f}
+  .tcard .th .st{margin-left:auto;font-size:10.2px;color:#8b939d}
+  .tcard .th .st.run{color:#b8821a}
+  .tcard .th .st.ok{color:#3f8b5f}
+  .tcard .th .st.err{color:#b04b4b}
+  .tcard .cmd{padding:5px 8px;color:#2b3038;white-space:pre-wrap;word-break:break-all}
+  .tcard .out{padding:5px 8px;border-top:1px dashed #e4ebf3;color:#3f6b4f;white-space:pre-wrap}
+  .empty-chat{margin:auto;text-align:center;font-size:11.8px;line-height:1.85;color:#b3b9c2;
+              border:1px dashed #e0e5ea;border-radius:9px;padding:16px 12px;max-width:230px}
+  .win-in{flex:none;border-top:1px solid var(--line);padding:8px 9px;display:flex;gap:6px;
+          align-items:flex-end;background:#fff}
+  .in-box{flex:1;min-height:32px;border:1px solid #dfe3e8;border-radius:8px;padding:7px 9px;
+          font-size:12.1px;color:#2b3038;line-height:1.5;background:#fcfcfd}
+  .in-box.ph{color:#b3b9c2}
+  .sbtn{width:30px;height:32px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);
+        color:#fff;font-size:13px;flex:none;display:grid;place-items:center}
+  .sbtn.off{background:#e9edf2;border-color:#e0e5ea;color:#b3b9c2}
+  .win-stat{flex:none;display:flex;gap:10px;padding:5px 10px;border-top:1px solid var(--line);
+            font-family:var(--mono);font-size:10.4px;color:#8b939d;background:#fafbfc;flex-wrap:wrap}
+  .win-stat b{font-weight:600;color:#4a5058}
+  .win-stat b.run{color:#b8821a}
+  .win-stat b.idle{color:#8b939d}
+  .win-stat b.ok{color:#3f8b5f}
+
+  /* ── 中：源码与阐述 ── */
+  .sp-head{display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap}
+  .sp-head .n{width:21px;height:21px;border-radius:5px;background:var(--blue);color:#fff;font-size:11px;
+              font-weight:700;display:grid;place-items:center;font-family:var(--mono);flex:none}
+  .sp-head .ttl{font-size:11.8px;font-weight:600;color:#22262c}
+  .sp-head .src{margin-left:auto;font-family:var(--mono);font-size:10.4px;color:#9aa2ac}
+  .step-pane h3{margin:0 0 8px;font-size:14.2px;font-weight:700;line-height:1.5;letter-spacing:.1px}
+  .sec-t{font-size:10.4px;letter-spacing:1.2px;color:#a3abb5;font-weight:700;margin:12px 0 5px;
+         display:flex;align-items:baseline;gap:6px}
+  .sec-t em{font-style:normal;letter-spacing:0;font-weight:400;color:#c2c8d0;font-size:10.2px}
+  pre.scn-code{margin:0;background:#282c34;border-radius:8px;overflow:auto;
+               counter-reset:cln 0;padding:2px 0}
+  pre.scn-code .cl{display:block;counter-increment:cln;padding:1px 12px 1px 40px;position:relative;
+                   font:11.9px/1.75 var(--mono);color:#abb2bf;white-space:pre-wrap;word-break:break-word}
+  pre.scn-code .cl::before{content:counter(cln);position:absolute;left:0;width:29px;text-align:right;
+                           color:#4d5461;font-size:10.2px}
+  pre.scn-code .cl.cm{color:#6a9955}
+  pre.scn-code .cl.hl{background:rgba(97,175,239,.13);box-shadow:inset 2px 0 0 #61afef}
+  .step-pane p.body{margin:0;font-size:12.4px;line-height:1.85;color:var(--body)}
+  .step-pane p.body b{color:var(--ink)}
+  .step-pane p.body code{font-family:var(--mono);font-size:11.4px;background:#f2f4f7;
+                         padding:1px 4px;border-radius:3px}
+  .flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:11.2px}
+  .fl{font-family:var(--mono);font-size:10.9px;padding:2px 7px;border-radius:5px;background:#eef4fb;
+      border:1px solid #d3e2f3;color:#1b5288;white-space:nowrap}
+  .fl.ui{background:#fdf2e6;border-color:#f0dcc0;color:#8a5a1b}
+  .fl.ar{border:0;background:none;color:#b3b9c2;padding:0 1px;font-family:var(--sans)}
+  .chips{display:flex;flex-direction:column;gap:3px}
+  .chip{font-family:var(--mono);font-size:10.9px;padding:3px 7px;border-radius:5px;
+        background:var(--chg);border:1px solid var(--chg-b);color:#6f5312;line-height:1.55}
+  .chip.add{background:var(--add);border-color:#bfe0cb;color:#2c6344}
+  .chip.del{background:var(--del);border-color:#eec4c4;color:#8a3b3b}
+  .chips .none{font-size:11.4px;color:#b3b9c2}
+  .watch{margin-top:11px;border-left:3px solid #cfe0f5;background:#f6f9fd;border-radius:0 7px 7px 0;
+         padding:8px 10px;font-size:11.9px;line-height:1.8;color:#33415a}
+  .watch .wl{display:block;font-size:10.3px;letter-spacing:1.1px;color:#5c86b3;margin-bottom:2px;
+             font-weight:600}
+  .watch code{font-family:var(--mono);font-size:11.2px;background:#e8f0fa;padding:1px 4px;border-radius:3px}
+  .watch b{color:#1b3a5c}
+  .scn-end{display:inline-flex;margin-top:10px;font-size:11.8px;padding:4px 10px;border-radius:6px;
+           background:#eef4fb;border:1px solid #cadcef;color:var(--blue);text-decoration:none}
+  .scn-end:hover{background:#e2edf9;border-color:#a8c6e6}
+
+  /* ── 右：数据结构 ── */
+  .tree-pane .pane-b{padding:5px 4px 10px}
+  .legend{display:flex;gap:10px;font-size:10.8px;color:var(--muted);align-items:center;margin-left:auto}
+  .lg{display:inline-flex;align-items:center;gap:4px}
+  .sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .tn{font-family:var(--mono);font-size:11.6px;line-height:1.62}
+  .tr{display:flex;align-items:baseline;gap:5px;padding:1px 6px 1px calc(4px + var(--d,0) * 14px);
+      border-radius:4px;position:relative}
+  .tr:hover{background:#f4f6f9}
+  .tr .tk{color:#22262c;white-space:nowrap;flex:none;max-width:52%;overflow:hidden;
+          text-overflow:ellipsis;margin-right:3px}
+  .tr .tv{color:#0b6b4f;overflow-wrap:anywhere;min-width:0}
+  .tr .tv.num{color:#185FA5}
+  .tr .tv.str{color:#7a4f8f}
+  .tr .tv.nil{color:#a3abb5}
+  .tr .td{margin-left:auto;font-size:10.3px;color:var(--red);white-space:nowrap;padding-left:5px}
+  .tr.chg{background:var(--chg);box-shadow:inset 2px 0 0 var(--chg-b)}
+  .tr.add{background:var(--add);box-shadow:inset 2px 0 0 var(--add-b)}
+  .tr.del{background:var(--del);box-shadow:inset 2px 0 0 var(--del-b);opacity:.8}
+  .tr.flash{animation:fl .8s ease-out}
   @media (prefers-reduced-motion:no-preference){
-    @keyframes tnflash{0%{background:#fff3cc}100%{background:var(--chg)}}
+    @keyframes fl{0%{background:#FFD84D}100%{}}
   }
-  .tn-k{color:#5b6470;flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .tn-v{color:#1f2329;overflow-wrap:anywhere}
-  .tn-v.num{color:var(--blue)}
-  .tn-v.str{color:#0b7a4b}
-  .tn-v.bool{color:var(--amber)}
-  .tn-v.nil{color:#a3abb5}
-  .tn-d{flex:none;margin-left:auto;font-size:10.6px;color:var(--red);white-space:nowrap}
-  .tn-role{display:block;color:#8b939d;font-size:10.8px;line-height:1.55;padding:0 4px 2px 4px}
 
-  .scn-delta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 24px 20px}
-  .scn-delta .lb{font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--muted)}
-  .chip{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:5px;
-        background:var(--chg);border:1px solid var(--chg-bd);color:#7a5a10}
-  .chip.add{background:#eef8f2;border-color:#c9e6d6;color:#0b7a4b}
-  .chip.del{background:#fdeeee;border-color:#f2cccc;color:#a03030}
-  .scn-delta .none{font-size:11.5px;color:var(--muted)}
-  /* 走到最后一帧才出现的收尾口：看完就回图集，不用再去顶栏找 */
-  .scn-delta .scn-end{margin-left:auto;font-size:12px;padding:4px 11px;border-radius:7px;
-                      background:#eef4fb;border:1px solid #cadcef;color:var(--blue);text-decoration:none}
-  .scn-delta .scn-end:hover{background:#e2edf9;border-color:#a8c6e6}
-  .scn-delta .scn-end b{font-weight:700}
-
-  @media (max-width:1180px){
-    .scn-main{grid-template-columns:1fr;gap:10px}
+  /* ── 窄屏：整页改为可滚，三栏堆叠 ── */
+  @media (max-width:1200px){
+    body{height:auto;overflow:auto}
+    .scn-grid{grid-template-columns:1fr;padding:10px}
+    .pane{max-height:76vh}
+    /* 堆叠后左栏别被输入框和状态条挤没：窗口至少要能看见两条气泡 */
+    .win-pane{min-height:380px}
+    .now{margin-left:0}
   }
 </style>
 </head>
 <body>
 
-<header class="scn-head">
-  <h1 id="scn-h1">场景推演</h1>
-  <div class="sd" id="scn-sd"></div>
-  <div class="scn-tabs" id="scn-tabs"></div>
+<header class="scn-top">
+  <div class="tl">
+    <span class="k">沙盘</span>
+    <h1 id="scn-h1">场景推演</h1>
+    <a class="scn-back" id="scn-back" href="index.html"><span class="ar">←</span><span class="lbl">返回图集</span></a>
+  </div>
+  <p class="sd" id="scn-sd"></p>
 </header>
 
-<div class="scn-ctl">
-  <a class="scn-back" id="scn-back" href="index.html"><span class="ar">←</span><span class="lbl">返回图集</span></a>
-  <span class="scn-sep"></span>
-  <button type="button" data-go="-1">上一步</button>
-  <button type="button" class="pri" data-go="1">下一步</button>
-  <button type="button" data-go="reset">回到开头</button>
-  <div class="scn-rail" id="scn-rail"></div>
-  <div class="scn-now" id="scn-now"></div>
+<div class="hud">
+  <div class="scens" id="scn-tabs"></div>
+  <div class="hud2">
+    <div class="ctl">
+      <button type="button" data-go="-1">◀ 上一步</button>
+      <button type="button" class="pri" data-go="1">下一步 ▶</button>
+      <button type="button" data-go="play">▶ 播放</button>
+      <button type="button" data-go="reset">⟲ 重来</button>
+    </div>
+    <div class="rail" id="scn-rail"></div>
+    <div class="now" id="scn-now"></div>
+  </div>
 </div>
 
-<main class="scn-main">
-  <section class="scn-pane">
-    <div class="scn-ph">这一步在做什么</div>
-    <div class="scn-pb">
-      <div class="scn-stage" id="scn-stage"></div>
-      <h3 id="scn-t"></h3>
-      <p id="scn-b"></p>
-      <ol class="scn-flow" id="scn-flow"></ol>
+<main class="scn-grid">
+
+  <!-- 左：产品视角 -->
+  <section class="pane win-pane">
+    <div class="pane-h"><b id="ui-title">界面</b><span>你看到的样子</span></div>
+    <div class="pane-b" style="padding:0">
+      <div class="win">
+        <div class="win-bar">
+          <span class="dot g"></span><span class="dot"></span><span class="dot"></span>
+          <span id="ui-app">运行时</span>
+          <span class="sid" id="ui-sid"></span>
+        </div>
+        <div class="win-body" id="chat"></div>
+        <div class="win-in">
+          <div class="in-box" id="draft"></div>
+          <div class="sbtn" id="send">↑</div>
+        </div>
+        <div class="win-stat" id="stat"></div>
+      </div>
+    </div>
+    <div class="pane-f" id="ui-note"></div>
+  </section>
+
+  <!-- 中：源码与阐述 -->
+  <section class="pane step-pane">
+    <div class="pane-h"><b>源码与阐述</b><span>这一步真正执行的那几行，以及为什么这么写</span></div>
+    <div class="pane-b">
+      <div class="sp-head">
+        <span class="n" id="sp-n">1</span>
+        <span class="ttl" id="sp-ttl"></span>
+        <span class="src" id="sp-src"></span>
+      </div>
+      <h3 id="sp-title"></h3>
+
+      <div class="sec-t">源码 <em id="sp-code-cmt"></em></div>
+      <pre class="scn-code" id="scn-code"></pre>
+
+      <div class="sec-t">这段在做什么</div>
+      <p class="body" id="sp-body"></p>
+
+      <div class="sec-t">谁 → 谁</div>
+      <div class="flow" id="sp-flow"></div>
+
+      <div class="sec-t">数据结构的变化</div>
+      <div class="chips" id="sp-delta"></div>
+
+      <div id="sp-watch"></div>
     </div>
   </section>
-  <section class="scn-pane">
-    <div class="scn-ph">这一步动了哪几行</div>
-    <div class="scn-pb"><pre class="scn-code" id="scn-code"></pre></div>
-  </section>
-  <section class="scn-pane">
-    <div class="scn-ph">数据结构现在长什么样</div>
-    <div class="scn-pb"><div class="scn-tree" id="scn-tree"></div></div>
-  </section>
-</main>
 
-<footer class="scn-delta" id="scn-delta"></footer>
+  <!-- 右：数据结构 -->
+  <section class="pane tree-pane">
+    <div class="pane-h">
+      <b>数据结构</b><span>同一棵树 · 跨步只改字段</span>
+      <span class="legend">
+        <span class="lg"><i class="sw" style="background:var(--chg);border:1px solid var(--chg-b)"></i>变了</span>
+        <span class="lg"><i class="sw" style="background:var(--add);border:1px solid var(--add-b)"></i>新增</span>
+        <span class="lg"><i class="sw" style="background:#fff;border:1px solid #dfe3e8"></i>未变</span>
+      </span>
+    </div>
+    <div class="pane-b"><div class="tn" id="scn-tree"></div></div>
+    <div class="pane-f" id="scn-treenote"></div>
+  </section>
+
+</main>
 
 <script>
 /* ═══════════════════════════════════════════════════════════════
    替换区：build_scene.py 会把下面这一行换成 JSON 数据
    ═══════════════════════════════════════════════════════════════ */
+/* 真实数据至少三个场景（turn / tool / compact），每条链路一种 kind：
+   只讲一条消息，读者就看不到工具调用与上下文压缩这两个分支。 */
 const SCENARIOS = /* @scene:data */ [
   {
     id: "turn",
+    kind: "turn",
     tab: "一条消息",
     name: "一条消息的旅程",
-    note: "六步，每步只改几个字段；右栏是同一份结构的完整快照。",
+    ui: { app: "运行时", sid: "sess_1", note: "左栏是产品视角……", chat: [] },
     steps: [
       {
         t: "空闲",
         title: "对象活着，但没有在跑",
-        body: "agent 已经在 store 里，`phase` 是 idle，两个队列都空。**没人往队列里放东西，它就不烧 CPU**——循环由队列长度驱动，定时器不参与。",
-        flow: ["ui", "agent.inbox (空)", "phase = idle"],
-        code: ["// 没有任何调用栈在场", "agent.phase === 'idle'"],
+        src: "agent.ts:1–20",
+        body: "说明这一段为什么这么写。",
+        flow: ["ui", "inbox（空）"],
+        code: ["// 此刻没有任何调用栈"],
         delta: [],
-        snap: {
-          agent: { phase: "idle", turn: 0, step: 0 },
-          inbox: { nextTurn: [], nextStep: [], claimed: 0 },
-          session: { seq: 41, entries: 41 }
-        }
-      },
-      {
-        t: "入队",
-        title: "消息先落盘，再进待办",
-        body: "两个动作两本账：日志追加一条 `user/message`（seq +1，不可改），队列追加一条待办（可被撤回）。**先写盘再入队**：进程崩了顶多丢一次唤醒，不会丢消息。",
-        flow: ["send()", "session.append()", "inbox.append('next-turn')"],
-        code: ["session.append('user/message', m)", "inbox.append('next-turn', m)"],
-        delta: [["session.seq", 41, 42], ["session.entries", 41, 42], ["inbox.nextTurn.length", 0, 1]],
-        snap: {
-          agent: { phase: "idle", turn: 0, step: 0 },
-          inbox: { nextTurn: ["msg_1"], nextStep: [], claimed: 0 },
-          session: { seq: 42, entries: 42 }
-        }
-      },
-      {
-        t: "唤醒",
-        title: "队列非空 → 起一个驱动",
-        body: "唤醒条件只有一个：`inbox` 非空。驱动把 `phase` 翻成 running，日志落下 `turn/start`。事件总线只负责事后广播，**叫醒它的是队列长度**。",
-        flow: ["inbox", "wake()", "session.append('turn/start')"],
-        code: ["// 唤醒条件：inbox 非空", "session.append('turn/start', { turn })"],
-        delta: [["agent.phase", "idle", "running"], ["agent.turn", 0, 1], ["session.seq", 42, 43]],
-        snap: {
-          agent: { phase: "running", turn: 1, step: 0 },
-          inbox: { nextTurn: ["msg_1"], nextStep: [], claimed: 0 },
-          session: { seq: 43, entries: 43 }
-        }
-      },
-      {
-        t: "领取",
-        title: "把待办取走，队列清空",
-        body: "`claim` 是原地取出：`nextStep` 全取，`nextTurn` 取一条。**取走和还在排队是两种状态**：取走之后这一步崩了，能把原件放回队头，不重复也不丢。",
-        flow: ["preStep()", "inbox.claim()", "claimed[1]"],
-        code: ["const claimed = inbox.claim(target, turn)", "session.append('step/start', { turn, step })"],
-        delta: [["inbox.nextTurn.length", 1, 0], ["inbox.claimed", 0, 1], ["agent.step", 0, 1]],
-        snap: {
-          agent: { phase: "running", turn: 1, step: 1 },
-          inbox: { nextTurn: [], nextStep: [], claimed: 1 },
-          session: { seq: 44, entries: 44 }
-        }
-      },
-      {
-        t: "请求",
-        title: "装配提示词，发出去",
-        body: "装配是纯读：把此刻存在的段排序、插值、拼起来，产出提示词与工具 schema，不往日志写东西。响应回来后落一条 `assistant/message`，然后**只看一件事：有没有 tool-call**。",
-        flow: ["assemble()", "llm.stream()", "assistant/message"],
-        code: ["const stream = llm.stream(request)", "const calls = msg.blocks.filter(isToolCall)"],
-        delta: [["session.seq", 44, 45], ["session.entries", 44, 45], ["agent.step", 1, 1]],
-        snap: {
-          agent: { phase: "running", turn: 1, step: 1 },
-          inbox: { nextTurn: [], nextStep: [], claimed: 1 },
-          session: { seq: 45, entries: 45 }
-        }
-      },
-      {
-        t: "收尾",
-        title: "没有工具调用，回合结束",
-        body: "判据是 tool-call 数量，**不是回复长短**。`turn/end` 写在 finally 里，异常和取消也一定收口；队列还空着，驱动就退回 idle。",
-        flow: ["tool-call = 0", "session.append('turn/end')", "phase = idle"],
-        code: ["if (calls.length === 0) return { kind: 'completed' }"],
-        delta: [["agent.phase", "running", "idle"], ["inbox.claimed", 1, 0], ["session.seq", 45, 46]],
-        snap: {
-          agent: { phase: "idle", turn: 1, step: 1 },
-          inbox: { nextTurn: [], nextStep: [], claimed: 0 },
-          session: { seq: 46, entries: 46 }
-        }
+        watch: "右栏里这一支是本步唯一会动的地方。",
+        snap: { agent: { phase: "idle" } }
       }
     ]
   }
@@ -263,13 +334,13 @@ const SCENARIOS = /* @scene:data */ [
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   const $ = (id) => document.getElementById(id);
-  let si = 0, i = 0;
+  let si = 0, i = 0, timer = null;
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
 
-  function cur() { return SCENARIOS[si]; }
-  function step() { return cur().steps[i]; }
+  const cur = () => SCENARIOS[si];
+  const step = () => cur().steps[i];
 
   function deltaMap() {
     const m = new Map();
@@ -281,7 +352,6 @@ const SCENARIOS = /* @scene:data */ [
     if (v === null || v === undefined) return "nil";
     if (typeof v === "number") return "num";
     if (typeof v === "string") return "str";
-    if (typeof v === "boolean") return "bool";
     return "";
   }
 
@@ -294,61 +364,128 @@ const SCENARIOS = /* @scene:data */ [
     return String(v);
   }
 
-  function tree(v, path, dm) {
-    const out = [];
-    if (Array.isArray(v)) {
-      const dp = dm.has(path) ? path : (dm.has(path + ".length") ? path + ".length" : null);
-      out.push('<div class="tn"><div class="tn-row' + (dp ? ' chg touch' : '') + '">'
-        + '<span class="tn-k">' + esc(path ? path.split(".").pop().replace(/\[\d+\]$/, "") : "root") + '</span>'
-        + '<span class="tn-v num">' + v.length + ' 项</span>'
-        + (dp ? '<span class="tn-d">' + dm.get(dp).from + " → " + dm.get(dp).to + '</span>' : '')
-        + '</div>');
-      if (v.length) {
-        out.push('<div class="tn-kids">');
-        v.forEach((item, k) => {
-          const p = path + "[" + k + "]";
-          if (item && typeof item === "object") out.push(tree(item, p, dm));
-          else out.push('<div class="tn"><div class="tn-row' + (dm.has(p) ? ' chg touch' : '') + '">'
-            + '<span class="tn-k">' + k + '</span><span class="tn-v ' + valClass(item) + '">' + esc(leaf(item)) + '</span></div></div>');
-        });
-        out.push('</div>');
-      }
-      out.push('</div>');
-      return out.join('');
-    }
-    out.push('<div class="tn">');
-    if (path) {
-      out.push('<div class="tn-row' + (dm.has(path) ? ' chg touch' : '') + '">'
-        + '<span class="tn-k">' + esc(path.split(".").pop()) + '</span>'
-        + '<span class="tn-v ' + valClass(v) + '">{…}</span>'
-        + (dm.has(path) ? '<span class="tn-d">' + esc(leaf(dm.get(path).from)) + " → " + esc(leaf(dm.get(path).to)) + '</span>' : '')
-        + '</div>');
-    }
-    out.push('<div class="tn-kids">');
-    Object.keys(v).forEach((k) => {
-      const p = path ? path + "." + k : k;
-      const child = v[k];
-      if (child && typeof child === "object") {
-        out.push(tree(child, p, dm));
-      } else {
-        out.push('<div class="tn"><div class="tn-row' + (dm.has(p) ? ' chg touch' : '') + '">'
-          + '<span class="tn-k">' + esc(k) + '</span>'
-          + '<span class="tn-v ' + valClass(child) + '">' + esc(leaf(child)) + '</span>'
-          + (dm.has(p) ? '<span class="tn-d">' + esc(leaf(dm.get(p).from)) + " → " + esc(leaf(dm.get(p).to)) + '</span>' : '')
-          + '</div></div>');
-      }
-    });
-    out.push('</div></div>');
-    return out.join('');
+  /* 状态栏用：不加引号，数组给长度，对象给省略号 */
+  function raw(v) {
+    if (v === null || v === undefined) return "—";
+    if (Array.isArray(v)) return v.length + " 项";
+    if (typeof v === "object") return "{…}";
+    return String(v);
   }
 
-  function chips() {
+  function getPath(obj, p) {
+    let cur = obj;
+    for (const t of String(p).split(".")) {
+      if (t === "length") return (cur && typeof cur === "object") ? (Array.isArray(cur) ? cur.length : Object.keys(cur).length) : undefined;
+      if (cur === null || cur === undefined || typeof cur !== "object") return undefined;
+      cur = Array.isArray(cur) && /^\d+$/.test(t) ? cur[Number(t)] : cur[t];
+    }
+    return cur;
+  }
+
+  /* 树：父行只标「这是个对象/数组」，子行逐项展开；delta 命中父行或它的 .length 都算命中 */
+  function walk(v, path, d, dm, out) {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      Object.keys(v).forEach((k) => {
+        const p = path ? path + "." + k : k;
+        const child = v[k];
+        const dp = dm.get(p) || dm.get(p + ".length");
+        const isObj = child && typeof child === "object";
+        out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+          + '<span class="tk">' + esc(k) + '</span>'
+          + '<span class="tv' + (Array.isArray(child) ? " num" : (isObj ? "" : " " + valClass(child))) + '">'
+          + esc(isObj ? (Array.isArray(child) ? "[" + child.length + "]" : "{…}") : leaf(child)) + '</span>'
+          + (dp ? '<span class="td">' + esc(leaf(dp.from)) + " → " + esc(leaf(dp.to)) + '</span>' : '')
+          + '</div>');
+        if (isObj) walk(child, p, d + 1, dm, out);
+      });
+      return;
+    }
+    if (Array.isArray(v)) {
+      // 头行已由父级打印，这里只展开元素——否则「[3]」和「3 项」会连着出现两次
+      v.forEach((item, k) => {
+        const p = path + "[" + k + "]";
+        const dp = dm.get(p);
+        if (item && typeof item === "object") {
+          out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+            + '<span class="tk">' + k + '</span><span class="tv">'
+            + (Array.isArray(item) ? "[" + item.length + "]" : "{…}") + '</span></div>');
+          walk(item, p, d + 1, dm, out);
+        } else {
+          out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+            + '<span class="tk">' + k + '</span>'
+            + '<span class="tv ' + valClass(item) + '">' + esc(leaf(item)) + '</span>'
+            + (dp ? '<span class="td">' + esc(leaf(dp.from)) + " → " + esc(leaf(dp.to)) + '</span>' : '')
+            + '</div>');
+        }
+      });
+      return;
+    }
+    out.push('<div class="tr" style="--d:' + d + '"><span class="tk">root</span>'
+      + '<span class="tv ' + valClass(v) + '">' + esc(leaf(v)) + '</span></div>');
+  }
+
+  function treeHtml(obj, dm) {
+    const out = [];
+    if (!obj || typeof obj !== "object") return '<div class="tr"><span class="tv nil">（本帧没有快照）</span></div>';
+    walk(obj, "", 0, dm, out);
+    return out.join("");
+  }
+
+  /* 左栏：聊天记录按 ui.upTo 渐进显隐；工具卡状态取 ui.tool */
+  function chatHtml() {
+    const s = cur(), st = step();
+    const ui = st.ui || {};
+    const all = (s.ui && s.ui.chat) || [];
+    const n = ui.upTo === undefined ? all.length : ui.upTo;
+    const shown = all.slice(0, n);
+    if (!shown.length) {
+      return '<div class="empty-chat">对话还是空的。<br>点「下一步」，看这句话怎么从输入框走到数据结构里。</div>';
+    }
+    return shown.map((m) => {
+      if (m.r === "tool") {
+        const status = ui.tool || "run";
+        const label = { run: "运行中", ok: "完成", err: "失败" }[status] || "运行中";
+        return '<div class="tcard"><div class="th"><span>' + esc(m.name || "tool") + '</span>'
+          + '<span class="st ' + esc(status) + '">' + label + '</span></div>'
+          + '<div class="cmd">' + esc(m.arg || "") + '</div>'
+          + (m.out && status !== "run" ? '<div class="out">' + esc(m.out) + '</div>' : "")
+          + '</div>';
+      }
+      const who = m.r === "u" ? "你" : "assistant";
+      const tail = (m.r === "a" && ui.typing) ? '<span class="caret"></span>' : "";
+      return '<div class="bub ' + esc(m.r) + '"><span class="who">' + who + '</span>'
+        + inline(m.t || "") + tail + '</div>';
+    }).join("");
+  }
+
+  /* 左栏状态条：场景声明 ui.stat = [[标签, "{快照路径}"], …]，值每帧从 snap 现取；
+     没声明就退回 agent.phase / turn / step（运行时常量结构用得上）。 */
+  function statHtml() {
+    const s = cur(), st = step();
+    const ui = s.ui || {}, snap = st.snap || {};
+    let defs = ui.stat;
+    if (!defs) {
+      const a = snap.agent;
+      if (!a) return "";
+      defs = [["phase", "{agent.phase}"], ["turn", "{agent.turn}"], ["step", "{agent.step}"]];
+    }
+    return defs.map((x) => {
+      const v = raw(getPath(snap, String(x[1]).replace(/[{}]/g, "")));
+      const cls = /^(run|running|stream|tool|ok|done|settled|projected)$/i.test(v) ? ' class="run"'
+        : /^(idle|—)$/.test(v) ? ' class="idle"' : "";
+      return '<span>' + esc(x[0]) + ' <b' + cls + '>' + esc(v) + '</b></span>';
+    }).join("");
+  }
+
+  function chipsHtml() {
     const ds = step().delta || [];
-    if (!ds.length) return '<span class="lb">变化</span><span class="none">这一步没有字段变化</span>';
-    return '<span class="lb">变化</span>' + ds.map((d) => {
+    if (!ds.length) return '<span class="none">这一步没有任何字段变化</span>';
+    return ds.map((d) => {
       const from = d[1], to = d[2];
-      const kind = (from === undefined || from === null) ? "add" : (to === undefined || to === null) ? "del" : "";
-      return '<span class="chip ' + kind + '">' + esc(d[0]) + " : " + esc(leaf(from)) + " → " + esc(leaf(to)) + '</span>';
+      const kind = (from === undefined || from === null) ? "add"
+        : (to === undefined || to === null) ? "del" : "";
+      return '<span class="chip ' + kind + '">' + esc(d[0]) + " : " + esc(leaf(from)) + " → "
+        + esc(leaf(to)) + '</span>';
     }).join("");
   }
 
@@ -356,68 +493,105 @@ const SCENARIOS = /* @scene:data */ [
     const s = cur(), st = step();
 
     $("scn-h1").textContent = s.name;
-    $("scn-sd").textContent = s.note || "";
     $("scn-tabs").innerHTML = SCENARIOS.map((x, k) =>
-      '<button type="button" class="scn-tab' + (k === si ? " on" : "") + '" data-s="' + k + '">'
+      '<button type="button" class="sc' + (k === si ? " on" : "") + '" data-s="' + k + '">'
       + esc(x.tab || x.name) + '<span class="n">' + x.steps.length + '</span></button>').join("");
 
     $("scn-rail").innerHTML = s.steps.map((x, k) =>
       '<i class="' + (k < i ? "done" : k === i ? "on" : "") + '" data-i="' + k + '">' + (k + 1) + '</i>').join("");
-
     $("scn-now").textContent = "第 " + (i + 1) + " / " + s.steps.length + " 步";
 
-    $("scn-stage").textContent = st.t || "";
-    $("scn-t").textContent = st.title || "";
-    $("scn-b").innerHTML = inline(st.body || "");
-    $("scn-flow").innerHTML = (st.flow || []).map((x) => "<li>" + inline(x) + "</li>").join("");
+    const ui = s.ui || {};
+    $("ui-title").textContent = ui.title || "界面";
+    $("ui-app").textContent = ui.app || "运行时";
+    $("ui-sid").textContent = ui.sid || "";
+    $("ui-note").innerHTML = inline(ui.note || "");
+    $("chat").innerHTML = chatHtml();
+    // 新气泡追加在底部：跟着滚到底，读者才看得到「刚才多了一句」
+    const box = $("chat");
+    box.scrollTop = box.scrollHeight;
+    $("stat").innerHTML = statHtml();
+
+    const draft = st.ui && st.ui.draft !== undefined ? st.ui.draft : (ui.draft || "");
+    $("draft").textContent = draft || "点「下一步」，看这句话怎么从输入框走到数据结构里";
+    $("draft").className = "in-box" + (draft ? "" : " ph");
+    $("send").className = "sbtn" + (draft ? "" : " off");
+
+    $("sp-n").textContent = i + 1;
+    $("sp-ttl").textContent = st.t || "";
+    $("sp-src").textContent = st.src || "";
+    $("sp-title").textContent = st.title || "";
+    $("sp-body").innerHTML = inline(st.body || "");
+    $("sp-flow").innerHTML = (st.flow || []).map((x, k) =>
+      (k ? '<span class="fl ar">→</span>' : "") + '<span class="fl">' + inline(x) + '</span>').join("");
+    $("sp-delta").innerHTML = chipsHtml();
+    $("sp-watch").innerHTML = st.watch
+      ? '<div class="watch"><span class="wl">观察点</span>' + inline(st.watch) + '</div>' : "";
 
     const code = st.code || [];
-    $("scn-code").innerHTML = code.map((ln) => {
-      const isCm = /^\s*(\/\/|#)/.test(ln);
-      const isHl = /\[\[hl\]\]/.test(ln);
-      const text = ln.replace(/\[\[hl\]\]/g, "");
-      return '<span class="cl' + (isCm ? " cm" : "") + (isHl ? " hl" : "") + '">' + esc(text) + '</span>';
-    }).join("");
+    $("sp-code-cmt").textContent = code.length ? code.length + " 行" : "本步没有代码";
+    $("scn-code").innerHTML = code.length
+      ? code.map((ln) => {
+        const isCm = /^\s*(\/\/|#)/.test(ln);
+        const isHl = /\[\[hl\]\]/.test(ln);
+        const text = ln.replace(/\[\[hl\]\]/g, "");
+        return '<span class="cl' + (isCm ? " cm" : "") + (isHl ? " hl" : "") + '">' + esc(text) + '</span>';
+      }).join("")
+      : '<span class="cl cm">// 这一步没有可贴的源码行</span>';
 
-    const dm = deltaMap();
-    $("scn-tree").innerHTML = tree(st.snap || {}, "", dm);
+    $("scn-tree").innerHTML = treeHtml(st.snap, deltaMap());
+    $("scn-treenote").innerHTML = inline(s.treeNote || "");
 
-    $("scn-delta").innerHTML = chips();
-    if (i === s.steps.length - 1) {
-      const b = $("scn-back"), lb = b.querySelector(".lbl").textContent;
-      $("scn-delta").innerHTML += '<a class="scn-end" href="' + esc(b.getAttribute("href")) + '">'
-        + "看完了 · <b>" + esc(lb) + "</b> →</a>";
+    const last = i === s.steps.length - 1;
+    const back = $("scn-back");
+    if (last) {
+      $("sp-delta").innerHTML += '<a class="scn-end" href="' + esc(back.getAttribute("href")) + '">'
+        + "看完了 · " + esc(back.querySelector(".lbl").textContent) + " →</a>";
     }
 
-    document.querySelectorAll(".scn-ctl button").forEach((b) => {
+    document.querySelectorAll(".ctl button").forEach((b) => {
       const g = b.dataset.go;
       if (g === "-1") b.disabled = i === 0;
-      if (g === "1") b.disabled = i === s.steps.length - 1;
+      if (g === "1") b.disabled = last;
     });
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    document.querySelectorAll(".ctl button").forEach((b) => { if (b.dataset.go === "play") b.textContent = "▶ 播放"; });
   }
 
   function go(d) {
     const s = cur();
-    if (d === "reset") i = 0;
-    else i = Math.max(0, Math.min(s.steps.length - 1, i + Number(d)));
+    if (d === "reset") { stop(); i = 0; }
+    else if (d === "play") {
+      if (timer) { stop(); return; }
+      document.querySelectorAll(".ctl button").forEach((b) => { if (b.dataset.go === "play") b.textContent = "❚❚ 暂停"; });
+      timer = setInterval(() => {
+        if (i >= s.steps.length - 1) { stop(); return; }
+        i += 1; render();
+      }, 1600);
+      return;
+    } else i = Math.max(0, Math.min(s.steps.length - 1, i + Number(d)));
     render();
   }
 
   document.addEventListener("click", (e) => {
     const tab = e.target.closest("[data-s]");
-    if (tab) { si = Number(tab.dataset.s); i = 0; render(); return; }
+    if (tab) { stop(); si = Number(tab.dataset.s); i = 0; render(); return; }
     const dot = e.target.closest("[data-i]");
-    if (dot) { i = Number(dot.dataset.i); render(); return; }
+    if (dot) { stop(); i = Number(dot.dataset.i); render(); return; }
     const btn = e.target.closest("[data-go]");
-    if (btn) go(btn.dataset.go);
+    if (btn && !btn.disabled) go(btn.dataset.go);
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
-    if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); stop(); go(1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); stop(); go(-1); }
+    if (e.key === " ") { e.preventDefault(); go("play"); }
   });
 
-  // 深链：#<场景 id>:<步序号(从 1 起)>，方便直接把某一步发给别人
+  // 深链：#<场景 id>:<步序号(从 1 起)>
   function fromHash() {
     const h = decodeURIComponent(location.hash.replace(/^#/, ""));
     if (!h) return;
@@ -425,7 +599,7 @@ const SCENARIOS = /* @scene:data */ [
     const k = SCENARIOS.findIndex((x) => x.id === sid);
     if (k >= 0) { si = k; i = Math.max(0, Math.min(SCENARIOS[k].steps.length - 1, (Number(n) || 1) - 1)); }
   }
-  window.addEventListener("hashchange", () => { fromHash(); render(); });
+  window.addEventListener("hashchange", () => { stop(); fromHash(); render(); });
 
   fromHash();
   render();
