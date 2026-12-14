@@ -494,6 +494,35 @@ def check_scene_link(path: Path, text: str, rep: Report) -> None:
                     "%s 只有 %d 步：少于 8 步看不出结构怎么变，补到 10–14 步" % (href, steps))
 
 
+def check_scene_back(path: Path, text: str, rep: Report) -> None:
+    """推演页是独立文件，必须自己能回图集。
+
+    读者是从 `.scene-cta` 点进来的，同标签页；没有返回按钮就只能按浏览器后退，
+    而浏览器后退在有锚点跳转时不一定回到原来那一条流程条。所以这条按 error 拦。
+    """
+    if 'id="scn-tabs"' not in text:
+        return
+    for m in re.finditer(r"<a\b[^>]*>", text):
+        tag = m.group(0)
+        if "scn-back" not in tag:
+            continue
+        hm = re.search(r'href="([^"]*)"', tag)
+        href = (hm.group(1) if hm else "").strip()
+        if not href or href.startswith(("#", "javascript:", "void")):
+            rep.add("error", line_of(text, m.start()), "scene-back",
+                    "回图集按钮的 href 是 %r：点了停在原地" % href)
+            return
+        if href.startswith(("http://", "https://")):
+            return
+        target = (path.parent / href.split("#")[0]).resolve()
+        if not target.exists():
+            rep.add("error", line_of(text, m.start()), "scene-back",
+                    "回图集按钮指向 %s，但这个文件不存在：读者点进去是 404" % href)
+        return
+    rep.add("error", 0, "scene-back",
+            "推演页没有回图集的按钮（.scn-back）：读者点进来只能靠浏览器后退")
+
+
 def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool = False) -> Report:
     rep = Report(path)
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -512,6 +541,7 @@ def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool 
     check_svg(text, rep)
     check_css_font(text, rep)
     check_scene_link(path, text, rep)
+    check_scene_back(path, text, rep)
     if harness:
         check_harness(text, rep)
     return rep

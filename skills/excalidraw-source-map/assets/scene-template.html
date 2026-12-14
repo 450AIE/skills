@@ -10,6 +10,9 @@
 
   每一步要写六样：t（阶段）、title、body（为什么）、flow（调用链）、code（这一步真实行）、delta（谁变了）。
   snap 只有第一帧写全，后面每帧写完整快照——渲染器自己对比，不靠人记。
+
+  这是独立文件，所以必须有回头路：顶栏常驻「← 返回图集」，走到最后一帧底栏再给一次。
+  href 与文字来自 JSON 根上的 back.href / back.label，由 build_scene.py 替换，不要手改这一段。
 -->
 <style>
   :root{
@@ -47,6 +50,14 @@
   .scn-rail i.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;
                  box-shadow:0 0 0 3px rgba(25,113,194,.14)}
   .scn-now{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+  /* 回图集：推演页是独立文件，控制条常驻在顶部，所以按钮也放这里——
+     读者任何时候都退得出去，不用靠浏览器后退。href 由 build_scene.py 按 JSON 的 back 填。 */
+  .scn-back{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:12px;
+            padding:5px 11px;border-radius:7px;text-decoration:none;color:var(--body);
+            border:1px solid var(--line);background:#fff}
+  .scn-back:hover{border-color:#c3d6ee;color:var(--blue);background:#f7fbff}
+  .scn-back .ar{color:var(--blue);font-weight:700}
+  .scn-sep{flex:none;width:1px;height:18px;background:var(--line)}
 
   .scn-main{display:grid;grid-template-columns:340px minmax(0,1fr) 380px;gap:12px;
             padding:12px 24px 8px;align-items:stretch}
@@ -103,6 +114,11 @@
   .chip.add{background:#eef8f2;border-color:#c9e6d6;color:#0b7a4b}
   .chip.del{background:#fdeeee;border-color:#f2cccc;color:#a03030}
   .scn-delta .none{font-size:11.5px;color:var(--muted)}
+  /* 走到最后一帧才出现的收尾口：看完就回图集，不用再去顶栏找 */
+  .scn-delta .scn-end{margin-left:auto;font-size:12px;padding:4px 11px;border-radius:7px;
+                      background:#eef4fb;border:1px solid #cadcef;color:var(--blue);text-decoration:none}
+  .scn-delta .scn-end:hover{background:#e2edf9;border-color:#a8c6e6}
+  .scn-delta .scn-end b{font-weight:700}
 
   @media (max-width:1180px){
     .scn-main{grid-template-columns:1fr;gap:10px}
@@ -118,6 +134,8 @@
 </header>
 
 <div class="scn-ctl">
+  <a class="scn-back" id="scn-back" href="index.html"><span class="ar">←</span><span class="lbl">返回图集</span></a>
+  <span class="scn-sep"></span>
   <button type="button" data-go="-1">上一步</button>
   <button type="button" class="pri" data-go="1">下一步</button>
   <button type="button" data-go="reset">回到开头</button>
@@ -365,6 +383,11 @@ const SCENARIOS = /* @scene:data */ [
     $("scn-tree").innerHTML = tree(st.snap || {}, "", dm);
 
     $("scn-delta").innerHTML = chips();
+    if (i === s.steps.length - 1) {
+      const b = $("scn-back"), lb = b.querySelector(".lbl").textContent;
+      $("scn-delta").innerHTML += '<a class="scn-end" href="' + esc(b.getAttribute("href")) + '">'
+        + "看完了 · <b>" + esc(lb) + "</b> →</a>";
+    }
 
     document.querySelectorAll(".scn-ctl button").forEach((b) => {
       const g = b.dataset.go;

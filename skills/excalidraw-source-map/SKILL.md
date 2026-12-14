@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
 description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十维（执行链路、数据结构、插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.2.0
+version: 3.2.1
 ---
 
 # 源码图集
@@ -151,6 +151,9 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    `<!-- @flow: … -->` 占位处。非 harness 项目用 `assets/atlas-skeleton.html`，按链路清单组织。
 7. **做场景推演** — 第 1 维必须有：一条消息从进来到收尾，10–14 步，每步只改一件字段。
    写 JSON（`references/scene-walkthrough.md` 有字段表），跑脚本生成独立页，从主页面链过去。
+   **JSON 根上必须写 `back`**：`{"href": "index.html#trace", "label": "返回 xx 图集"}`。
+   推演页是独立文件、同标签页打开，没有这个按钮读者就只剩浏览器后退一条路；
+   `build_scene.py` 会把顶栏常驻的「← 返回」和末帧底栏的收尾口一起填上，href 打不开直接报错。
    第 3.5 压缩、3.8 日志、3.3 能力收窄值得各补一个：
    ```bash
    python scripts/build_scene.py --in scene.json --out sandbox.html --title "运行时沙盘"
@@ -232,6 +235,8 @@ git push origin main
 - **流程条环号断裂或重号 → 未完成。** 环号是正文「第 N 环」、源码卡、推演步号三处的接头，
   从 1 连续编号；主框有几个就编几个。
 - **`.scene-cta` 指向的页面不存在 → 未完成。** 读者点进去是 404。
+- **推演页没有回图集的按钮 → 未完成。** 独立页只有「上一步/下一步」，读者走完就卡在那一页，
+  只能按浏览器后退，还不一定退回原来那一条流程条。按钮由 `build_scene.py` 按 JSON 的 `back` 填。
 - 手写查看器按钮 / 手摆 SVG 坐标 → 未完成；用 `build_page.py` 与 `render_*.py`。
 - 字号按**等效字号**算：图内正文 < 11px、角色名 < 13px 即「得放大才看得清」。680 宽画布里的 9px
   在 1200 宽容器里显示成 15.9px，是合格的；2822 宽画布里的 10.2px 折算后只有 4.3px，是不合格的。
@@ -306,6 +311,7 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 | `atlas-rewrite` | 另起 style 块重定义 `.flw-*` / `.ns-*` / `.viewer` → 覆盖 `atlas.css` |
 | `flw-number` | 流程条环号断裂、重号，或主框数与环号数不一致 |
 | `scene-link` | `.scene-cta` 指向的推演页不存在或不是 `build_scene.py` 产物 |
+| `scene-back` | 推演页没有回图集的按钮、按钮 href 是 `#`、或指向的页面不存在 |
 | `scene-steps` | 推演少于 8 步，看不出结构怎么变 |
 | `sx-chain` | 流程条有环号但没有源码链，或链的环号与流程图对不上 |
 | `css-font` | 样式里字号 < 11px（`kf-tag` 折叠控件除外） |

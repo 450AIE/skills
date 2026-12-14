@@ -10,6 +10,10 @@ delta 是给读者看的提示，快照才是他自己能核对的事实。
 {
   "title": "pi 运行时沙盘",
   "note": "六个场景，每步只改几个字段",
+  "back": {                                   // 必填：推演页是独立文件，必须给回图集的路
+    "href": "../index.html#trace",            // 相对本页；可带锚点，回到正文里那一条流程条
+    "label": "返回 pi 运行时图集"
+  },
   "scenarios": [
     {
       "id": "turn",
@@ -42,6 +46,7 @@ delta 路径语法：`a.b[0].c`；数组长度写 `a.length`。
     2. delta 路径必须能在同一帧的 snap 里找到（否则右树高亮不到，读者看不到变化）
     3. 同一场景内，后一帧的 snap 应包含前一帧出现过的顶层键（防止越写越少）
     4. 步数 ≥ 4：少于 4 步讲不清一个过程
+    5. 根上必须有 back.href：独立页没有回图集的按钮，读者只能靠浏览器后退
 """
 from __future__ import annotations
 
@@ -91,9 +96,21 @@ def resolve(obj, tokens: list[str]) -> tuple[bool, object]:
     return True, cur
 
 
-def check(data: dict, path: Path) -> tuple[list[str], list[str]]:
+def check(data: dict, base: Path | None = None) -> tuple[list[str], list[str]]:
+    """base = 生成页所在目录（用来核对 back.href 是否真能打开）；只校验时可为 None。"""
     errs: list[str] = []
     warns: list[str] = []
+    back = data.get("back")
+    if not isinstance(back, dict) or not str(back.get("href") or "").strip():
+        errs.append("缺 back.href：推演页是独立文件，没有回图集的按钮，读者只能用浏览器后退")
+    else:
+        href = str(back["href"]).strip()
+        if href.startswith(("#", "javascript:")):
+            errs.append(f"back.href 是 {href!r}：点了停在原地，要指向图集那一页")
+        elif base is not None and not href.startswith(("http://", "https://")):
+            target = (base / href.split("#")[0]).resolve()
+            if not target.exists():
+                errs.append(f"back.href 指向 {href}，但 {target} 不存在：读者点进去是 404")
     scen = data.get("scenarios") or []
     if not scen:
         errs.append("没有 scenarios")
@@ -135,6 +152,17 @@ def check(data: dict, path: Path) -> tuple[list[str], list[str]]:
     return errs, warns
 
 
+BACK_RE = re.compile(r'<a class="scn-back" id="scn-back"[^>]*>.*?</a>', re.S)
+
+
+def esc_attr(s: str) -> str:
+    return str(s).replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def esc_text(s: str) -> str:
+    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def render(tpl: str, data: dict, title: str | None) -> str:
     head = tpl.find(SENTINEL)
     if head < 0:
@@ -146,9 +174,18 @@ def render(tpl: str, data: dict, title: str | None) -> str:
     # json.dumps 已经给出完整的 [...],这里只补语句结束的分号
     out = tpl[: head + len(SENTINEL)] + "\n" + body + ";\n\n" + tpl[tail:]
 
+    back = data.get("back") or {}
+    href = esc_attr(str(back.get("href") or "index.html").strip())
+    label = esc_text(str(back.get("label") or "返回图集").strip())
+    anchor = ('<a class="scn-back" id="scn-back" href="%s"><span class="ar">←</span>'
+              '<span class="lbl">%s</span></a>' % (href, label))
+    out, n = BACK_RE.subn(anchor.replace("\\", "\\\\"), out, count=1)
+    if n != 1:
+        raise SystemExit("模板里找不到 .scn-back 锚点，回图集按钮没法填 href")
+
     name = title or data.get("title") or "场景推演"
-    out = re.sub(r"<title>.*?</title>", "<title>" + name.replace("&", "&amp;").replace("<", "&lt;") + "</title>", out, count=1)
-    out = out.replace('<h1 id="scn-h1">场景推演</h1>', '<h1 id="scn-h1">' + name + "</h1>", 1)
+    out = re.sub(r"<title>.*?</title>", "<title>" + esc_text(name) + "</title>", out, count=1)
+    out = out.replace('<h1 id="scn-h1">场景推演</h1>', '<h1 id="scn-h1">' + esc_text(name) + "</h1>", 1)
     return out
 
 
@@ -163,7 +200,7 @@ def main(argv: list[str] | None = None) -> int:
 
     src = Path(a.src)
     data = json.loads(src.read_text(encoding="utf-8"))
-    errs, warns = check(data, src)
+    errs, warns = check(data, Path(a.out).parent if a.out else None)
     for w in warns:
         print("warn  " + w)
     for e in errs:
