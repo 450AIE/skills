@@ -305,6 +305,23 @@
 <pre class="sx" style="counter-reset:ln 0">
 <span class="l">…</span>
 </pre>
+  <!-- 插件章节必须有一段真实扩展源码：默认导出函数 + pi.on / pi.register*，至少一个钩子能改变循环走向。
+       代码用 slice_source.py 从扩展文件切，不要手抄；下面这张表把每个调用映射到循环里的具体一步。 -->
+  <div class="cap">一个真实扩展<span class="role">扩展文件:行号 · 工厂参数是 ExtensionAPI（注册面），不是 Agent 实例</span></div>
+<pre class="sx" style="counter-reset:ln 0">
+<span class="l">export default function (pi: ExtensionAPI) {</span>
+<span class="l">  pi.on("tool_call", async (event, ctx) =&gt; { … })   // 挂在工具执行前，可以拦下调用</span>
+<span class="l">  pi.registerTool(…);                                // 进 context.tools，模型可见</span>
+<span class="l">}</span>
+</pre>
+  <table class="cmp wide">
+    <thead><tr><th>代码里的调用</th><th>落在循环哪一步</th><th>能改什么</th></tr></thead>
+    <tbody>
+      <tr><td><code>pi.on("tool_call", …)</code></td><td>工具执行前（<code>beforeToolCall</code>）</td><td>改参数 / <code>{block:true}</code> 拦下 / <code>terminate</code> 结束本批</td></tr>
+      <tr><td><code>pi.registerTool(…)</code></td><td>装配时进 <code>context.tools</code></td><td>模型能看见并调用这个工具</td></tr>
+      <tr><td><code>pi.on("turn_end", …)</code></td><td>回合结束（<code>finishTurn</code>）</td><td>追加消息 / 要求 <code>continue</code></td></tr>
+    </tbody>
+  </table>
   <div class="note"><p><b>别踩这里</b>：注册成功不等于生效，依赖不满足时插件一直等着。</p></div>
 
   <!-- ── 3.2 ─────────────────────────────────────────────────── -->
