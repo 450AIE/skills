@@ -285,13 +285,19 @@ def check_harness(text: str, rep: Report) -> None:
             rep.add("error", line_of(text, text.find('id="a31"') if 'id="a31"' in text else 0),
                     "harness-flow", "第 1 维（整体执行链路）没有 .flw 流程条")
 
-    # 数据结构章：必须有一棵嵌套树
+    # 数据结构章：必须有一棵嵌套树，且至少一张字段注释卡
     if 'id="data"' in text:
         seg = text[text.find('id="data"'):]
         seg = seg[:seg.find("</article>")]
         if 'class="ns' not in seg:
             rep.add("error", line_of(text, text.find('id="data"')), "harness-tree",
                     "数据结构章没有 .ns 嵌套树")
+        # 树只说包含关系，字段表只说可变性：没有字段注释卡，读者仍然不知道
+        # 某个字段是谁写的、什么时候写、读它的人是谁。
+        if 'class="shot sxf"' not in seg:
+            rep.add("error", line_of(text, text.find('id="data"')), "harness-struct",
+                    "数据结构章没有字段注释卡（figure.sxf）："
+                    "关键结构要切真源码、逐字段注「谁写 / 谁读」，用 render_struct.py 生成")
 
     # 3.1–3.10 每一维：至少有一条流程条或一张时序图
     for i in range(31, 311):
@@ -365,13 +371,30 @@ def check_harness(text: str, rep: Report) -> None:
                     "最长的一条流程条只有 %d 个主框，主干应当展开到 4 环以上" % max(per))
 
     # 源码卡：行数上限 + 注释密度
+    # 字段注释卡（.sxf）的注释行是脚本插的（.l.nt），也算注释；但它天生比普通卡长，
+    # 不适用 22 行上限——它的价值就在「字段多、每条都注」，砍短了反而没用。
+    sxf_blocks = 0
+    for m in re.finditer(r'<figure class="shot sxf">.*?</figure>', text, re.S):
+        sxf_blocks += 1
+        body = m.group(0)
+        spans = re.findall(r'<span class="(l[^"]*)">', body)
+        note_lines = sum(1 for c in spans if "nt" in c.split())
+        code_lines = len(spans) - note_lines
+        if code_lines and note_lines / code_lines < 0.35:
+            rep.add("warn", line_of(text, m.start()), "struct-density",
+                    "字段注释卡注释密度 %d/%d：每个字段都该有「谁写 / 谁读」两行，"
+                    "只注一半，读者还是得自己读代码" % (note_lines, code_lines))
+        if code_lines > 60:
+            rep.add("warn", line_of(text, m.start()), "struct-size",
+                    "字段卡切了 %d 行源码：超过 60 行就该只留关键字段（用 skip 折掉无关行）" % code_lines)
+
     for body in re.findall(r'<pre class="sx"[^>]*>(.*?)</pre>', text, re.S):
         lines = body.count('<span class="l')
         cmts = body.count('<span class="c">')
-        if lines > 22:
+        if lines > 22 and '<span class="l nt">' not in body:
             rep.add("warn", 0, "sx-size",
                     "有一张源码卡 %d 行：超过 22 行读者只滚屏，不读代码，用 trim_sx.py 裁到关键分支" % lines)
-        if lines >= 6 and cmts / lines < 0.12:
+        if lines >= 6 and cmts / lines < 0.12 and '<span class="l nt">' not in body:
             rep.add("warn", 0, "sx-comment",
                     "有一张源码卡 %d 行只有 %d 条注释：注解写「为什么走这条」，读者才知道哪行是链路" % (lines, cmts))
 
@@ -472,6 +495,24 @@ def check_css_font(text: str, rep: Report) -> None:
                 "样式里 %.1fpx < 11px：图内小字必须放大才读得清" % size)
 
 
+def check_topbar(text: str, rep: Report) -> None:
+    """顶栏必须是 body 第一块。
+
+    顶栏是 sticky 的，滚到哪儿都在；标题不是。顺序写反（header 在前、nav 在后），
+    读者一往下读就没有章节入口了，只能拉回顶部。这条不是审美问题。
+    """
+    b = text.find("<body")
+    if b < 0:
+        return
+    nav = re.search(r"<nav\b", text[b:])
+    head = re.search(r"<header\b", text[b:])
+    if not nav or not head:
+        return
+    if head.start() < nav.start():
+        rep.add("error", line_of(text, b + nav.start()), "topbar-first",
+                "顶栏写在 <header> 后面：往下读就滚没了。nav 要放在 body 第一块，header 在它下面")
+
+
 def check_scene_link(path: Path, text: str, rep: Report) -> None:
     """场景入口卡指向的文件必须存在。指向一个没生成的页面，读者点了就是 404。"""
     for m in re.finditer(r'<a class="scene-cta"[^>]*href="([^"]+)"', text):
@@ -533,6 +574,7 @@ def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool 
     rep.stats["articles"] = len(re.findall(r"<article\b", scannable))
     rep.stats["figures"] = len(re.findall(r"<figure\b", scannable))
     check_tags(scannable, rep)
+    check_topbar(text, rep)
     check_anchors(text, rep, dynamic)
     check_toc(text, rep, dynamic)
     check_numbering(text, rep)

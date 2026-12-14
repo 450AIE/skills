@@ -21,6 +21,8 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 - [ ] ★ `id="fk3"` 与徽标 `<span class="n">3</span>` 一致；重编号后没有漂移。
 - [ ] ★ 没有 Markdown 残留（`**粗体**`、`## 标题`、`|---|`）。
 - [ ] ★ 每个 `pre.sx` 都有 `counter-reset:ln N`。
+- [ ] ★ 顶栏 `<nav>` 在 `<header>` 之前（body 第一块），滚动后章节入口仍在。
+- [ ] ★ 数据结构章有 `.sxf` 字段注释卡，且注释行 ≥ 代码行的 35%。
 
 ### 内容（人工判断）
 
@@ -39,6 +41,7 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 - [ ] 第一张源码截图：行号与代码行一一对齐，没有多余空行。
 - [ ] 任意一张 SVG：文字没有压框，右侧没有出界，箭头标签不压字。
 - [ ] 任意一个 `.ns`：第三层字段还看得清。
+- [ ] 任意一张 `.sxf`：行号仍对应原文（注释行没有占号），注释缩进和字段对齐。
 - [ ] 长行没有在右侧被裁（`pre.code` 加 `wrap` 或拆行）。
 - [ ] 页面纵向滚动没有横向滚动条。
 

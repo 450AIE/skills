@@ -852,6 +852,388 @@
   .sxc-hd b { font-size:13.8px; color:#20242a; }
   .sxc-hd span { font-size:12.2px; color:#8b9199; }
 </style>
+<style id="atlas-css">
+  :root {
+    --red:#e03131; --blue:#1971c2; --ink:#1f2329; --muted:#646a73;
+    --line:#e5e6eb; --bg:#f7f8fa;
+    --code-bg:#282c34; --code-fg:#abb2bf; --shot-bar:#21252b;
+  }
+  * { box-sizing:border-box; }
+  /* 长页面里 smooth 会让锚点滑很久；一律瞬时 */
+  html { scroll-behavior:auto; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+
+  /* ── 顶栏：只放章节入口，不放图例、不放标语 ───────────────────── */
+  nav { position:sticky; top:0; z-index:100; background:rgba(255,255,255,.95);
+        backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+        display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:10px 32px; font-size:13px; }
+  nav .brand { font-weight:700; margin-right:10px; letter-spacing:.3px; }
+  nav a { color:var(--ink); text-decoration:none; padding:5px 10px; border-radius:6px;
+          border:1px solid transparent; white-space:nowrap; }
+  nav a:hover { background:#f2f3f5; }
+  nav .hint { margin-left:auto; color:var(--muted); font-size:12px; }
+
+  /* ── 正文骨架 ───────────────────────────────────────────────── */
+  .topic { max-width:1180px; margin:0 auto; padding:0 40px 40px; }
+  .topic .hd { border-top:2px solid var(--ink); margin-top:52px; padding-top:24px; }
+  .topic.first .hd { border-top:0; margin-top:8px; padding-top:0; }
+  .topic h2 { margin:0 0 8px; font-size:23px; letter-spacing:.2px; }
+  .topic .sub { color:var(--muted); font-size:14.5px; line-height:1.85; max-width:900px; }
+  .topic h3.fl { display:flex; align-items:center; gap:12px; margin:44px 0 10px;
+                 font-size:18px; scroll-margin-top:64px; }
+  .topic h3.fl .n { flex:none; width:26px; height:26px; border-radius:50%; background:var(--ink);
+                    color:#fff; font-size:13px; font-weight:700;
+                    display:flex; align-items:center; justify-content:center; }
+  .topic h4.mini { margin:30px 0 6px; font-size:15.5px; color:var(--ink); }
+  .topic p { font-size:14.5px; line-height:1.95; color:#3b4048; margin:10px 0; }
+  .topic p b { color:var(--ink); }
+  .topic ul { font-size:14.5px; line-height:2; color:#3b4048; padding-left:22px; }
+  .topic li b { color:var(--ink); }
+  .topic code { background:#f2f3f5; padding:1px 5px; border-radius:4px; font-size:13px;
+                font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+  .topic p code, .topic li code { overflow-wrap:anywhere; }
+
+  /* 表格：第一列固定宽，读起来是「键 → 值」而不是「两段文字」 */
+  table.cmp { width:100%; border-collapse:collapse; margin:16px 0; font-size:13.5px; }
+  table.cmp th, table.cmp td { border:1px solid var(--line); padding:9px 13px;
+                               text-align:left; vertical-align:top; line-height:1.75; }
+  table.cmp th { background:#f7f8fa; font-weight:600; color:var(--ink); }
+  table.cmp td:first-child { width:150px; color:var(--muted); }
+  table.cmp.wide td:first-child { width:212px; }
+  table.cmp code { font-size:12.2px; }
+
+  /* 提示框：一段话能说清的，不要另开一节 */
+  .note, .pp-note { border:1px solid #e8e4d8; background:#fdfcf7; border-radius:9px;
+                    padding:10px 14px 11px; margin:14px 0; }
+  .note b, .pp-note b { color:#7a5a10; }
+  .note p, .pp-note p { margin:0; font-size:13.2px; line-height:1.85; color:#4b4536; }
+
+  /* 小知识折叠：正文中间插进来的术语/背景讲解，默认收起。
+     summary = 一句话结论（关着也读得懂）；折叠体 = 证据（日志/代码/表格）。
+     注意 pre 里的缩进会照实渲染，包 <div class="fb"> 时不要给代码行加空格。 */
+  .pp-fold { border:1px solid #e6eaef; border-radius:8px; background:#fbfcfd; margin:14px 0; }
+  .pp-fold > summary { cursor:pointer; list-style:none; display:flex; gap:8px; align-items:flex-start;
+                       padding:9px 13px; font-size:12.6px; }
+  .pp-fold > summary::-webkit-details-marker { display:none; }
+  .pp-fold > summary::before { content:'▸'; color:#9aa0a8; font-size:11px; line-height:1.7; flex:none; }
+  .pp-fold[open] > summary::before { content:'▾'; }
+  .pp-fold[open] > summary { border-bottom:1px solid #ececf0; }
+  .pp-fold > summary:hover { color:#185FA5; }
+  .pp-fold .kf-tag { flex:none; margin-top:1px; font-size:10.2px; font-weight:700; letter-spacing:.4px;
+                     color:#8a5a00; background:#fdf2e3; border:1px solid #eddcbb;
+                     border-radius:4px; padding:1px 6px; }
+  .pp-fold .kf-tx { font-weight:600; line-height:1.6; color:#3b4048; }
+  .pp-fold .fb { padding:4px 13px 10px; }
+  .pp-fold .fb > :first-child { margin-top:6px; }
+  .pp-fold .fb > :last-child { margin-bottom:6px; }
+  .pp-fold .fb .cap { margin-top:12px; }
+
+  /* 目录：一行铺开，比侧边栏省 300px 宽度 */
+  .toc { border:1px solid var(--line); border-radius:10px; background:#fff;
+         padding:13px 18px 14px; margin:20px 0 0; font-size:13.4px; line-height:2.1; }
+  .toc .tt { font-weight:700; font-size:12.5px; color:var(--muted);
+             letter-spacing:.6px; display:block; margin-bottom:2px; }
+  .toc a { color:#0b5cd5; text-decoration:none; margin-right:16px; white-space:nowrap; }
+  .toc a:hover { text-decoration:underline; }
+
+  /* ── 源码截图 ──────────────────────────────────────────────────
+     窗口条 = 文件名 + 行号区间；pre.sx = 真行号 + 三色荧光。
+     行号用 counter 生成：counter-reset:ln (起始行-1)，每个 .l 自增 1。
+     跨段跳行用 .gap —— 它把 counter 一次推进 N，所以后面的行号仍然对。   */
+  .shot { margin:20px 0 24px; }
+  .shot-frame { border:1px solid #1b1f25; border-radius:10px; overflow:hidden;
+                box-shadow:0 10px 26px rgba(18,22,28,.13); background:var(--code-bg); }
+  .shot-bar { display:flex; align-items:center; gap:9px; padding:9px 13px;
+              background:var(--shot-bar); border-bottom:1px solid #171a1f; }
+  .shot-bar .dots { display:inline-flex; gap:6px; flex:none; }
+  .shot-bar .dots i { width:10px; height:10px; border-radius:50%; display:block; }
+  .shot-bar .dots i:nth-child(1) { background:#ff5f57; }
+  .shot-bar .dots i:nth-child(2) { background:#febc2e; }
+  .shot-bar .dots i:nth-child(3) { background:#28c840; }
+  .shot-bar .fp { font:11.8px/1.5 ui-monospace,Consolas,monospace; color:#b6bfcb;
+                  overflow-wrap:anywhere; }
+  /* 字段注释卡的顶栏：左边是结构名（不是文件），右边才是文件:行 */
+  .shot-bar .sfn { font:600 13px/1.5 ui-monospace,Consolas,monospace; color:#e6ebf2;
+                   letter-spacing:.2px; overflow-wrap:anywhere; }
+  .shot-bar .rg { margin-left:auto; flex:none; font:11px/1.4 ui-monospace,Consolas,monospace;
+                  color:#8a939f; border:1px solid #363c45; border-radius:999px; padding:2px 9px; }
+  /* font-size:0 吃掉 .l 之间的换行符：<pre> 默认保留空白，两个 block 之间的 "\n"
+     会渲染成一个空行，把行距翻倍。.l 自己声明字号，所以不受影响。 */
+  pre.sx { margin:0; padding:11px 0 13px; overflow:auto; background:var(--code-bg);
+           font-size:0; color:var(--code-fg); counter-reset:ln 0; tab-size:4; }
+  pre.sx .l { display:block; position:relative; padding:0 20px 0 calc(62px + 1.6em);
+              counter-increment:ln; white-space:pre-wrap; overflow-wrap:anywhere;
+              text-indent:-1.6em;
+              font:12.6px/1.72 ui-monospace,SFMono-Regular,Consolas,monospace; }
+  pre.sx .l::before { content:counter(ln); position:absolute; left:0; width:44px;
+                      text-align:right; color:#4d5461; font-size:11.2px; }
+  pre.sx .l.hl  { background:rgba(97,175,239,.11); box-shadow:inset 2px 0 0 #61afef; }
+  pre.sx .l.hl::before { color:#8fb8e8; }
+  pre.sx .l.add { background:rgba(152,195,121,.10); box-shadow:inset 2px 0 0 #98c379; }
+  pre.sx .l.add::before { color:#98c379; }
+  pre.sx .l.cut { background:rgba(224,49,49,.10); box-shadow:inset 2px 0 0 var(--red); }
+  pre.sx .l.cut::before { color:#e58c8c; }
+  pre.sx .l.dim { opacity:.5; }
+  pre.sx .l.gap::before { content:"⋯"; color:#6b7280; }
+  pre.sx .l.gap { color:#6b7280; }
+  /* 字段注释卡（.sxf）用：注释由 render_struct.py 按字段插进来，不是源码里的行。
+     所以既不推进行号计数器，也不画行号——代码行的行号必须还是原文的行号。 */
+  pre.sx .l.nt { counter-increment:none; color:#7fbc7f; }
+  pre.sx .l.nt::before { content:""; }
+  pre.sx .k { color:#c678dd; }   /* 关键字 */
+  pre.sx .s { color:#98c379; }   /* 字符串 */
+  pre.sx .c { color:#6a9955; }   /* 注释 */
+  pre.sx .n { color:#d19a66; }   /* 数字 */
+  pre.sx .f { color:#61afef; }   /* 调用名 */
+  pre.sx .p { color:#e5c07b; }   /* 标点加重 */
+  .shot figcaption { padding:9px 14px 11px; background:var(--shot-bar);
+                     border-top:1px solid #171a1f; font-size:12.3px;
+                     line-height:1.78; color:#98a2b0; }
+  .shot figcaption b { color:#c9d1d9; }
+
+  /* 普通代码块（不是截图）：没有行号，用于伪代码 / 树 / 时序 */
+  .cap { display:flex; align-items:center; gap:10px; margin:20px 0 -1px; padding:7px 14px;
+         background:#2b2f36; color:#c9d1d9; border-radius:9px 9px 0 0; font-size:12px;
+         font-family:ui-monospace,Consolas,monospace; }
+  .cap .role { margin-left:auto; color:#8b949e; }
+  .cap .run { margin-left:auto; color:#7ee787; font-size:11.5px; }
+  pre.code { margin:0 0 4px; padding:16px 18px; background:var(--code-bg);
+             border-radius:0 0 9px 9px; overflow:auto; font-size:12.8px; line-height:1.72;
+             font-family:ui-monospace,SFMono-Regular,Consolas,monospace; color:var(--code-fg); }
+  pre.code.wrap { white-space:pre-wrap; overflow-wrap:anywhere; }
+  pre.code .k { color:#c678dd; } pre.code .s { color:#98c379; }
+  pre.code .c { color:#6a9955; } pre.code .n { color:#d19a66; }
+  pre.code .f { color:#61afef; } pre.code .p { color:#e5c07b; }
+
+  /* 终端输出：比代码更深，绿/黄/红只标关键 3–5 行 */
+  .cap.out { background:#161b22; color:#8b949e; }
+  pre.out { margin:0 0 4px; padding:14px 18px; background:#0f1115; border-radius:0 0 9px 9px;
+            overflow:auto; font-size:12.4px; line-height:1.72; color:#9aa4b2;
+            font-family:ui-monospace,Consolas,monospace; }
+  pre.out .g { color:#7ee787; } pre.out .r { color:#ff7b72; }
+  pre.out .y { color:#e3b341; } pre.out .dim { color:#6b7280; }
+
+  /* ── 嵌套数据结构 ──────────────────────────────────────────────
+     一层一个 .ns-b；字段用 .ns-r（两列：键 / 值）。
+     缩进靠 .ns-c 的左边框画出「这是谁的子节点」，不靠空格。
+     深度上限 3 层：再深就折成一张字段表，读者不会数第 4 层的括号。   */
+  .ns { border:1px solid #e4e8ee; border-radius:11px; background:#fff; padding:11px 13px 13px; }
+  .ns-top { margin:0 0 8px; font-size:11.6px; color:#7b838d; }
+  .ns-b { border:1px solid #e4e8ee; border-radius:9px; background:#fff; }
+  .ns-b.d1 { border-color:#d3dae3; box-shadow:0 1px 2px rgba(20,30,50,.03); }
+  .ns-h { display:flex; align-items:baseline; gap:7px; padding:6px 10px;
+          border-bottom:1px solid #eef1f5; }
+  .ns-b.d1 > .ns-h { background:#f5f8fb; border-bottom-color:#e8ecf2; }
+  .ns-h b { font-family:ui-monospace,Consolas,monospace; font-size:12.1px; color:var(--ink); }
+  .ns-h em { font-style:normal; font-size:11.2px; color:#98a0aa; white-space:nowrap; }
+  .ns-h em.k { color:#185fa5; }
+  .ns-h s { margin-left:auto; text-decoration:none; font-size:11.2px; color:#5b6470; text-align:right; }
+  .ns-why { padding:5px 10px 6px; font-size:11px; line-height:1.6; color:#7b838d;
+            border-bottom:1px dashed #eef1f5; }
+  .ns-why b { color:#8c5347; font-weight:600; }
+  .ns-c { margin:6px 0 7px 10px; padding-left:10px; border-left:1px solid #e9ecf1; }
+  .ns-r { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:3px 9px;
+          padding:2px 10px 2px 0; font-size:11.6px; line-height:1.62; }
+  .ns-r .k { font-family:ui-monospace,Consolas,monospace; color:#2c2c2a; }
+  .ns-r .t { color:#98a0aa; }
+  .ns-r .t b { color:#41546b; font-weight:600; }
+  .ns-note { padding:4px 10px 5px; font-size:11px; line-height:1.65; color:#7b838d; }
+  .ns-note code { font-size:11.2px; }
+  .ns-more { display:flex; align-items:center; gap:7px; padding:5px 10px; font-size:11px; color:#6b7280; }
+  .ns-more i { font-style:normal; color:#b6bdc6; }
+
+  /* ── 横向条带：把「一段区间」画成比例尺 ─────────────────────── */
+  .segs { display:flex; gap:8px; margin:16px 0 5px; }
+  .segs .seg { flex:1; border:1px solid #e6e9ee; border-radius:9px;
+               padding:9px 11px 10px; background:#fff; }
+  .segs .seg b { display:block; font-size:12.4px; color:var(--ink); margin-bottom:3px; }
+  .segs .seg span { font-size:11.4px; line-height:1.7; color:#8b9199; }
+  .segs .seg.cut { flex:2.4; border-color:#e6cdc2; background:#fdf8f5; }
+  .segs .seg.keep { flex:1.2; border-color:#bfe4cd; background:#f5faf7; }
+  .segs-cap { margin:0 0 12px; font-size:11.8px; color:#8b9199; }
+
+  /* ── 生效点 / 交互演示 ──────────────────────────────────────── */
+  .hook { border:1px solid #d6e4ff; background:#f5f9ff; border-radius:10px;
+          padding:13px 18px; margin:14px 0 18px; font-size:13.8px; line-height:1.9; color:#243b53; }
+  .hook .t { display:block; font-weight:700; color:#0b5cd5; font-size:13px;
+             letter-spacing:.4px; margin-bottom:5px; }
+  .hook ol { margin:4px 0 0; padding-left:20px; font-size:13.6px; }
+  .hook li { line-height:1.88; margin:2px 0; }
+  .hook code { background:#e3edfb; }
+
+  .sim { border:1px solid var(--line); border-radius:12px; background:#fff; padding:18px 20px; margin:18px 0; }
+  .sim .bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .sim button { font-family:inherit; font-size:13px; padding:7px 14px; border-radius:8px;
+                border:1px solid var(--line); background:#fff; cursor:pointer; color:var(--ink); }
+  .sim button:hover { background:#f5f6f8; }
+  .sim button.go { border-color:#185fa5; background:#e6f1fb; color:#0c447c; }
+  .sim button.stop { border-color:#a32d2d; background:#fcebeb; color:#791f1f; }
+  .sim ol { list-style:none; margin:0; padding:0;
+            font-family:ui-monospace,Consolas,monospace; font-size:12.6px; }
+  .sim li { padding:6px 10px; border-radius:6px; margin-bottom:4px; background:#f7f8fa; color:#57606a; }
+  .sim li.add { background:#e6f1fb; color:#0c447c; }
+
+  /* 图：只给 viewBox，别写死 width/height（否则小屏横向溢出） */
+  figure.dia { margin:18px 0 6px; text-align:center; }
+  figure.dia svg { max-width:100%; height:auto; }
+  figure.dia figcaption { margin-top:8px; font-size:12.3px; color:#8b9199; line-height:1.8; }
+
+  footer { padding:20px 40px 70px; font-size:13px; color:var(--muted); line-height:2; max-width:1040px; }
+  @media (max-width:900px) {
+    .topic { padding:0 20px 32px; }
+    nav { padding:8px 16px; }
+  }
+
+  /* ══ 表层流程条 .flw ═════════════════════════════════════════════
+     一个要点前面必须有的那层「先看现象」：阶段 → 主框 → 旁注。
+     用法：<div class="flw"><div class="flw-hd">…</div><div class="flw-row">…</div></div>
+     状态类：on（成功/重点）/ cond（条件才走）/ off（被跳过）/ ghost（已不存在） */
+  .flw { background:#fff; border:1px solid var(--line); border-radius:12px;
+         padding:13px 16px 15px; margin:16px 0; box-shadow:0 2px 10px rgba(31,35,41,.04); }
+  .flw-hd { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin-bottom:6px; }
+  .flw-hd b { font-size:13.5px; letter-spacing:.2px; }
+  .flw-hd .tag { font-style:normal; font-size:11.2px; color:#0b7a4b;
+                 border:1px solid #cfe9d9; background:#eef8f1; border-radius:5px; padding:1px 6px; }
+  .flw-hd span { font-size:12.5px; color:var(--muted); }
+
+  .flw-row { display:grid; grid-template-columns:74px minmax(0,1fr) 288px; gap:12px; align-items:center; }
+  .flw-st { font-size:11.2px; color:#9aa2ac; text-align:right; line-height:1.35; padding-right:2px; }
+  .flw-st b { display:block; font-size:12px; color:#5b6470; font-weight:600; white-space:nowrap; }
+  .flw-note { font-size:11.4px; line-height:1.65; color:#98a0aa; }
+  .flw-note b { color:#8c5347; font-weight:600; }
+  .flw-note code { font-size:11.2px; background:#f2f4f7; border-radius:3px; padding:0 3px; }
+
+  .flw-conn { display:grid; grid-template-columns:74px minmax(0,1fr) 288px; gap:12px; }
+  .flw-conn .cm { grid-column:2; position:relative; height:24px; }
+  .flw-conn .cm::before { content:''; position:absolute; left:50%; top:0; bottom:8px; width:1px; background:#c9d1db; }
+  .flw-conn .cm::after { content:''; position:absolute; left:calc(50% - 3.5px); bottom:2px;
+                         border-left:4px solid transparent; border-right:4px solid transparent; border-top:6px solid #b3bcc7; }
+  .flw-conn .cl { position:absolute; top:6px; left:calc(50% + 11px); font-size:10.8px; color:#a34a4a; white-space:nowrap; }
+  .flw-conn .cl.l { left:auto; right:calc(50% + 11px); }
+  .flw-conn .cl .g { color:#9aa2ac; }
+
+  .flw-box { border:1px solid #dfe4ea; border-radius:9px; background:#fff; padding:8px 12px;
+             box-shadow:0 1px 2px rgba(20,30,50,.03); }
+  .flw-box > b { display:block; font-size:12.8px; color:#20242a; font-weight:600; line-height:1.45; }
+  .flw-box > b code { font-size:11.6px; background:#f2f4f7; border-radius:3px; padding:0 3px; }
+  .flw-box > span { display:block; margin-top:4px; font-size:11.4px; color:#6b7280; line-height:1.55; }
+  .flw-box > span code { font-size:11.2px; background:#f2f4f7; border-radius:3px; padding:0 3px; }
+  .flw-box.on { background:#f0f9f4; border-color:#8ec0ac; }
+  .flw-box.off { border-style:dashed; border-color:#d5dbe4; background:#fcfcfd; }
+  .flw-box.off > b { color:#7b838d; }
+  .flw-box.cond { border-style:dashed; border-color:#c9d3e0; background:#f9fbfe; }
+  .flw-box.cond > b { font-size:12.4px; }
+  .flw-box.ghost { border-style:dashed; border-color:#d5dbe4; background:#fbfbfc; }
+  .flw-box.ghost > b { color:#7b838d; font-weight:600; }
+  .flw-num { display:inline-flex; align-items:center; justify-content:center; width:17px; height:17px;
+             border-radius:50%; border:1px solid #b9c2cc; color:#4f5864; font-size:10.3px; font-weight:700;
+             margin-right:6px; vertical-align:1px; background:#fff; flex:0 0 auto; }
+  .flw-box.on .flw-num { border-color:#8ec0ac; color:#0b7a4b; }
+  .flw-box.cond .flw-num { border-color:#b9c6d8; color:#41546b; }
+
+  .flw-split { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .flw-split.c3 { grid-template-columns:1fr 1fr 1fr; }
+  .flw-split.c4 { grid-template-columns:repeat(4,1fr); }
+  .flw-split .flw-box > b { font-size:11.9px; }
+  .flw-split .flw-box > span { font-size:10.9px; }
+
+  .flw-grp { position:relative; border:1px dashed #c8d2df; border-radius:10px;
+             padding:13px 10px 4px; margin:2px 0; background:#fcfdfe; }
+  .flw-grp > .gt { position:absolute; top:-9px; left:12px; background:#fff; padding:0 6px;
+                   font-size:11px; color:#5b6470; border:0; }
+  .flw-grp > .gt b { color:#0b7a4b; font-weight:600; }
+  .flw-grp > .gt i { font-style:normal; color:#a34a4a; }
+  .flw-grp.in { border-color:#b9cfe0; background:#fbfdff; margin:0 12px 2px; }
+  .flw-grp.in > .gt b { color:#185fa5; }
+
+  @media (max-width:900px) {
+    .flw-row, .flw-conn { grid-template-columns:56px minmax(0,1fr); }
+    .flw-note { grid-column:2; }
+    .flw-split, .flw-split.c3, .flw-split.c4 { grid-template-columns:1fr; }
+  }
+
+  /* ══ 查看器：缩放 / 拖动 / 全屏 / 退出 ═══════════════════════════
+     用法：<div class="viewer" data-zoom><div class="vp">…svg…</div></div>
+     控件条与退出按钮由 atlas.js 注入，不要手写。 */
+  .viewer { position:relative; border:1px solid var(--line); border-radius:12px; background:#fff;
+            margin:16px 0; overflow:hidden; }
+  .viewer .vp { position:relative; height:clamp(380px,62vh,760px); overflow:hidden;
+                cursor:grab; touch-action:none; }
+  .viewer .vp.grabbing { cursor:grabbing; }
+  .viewer .vp > svg, .viewer .vp > img { position:absolute; left:0; top:0; transform-origin:0 0;
+                width:100%; height:100%; will-change:transform; user-select:none; }
+  .viewer .vbar { display:flex; align-items:center; gap:6px; padding:7px 10px;
+                  border-top:1px solid var(--line); background:#fcfcfd; font-size:12px; color:var(--muted); }
+  .viewer .vbar .sp { margin-left:auto; }
+  .viewer .vbar button { font:inherit; color:var(--ink); background:#fff; border:1px solid #d9dde3;
+                  border-radius:6px; padding:3px 9px; cursor:pointer; }
+  .viewer .vbar button:hover { background:#f2f3f5; }
+  .viewer .vbar .lbl { font-variant-numeric:tabular-nums; min-width:44px; text-align:right; }
+  .viewer .vfs-exit { display:none; position:fixed; top:14px; right:16px; z-index:2147483000;
+                  font-size:13px; font-weight:600; color:#fff; background:#a52828; border:0;
+                  border-radius:8px; padding:8px 14px; cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.25); }
+  .viewer:fullscreen { background:#fff; border-radius:0; }
+  .viewer:fullscreen .vp { height:calc(100vh - 42px); }
+  .viewer:fullscreen .vfs-exit { display:block; }
+  .viewer .tip { position:absolute; left:12px; bottom:46px; font-size:11px; color:#9aa2ac;
+                 background:rgba(255,255,255,.86); padding:2px 7px; border-radius:5px; pointer-events:none; }
+
+  /* ══ 时序图外框 .seq ═════════════════════════════════════════════
+     真正的图是内联 SVG（render_sequence.py 产出）；这里只管外框与标题。 */
+  .seq { margin:18px 0 22px; }
+  .seq-hd { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin-bottom:8px; }
+  .seq-hd b { font-size:13.5px; }
+  .seq-hd span { font-size:12.3px; color:var(--muted); }
+
+  /* ══ 场景推演入口 .scene-cta ═════════════════════════════════════
+     推演是独立页（build_scene.py 产出），主页面只放一张入口卡。
+     第 1 维必须有这张卡，否则读者只能看到动作，看不到现场。 */
+  .scene-cta { display:flex; align-items:center; gap:13px; margin:18px 0 4px;
+               padding:12px 15px; border:1px solid #cfe6d8; background:#fbfefc;
+               border-radius:10px; text-decoration:none; }
+  .scene-cta:hover { border-color:#9ed3b3; }
+  .scene-cta .ic { flex:none; width:26px; height:26px; border-radius:7px; background:#e8f6ee;
+                   color:#0b7a4b; font-size:13px; font-weight:700; display:flex;
+                   align-items:center; justify-content:center; }
+  .scene-cta .ct { display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .scene-cta .ct b { font-size:13.6px; color:#0b7a4b; }
+  .scene-cta .ct s { font-size:12.4px; color:#5b6470; line-height:1.6; text-decoration:none; }
+  .scene-cta .cr { margin-left:auto; flex:none; font-size:11.4px; color:#7d8792;
+                   font-family:ui-monospace,Consolas,monospace; }
+
+  /* ══ 源码链 .sxchain ══════════════════════════════════════════════
+     把「流程条的环号」和「每环的代码」钉在一起：左侧一条竖线，
+     环号是线上的节点，条件写在环与环之间。
+     孤立的源码卡只能证明「这里有一段代码」，连起来才看得出「链路怎么走」。
+     生成走 scripts/render_sxchain.py，环号必须与同节 .flw-num 一致。 */
+  .sxchain { position:relative; margin:20px 0 8px; }
+  .sxchain::before { content:""; position:absolute; left:18px; top:34px; bottom:34px;
+                     width:2px; background:linear-gradient(#d8dee6,#e6ebf1); border-radius:1px; }
+  .sxc-i { position:relative; padding-left:52px; }
+  .sxc-n { position:absolute; left:0; top:9px; width:38px; height:38px; border-radius:50%;
+           background:#fff; border:1.5px solid #b9c4d2; color:#3b4450;
+           font:700 14px/1 ui-monospace,Consolas,monospace;
+           display:flex; align-items:center; justify-content:center; z-index:1; }
+  .sxc-i.key .sxc-n { border-color:#0b7a4b; color:#0b7a4b; background:#f4fbf7; }
+  .sxc-b { border:1px solid var(--line); border-radius:10px; background:#fff; overflow:hidden;
+           margin-bottom:2px; }
+  .sxc-h { display:flex; align-items:baseline; gap:9px; padding:9px 12px;
+           border-bottom:1px solid #eef1f5; background:#fcfdfe; flex-wrap:wrap; }
+  .sxc-h b { font-size:13.2px; color:#20242a; font-weight:600; }
+  .sxc-h span { font-size:12.2px; color:#646a73; }
+  .sxc-h code { margin-left:auto; font-size:11.4px; color:#8b9199;
+                font-family:ui-monospace,Consolas,monospace; }
+  /* 环与环之间：条件写在线上，白底把竖线切断 */
+  .sxc-c { position:relative; height:30px; padding-left:52px; display:flex; align-items:center; }
+  .sxc-c span { position:relative; z-index:1; background:var(--bg); padding:0 8px 0 0;
+                font-size:11.6px; color:#5b6470; }
+  .sxc-c span::before { content:"↓"; margin-right:6px; color:#9aa2ac; }
+  .sxchain .sx { border-top:0; }
+  .sxc-hd { display:flex; align-items:baseline; gap:10px; margin:22px 0 12px; }
+  .sxc-hd b { font-size:13.8px; color:#20242a; }
+  .sxc-hd span { font-size:12.2px; color:#8b9199; }
+</style>
 </head>
 <body>
 

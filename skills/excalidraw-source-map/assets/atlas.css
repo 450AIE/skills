@@ -98,6 +98,9 @@
   .shot-bar .dots i:nth-child(3) { background:#28c840; }
   .shot-bar .fp { font:11.8px/1.5 ui-monospace,Consolas,monospace; color:#b6bfcb;
                   overflow-wrap:anywhere; }
+  /* 字段注释卡的顶栏：左边是结构名（不是文件），右边才是文件:行 */
+  .shot-bar .sfn { font:600 13px/1.5 ui-monospace,Consolas,monospace; color:#e6ebf2;
+                   letter-spacing:.2px; overflow-wrap:anywhere; }
   .shot-bar .rg { margin-left:auto; flex:none; font:11px/1.4 ui-monospace,Consolas,monospace;
                   color:#8a939f; border:1px solid #363c45; border-radius:999px; padding:2px 9px; }
   /* font-size:0 吃掉 .l 之间的换行符：<pre> 默认保留空白，两个 block 之间的 "\n"
@@ -119,6 +122,10 @@
   pre.sx .l.dim { opacity:.5; }
   pre.sx .l.gap::before { content:"⋯"; color:#6b7280; }
   pre.sx .l.gap { color:#6b7280; }
+  /* 字段注释卡（.sxf）用：注释由 render_struct.py 按字段插进来，不是源码里的行。
+     所以既不推进行号计数器，也不画行号——代码行的行号必须还是原文的行号。 */
+  pre.sx .l.nt { counter-increment:none; color:#7fbc7f; }
+  pre.sx .l.nt::before { content:""; }
   pre.sx .k { color:#c678dd; }   /* 关键字 */
   pre.sx .s { color:#98c379; }   /* 字符串 */
   pre.sx .c { color:#6a9955; }   /* 注释 */

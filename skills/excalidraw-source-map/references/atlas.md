@@ -11,6 +11,8 @@
 
 ```
 <nav>            章节入口，一行铺开；不要图例、不要标语
+                 ——必须是 body 第一块（在 <header> 之前），sticky 常驻
+<header>         标题 + 一句话出处；滚走就滚走，不 sticky
 <main>
   <article id="primer">   00 前置总览：只讲「这东西由几个部分组成」
   <article id="trace">    01 主链路：一次调用怎么走完
@@ -96,6 +98,7 @@
 | 多角色 + 有先后：谁先调谁 | `.seq` 时序图（`render_sequence.py`） | 用流程条硬凑顺序 |
 | 真实代码，且行号可回查 | `.shot` + `pre.sx`（`source-shots.md`） | `pre.code` 手抄 |
 | 对象里套对象、字段从哪来 | `.ns`（`structure-views.md`） | 一张平铺字段表 |
+| 字段谁写、谁读、什么时候清 | `.sxf` 字段注释卡（`render_struct.py`） | 只给树和表，读者自己猜语义 |
 | 一段连续区间被切成几份 | `.segs`（比例条）或 SVG 条带 | 三个圆点 + 箭头 |
 | 两个方案对照 | `table.cmp`（第一列是维度） | 两段并列散文 |
 | 分支/分叉/时序 | 内联 SVG（`diagrams.md`） | `<pre>` 里画 ASCII |

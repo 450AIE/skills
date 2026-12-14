@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
 description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十维（执行链路、数据结构、插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.2.1
+version: 3.3.0
 ---
 
 # 源码图集
@@ -57,7 +57,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 
 ---
 
-## 视觉系统：五类组件，一套交互
+## 视觉系统：七类组件，一套交互
 
 | 要表达 | 组件 | 生成方式 |
 |---|---|---|
@@ -65,17 +65,24 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 | 包含关系：谁装在谁里面 | `.ns` 嵌套树 | `scripts/render_tree.py` |
 | 跨角色顺序：谁先调谁 | `.seq` 时序图 | `scripts/render_sequence.py` |
 | 真实代码：哪一行生效 | `.shot` + `pre.sx` | `scripts/slice_source.py` |
+| **字段级：这个字段谁写、谁读、什么时候清** | `.sxf` 字段注释卡 | `scripts/render_struct.py` |
 | **同一份数据在 N 个时刻** | 场景推演页 | `scripts/build_scene.py` |
 
-五条硬约束：
+六条硬约束：
 
 1. **每个要点前面必须有一条 `.flw`**。读者先看现象，再看源码。
 2. **一条 `.flw` 至少 3 个主框、至少一处分组或分叉，每行都要有旁注。** 只有「入口 → 出口」两格的流程条
    等于一行表格，读者读完不知道中间发生了什么。主干超过 6 环时用 `.flw-grp` 把循环框出来。
-3. **数据结构必须有一棵 `.ns`**，最多 3 层；字段表只能补充。
+3. **数据结构必须有一棵 `.ns`，外加至少一张 `.sxf` 字段注释卡**，最多 3 层；字段表只能补充。
+   树讲「谁装在谁里面」，表讲「可变不可变」，**字段卡讲「谁写、谁读、什么时候清」**——
+   三样各答一问，缺了字段卡，读者还是得自己把源码读一遍才知道某个字段意味着什么。
+   卡里切的是真源码（`render_struct.py` 按行号取行），注释是插进去的，每个字段两行。
 4. **凡两个以上角色 + 有先后**，用时序图；角色名写源码标识符，中文作用放下面小字。
 5. **大图必须能放大、能拖动、能全屏、能退出全屏**（按钮 + Esc）。统一用 `.viewer[data-zoom]`，
    `scripts/build_page.py` 注入的 `atlas.js` 会自动补控件，**不要手写按钮**。
+
+还有一条位置约束：**`<nav>` 必须是 `<body>` 的第一块，`<header>` 在它下面**。
+顶栏 `position:sticky` 常驻，标题是正文的一部分——顺序写反，读者一往下读就没有章节入口了。
 
 另有一条贯穿全页的约束：**链路环号 = 源码卡 = 场景推演步号**。第 1 节写「④ 写回日志」，
 源码卡就必须是那一步的函数，推演第 4 帧就必须是写完之后的样子。三处不同号，读者每次都要重找位置。
@@ -143,6 +150,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    python scripts/render_tree.py     --in tree.json --out tree.html
    python scripts/render_sequence.py --in seq.json  --out seq.html
    python scripts/render_sxchain.py  --in chain.json --out chain.html   # 源码链
+   python scripts/render_struct.py   --in struct.json --out struct.html # 字段注释卡
    ```
    JSON 的字段说明在每个脚本的 docstring 里；改样式改 `assets/atlas.css`，不要改生成结果。
    源码链紧贴流程条放（中间不隔说明段），环号取同一条流程条的 `.flw-num`，
@@ -234,6 +242,9 @@ git push origin main
   图在宽容器里被裁、要写 `max-width` 补丁，是 `atlas.js` 的 fit 有问题，修 fit，不要在页面里打补丁。
 - **流程条环号断裂或重号 → 未完成。** 环号是正文「第 N 环」、源码卡、推演步号三处的接头，
   从 1 连续编号；主框有几个就编几个。
+- **数据结构章只有树和表、没有 `.sxf` 字段注释卡 → 未完成。** 读者读到「`byId: Map<string, SessionEntry>`」
+  仍然不知道谁往里塞、什么时候读、失败时谁负责回滚。一段代码值不值钱，全看那两行注释。
+- **顶栏写在 `<header>` 后面 → 未完成。** 滚动后章节入口消失，读者只能一路拉回顶部。
 - **`.scene-cta` 指向的页面不存在 → 未完成。** 读者点进去是 404。
 - **推演页没有回图集的按钮 → 未完成。** 独立页只有「上一步/下一步」，读者走完就卡在那一页，
   只能按浏览器后退，还不一定退回原来那一条流程条。按钮由 `build_scene.py` 按 JSON 的 `back` 填。
@@ -274,6 +285,7 @@ git push origin main
 | `references/scene-walkthrough.md` | **做场景推演时**：字段表、粒度、快照放什么、验收四问 |
 | `references/sx-chain.md` | **把源码串成链路时**：环号规则、切片方式、验收五问 |
 | `assets/scene-template.html` · `scripts/build_scene.py` | 场景推演的模板与生成器（数据驱动，不手写 HTML） |
+| `scripts/render_struct.py` | **字段注释卡**：给结构切片、逐字段压注释，产出 `figure.sxf` |
 | `references/deep-dive.md` | **仅当读者卡住、要求举例/讲透时**：专题骨架与素材分工 |
 | `references/design-tokens.md` · `layout-patterns.md` · `scene-format.md` · `variants.md` | 只在走路线 B（Excalidraw 画布）时 |
 | `references/pitfalls.md` | 交付前自查对照 |
@@ -312,6 +324,10 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 | `flw-number` | 流程条环号断裂、重号，或主框数与环号数不一致 |
 | `scene-link` | `.scene-cta` 指向的推演页不存在或不是 `build_scene.py` 产物 |
 | `scene-back` | 推演页没有回图集的按钮、按钮 href 是 `#`、或指向的页面不存在 |
+| `harness-struct` | 数据结构章没有 `.sxf` 字段注释卡：树和表都不回答「谁写这个字段」 |
+| `struct-density` | 字段卡注释少于代码行的 35%：只注一半，读者仍要自己读代码 |
+| `struct-size` | 字段卡切了 60 行以上源码：该用 `skip` 只留关键字段 |
+| `topbar-first` | 顶栏写在 `<header>` 后面：滚动后没有章节入口 |
 | `scene-steps` | 推演少于 8 步，看不出结构怎么变 |
 | `sx-chain` | 流程条有环号但没有源码链，或链的环号与流程图对不上 |
 | `css-font` | 样式里字号 < 11px（`kf-tag` 折叠控件除外） |

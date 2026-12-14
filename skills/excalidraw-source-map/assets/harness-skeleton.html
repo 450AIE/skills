@@ -18,20 +18,15 @@
     .seq     时序图       ← scripts/render_sequence.py（自带 viewer）
     .shot    源码截图     ← scripts/slice_source.py（真实行号）
 
-  每个要点前面必须有一张 .flw；数据结构章节必须有一棵 .ns；
+  每个要点前面必须有一张 .flw；数据结构章节必须有一棵 .ns + 一张字段注释卡（.sxf）；
   多角色 + 有先后（fork / subagent / 日志 / 压缩 / 工具审批）用时序图。
+
+  <nav> 必须是 <body> 里的第一块，<header> 在它下面：顶栏粘在视口顶部常驻，
+  标题是正文的一部分，滚走就滚走。反过来写，读者往下读时就没有章节入口了。
 -->
 <!-- @atlas:css -->
 </head>
 <body>
-
-<header>
-  <h1>__REPO__ 的 agent harness：按十维读</h1>
-  <div class="sub">
-    基于 <code>__REPO__@__SHA__</code> 的真实源码。每个深色块都是<b>按行号从源文件切片</b>的代码，
-    箭头上的红字只解释「为什么走这条路」。先读 <code>00</code> 的十维地图，再挑关心的那一维往下读。
-  </div>
-</header>
 
 <nav>
   <span class="brand">十维</span>
@@ -49,6 +44,15 @@
   <a href="#a39">3.9 并发锁</a>
   <a href="#a310">3.10 回退</a>
 </nav>
+
+<header>
+  <h1>__REPO__ 的 agent harness：按十维读</h1>
+  <div class="sub">
+    基于 <code>__REPO__@__SHA__</code> 的真实源码。每个深色块都是<b>按行号从源文件切片</b>的代码，
+    箭头上的红字只解释「为什么走这条路」。先读 <code>00</code> 的十维地图，再挑关心的那一维往下读。
+  </div>
+</header>
+
 
 <!-- ══════════════════════════════════════════════════════════════
      00 总览：只讲「这台机器由几块组成」，不讲机制
