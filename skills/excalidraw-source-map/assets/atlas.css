@@ -18,6 +18,11 @@
           border:1px solid transparent; white-space:nowrap; }
   nav a:hover { background:#f2f3f5; }
   nav .hint { margin-left:auto; color:var(--muted); font-size:12px; }
+  /* 推演页入口：常驻在顶栏最右。推演页是独立文件，正文里的 .scene-cta 滚过去就没了，
+     读者想「把这一节走一遍」时不该先往上翻。 */
+  nav .scene-jump { margin-left:auto; border-color:#cfe9d9; background:#eef8f1;
+                    color:#0b7a4b; font-weight:600; }
+  nav .scene-jump:hover { background:#e2f3e9; }
 
   /* ── 正文骨架 ───────────────────────────────────────────────── */
   .topic { max-width:1180px; margin:0 auto; padding:0 40px 40px; }

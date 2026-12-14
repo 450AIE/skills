@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
 description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十维（执行链路、数据结构、插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.5.0
+version: 3.6.0
 ---
 
 # 源码图集
@@ -87,6 +87,9 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 还有一条位置约束：**`<nav>` 必须是 `<body>` 的第一块，`<header>` 在它下面**。
 顶栏 `position:sticky` 常驻，标题是正文的一部分——顺序写反，读者一往下读就没有章节入口了。
 
+以及一条入口约束：**推演页的入口要在顶栏常驻一份**（`<a class="scene-jump">`，贴右）。
+正文里的 `.scene-cta` 滚过去就没了，读者读到一半想「把这一节走一遍」，不该先翻回那一节。
+
 另有一条贯穿全页的约束：**链路环号 = 源码卡 = 场景推演步号**。第 1 节写「④ 写回日志」，
 源码卡就必须是那一步的函数，推演第 4 帧就必须是写完之后的样子。三处不同号，读者每次都要重找位置。
 
@@ -147,6 +150,15 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    **代码怎么串成链路 → `.sxchain`**（流程条一有环号，这一项就是必需，不是可选）。选错形状比写错字更伤。
 4. **切片** — 用 `scripts/slice_source.py` 生成源码卡，不手拼；太长用 `scripts/trim_sx.py` 裁。
    留签名、分支条件、状态写入、调用下一跳；简单判断不贴代码，省略写 `.gap` 并说明省掉的是什么。
+   **代码里的注释一律译成中文**：源码是英文的，读者是来读中文的，遇到 `// Outer loop: …`
+   就得停下来翻译一次。先列清单再回填：
+   ```bash
+   python scripts/slice_source.py a.ts --start 186 --end 196 --list-comments   # 出待译 JSON
+   python scripts/slice_source.py a.ts --start 186 --end 196 --zh zh.json --bar # 注释换中文
+   ```
+   `--zh` 只换 `//` 后面的散文，代码、缩进、行号一个不动，`文件:行` 照样能回查。
+   标识符不必译（它就在代码里），但「outer loop」「follow-up messages」这种要译成
+   「外层循环」「追问消息」——半句英文半句中文，读者还是得切一次语言。
 5. **生成图** — 写 JSON，跑脚本，不手摆坐标：
    ```bash
    python scripts/render_flow.py     --in flow.json --out flow.html
@@ -255,6 +267,11 @@ git push origin main
   从 1 连续编号；主框有几个就编几个。
 - **数据结构章只有树和表、没有 `.sxf` 字段注释卡 → 未完成。** 读者读到「`byId: Map<string, SessionEntry>`」
   仍然不知道谁往里塞、什么时候读、失败时谁负责回滚。一段代码值不值钱，全看那两行注释。
+- **源码卡的注释还是英文 → 未完成。** 代码是英文的没问题（标识符就是证据），注释是给人读的；
+  「`// Outer loop: continues when …`」这种原样搬过来，等于让读者在中文页里做一次翻译。
+  用 `slice_source.py --zh` 换掉，行号不动。
+- **推演页的入口只在正文里、顶栏没有 → 未完成。** 正文那张 `.scene-cta` 滚过去就找不到了，
+  顶栏要常驻一个 `.scene-jump`（贴右、绿色），任何位置都能一步跳进沙盘。
 - **字段卡的注释里夹着英文单词 → 未完成。** 「只 push 不删」「leafId 是游标」这种半中半英，
   读者要在两种语言之间来回切一次；字段名下一行就是，注释里再抄一遍只是噪音。
   写「只追加不删」「当前分支末端是游标」。源码自带的英文注解也别留着，让脚本折掉。
@@ -343,6 +360,8 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 | `struct-density` | 字段卡注释少于代码行的 35%：只注一半，读者仍要自己读代码 |
 | `struct-size` | 字段卡切了 60 行以上源码：该用 `skip` 只留关键字段 |
 | `sxf-cn` | 字段卡注释或图注里夹着英文单词：注释要中文直译，字段名下一行就有 |
+| `sx-cn` | 源码卡的注释还是英文：切片时用 `--zh` 译成中文，行号不动 |
+| `nav-scene` | 有 `.scene-cta` 但顶栏没有指向推演页的入口：滚动后读者找不到 |
 | `topbar-first` | 顶栏写在 `<header>` 后面：滚动后没有章节入口 |
 | `scene-steps` | 推演总步数少于 8，看不出结构怎么变 |
 | `sx-chain` | 流程条有环号但没有源码链，或链的环号与流程图对不上 |

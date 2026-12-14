@@ -23,6 +23,10 @@
 
   <nav> 必须是 <body> 里的第一块，<header> 在它下面：顶栏粘在视口顶部常驻，
   标题是正文的一部分，滚走就滚走。反过来写，读者往下读时就没有章节入口了。
+
+  末尾那个 .scene-jump 是推演页入口，贴右、常驻：正文里的 .scene-cta 滚过去就没了，
+  读者读到一半想「把这一节走一遍」，不该先翻回那一节。没有推演页就删掉这一项
+  （lint 的 nav-scene 只查「有 .scene-cta 却没有顶栏入口」）。
 -->
 <!-- @atlas:css -->
 </head>
@@ -43,6 +47,7 @@
   <a href="#a38">3.8 日志</a>
   <a href="#a39">3.9 并发锁</a>
   <a href="#a310">3.10 回退</a>
+  <a class="scene-jump" href="sandbox.html">▶ 沙盘</a>
 </nav>
 
 <header>

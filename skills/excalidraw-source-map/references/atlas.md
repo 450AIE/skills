@@ -12,6 +12,7 @@
 ```
 <nav>            章节入口，一行铺开；不要图例、不要标语
                  ——必须是 body 第一块（在 <header> 之前），sticky 常驻
+                 末尾常驻一个 .scene-jump（▶ 沙盘，贴右绿底）指向推演页
 <header>         标题 + 一句话出处；滚走就滚走，不 sticky
 <main>
   <article id="primer">   00 前置总览：只讲「这东西由几个部分组成」

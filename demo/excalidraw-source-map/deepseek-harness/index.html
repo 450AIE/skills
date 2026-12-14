@@ -1371,8 +1371,8 @@
     <div class="sxc-h"><b>send(message, target, wakeup)</b><span>决定进哪个队列，以及要不要叫醒驱动</span><code>packages/core/agent-loop/src/agent.ts · L167–L173</code></div>
     <pre class="sx" style="counter-reset:ln 166">
 <span class="l">  send(message: UserMessage, target: InboxTarget, wakeup: boolean): <span class="k">void</span> {</span>
-<span class="l">    <span class="c">// Waking input cannot join an aborted activity, so it starts the next turn.</span></span>
-<span class="l">    <span class="c">// Captured before the insertion so a reentrant cancel from a splice observer cannot reclassify it.</span></span>
+<span class="l">    <span class="c">// 唤醒时进来的输入不能并入一个已中止的活动，只能另起一回合。</span></span>
+<span class="l">    <span class="c">// 插入之前先取快照：拼接观察者里如果有重入的取消，改不到这一份判定。</span></span>
 <span class="l">    <span class="k">const</span> wakingAfterAbort = wakeup &amp;&amp; <span class="k">this</span>.phase.kind !== <span class="s">'idle'</span> &amp;&amp; <span class="k">this</span>.phase.abort.signal.aborted</span>
 <span class="l">    <span class="k">const</span> resolvedTarget = wakingAfterAbort ? <span class="s">'next-turn'</span> : target</span>
 <span class="l">    <span class="k">this</span>.inbox.splice(resolvedTarget, Infinity, 0, [message])</span>
@@ -1422,7 +1422,7 @@
     <pre class="sx" style="counter-reset:ln 405">
 <span class="l">    } <span class="k">finally</span> {</span>
 <span class="l">      <span class="k">try</span> {</span>
-<span class="l">        <span class="c">// oxlint-disable-next-line typescript/no-non-null-assertion -- every exit assigns a turn ending</span></span>
+<span class="l">        <span class="c">// 这里关掉「非空断言」的检查：每个出口都会给回合终点赋值。</span></span>
 <span class="l">        <span class="k">this</span>.session.append(<span class="s">'turn/end'</span>, { turn, reason: turnEnds! })</span>
 </pre>
   </div>

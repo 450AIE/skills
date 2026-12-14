@@ -588,6 +588,46 @@ def check_scene_back(path: Path, text: str, rep: Report) -> None:
             "推演页没有回图集的按钮（.scn-back）：读者点进来只能靠浏览器后退")
 
 
+def check_sx_cn(text: str, rep: Report) -> None:
+    """源码卡里的注释一律中文。
+
+    代码保留原文（标识符、关键字），注释是给人读的：读者能把 `while` 当符号跳过去，
+    但跳到一段英文散文就得停下来翻译。源码里的英文注释要在切片时译成中文，
+    行号仍然是原文行号，回查不受影响。每张卡报一条，不逐行刷屏。
+    """
+    for m in re.finditer(r'<pre class="sx"[^>]*>(.*?)</pre>', text, re.S):
+        bad: list[str] = []
+        for c in re.findall(r'<span class="c">(.*?)</span>', m.group(1), re.S):
+            words = re.findall(r"[A-Za-z]{2,}", html.unescape(re.sub(r"<[^>]+>", "", c)))
+            if words:
+                bad.append(words[0])
+        if bad:
+            rep.add("error", line_of(text, m.start()), "sx-cn",
+                    "源码卡的注释还是英文（%s）：读中文图集的人到这儿要切一次语言，"
+                    "切片时把它译成中文，行号不动" % "、".join(list(dict.fromkeys(bad))[:3]))
+
+
+def check_nav_scene(text: str, rep: Report) -> None:
+    """推演页的入口必须常驻顶栏。
+
+    正文里的 `.scene-cta` 是一张卡，滚过去就看不见了；读者读到一半想「把这一节走一遍」，
+    得先往上翻回那一节。顶栏是 sticky 的，把入口放那里，任何位置都能一步跳过去。
+    """
+    cta = re.search(r'<a[^>]*class="scene-cta"[^>]*>', text)
+    if not cta:
+        return
+    hm = re.search(r'href="([^"]+)"', cta.group(0))
+    if not hm:
+        return
+    href = hm.group(1).split("#")[0]
+    nav = re.search(r"<nav\b.*?</nav>", text, re.S)
+    if not nav:
+        return
+    if href and href not in nav.group(0):
+        rep.add("error", line_of(text, cta.start()), "nav-scene",
+                "顶栏没有指向推演页（%s）的入口：它在正文深处，读者滚动后就找不到" % href)
+
+
 def check_sxf_cn(text: str, rep: Report) -> None:
     """字段注释卡里的注释必须全是中文。
 
@@ -633,6 +673,8 @@ def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool 
     check_scene_link(path, text, rep)
     check_scene_kinds(path, text, rep)
     check_scene_back(path, text, rep)
+    check_sx_cn(text, rep)
+    check_nav_scene(text, rep)
     check_sxf_cn(text, rep)
     if harness:
         check_harness(text, rep)

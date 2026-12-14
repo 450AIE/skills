@@ -71,9 +71,30 @@ python scripts/trim_sx.py 页面.html --rg "L2205–L2206" --keep 2205,2206,2241
 
 ---
 
-## 三、注释：写「为什么」，不写「是什么」
+## 三、注释：先译成中文，再写「为什么」
 
-这是整份文档最容易被做坏的一处。对照表：
+**第一件事是把源码里的英文注释译成中文。** 代码保留原文（标识符、关键字是证据），
+`//` 后面的散文是给人读的：读者能把 `while (true)` 当符号跳过去，但遇到
+`// Outer loop: continues when queued follow-up messages arrive after agent would stop`
+就得停下来翻译一次。一页里出现十几处，这一页就有一半时间在读英文。
+
+```bash
+# 1) 列出这一片里所有注释行，产出待译骨架
+python scripts/slice_source.py a.ts --start 186 --end 196 --list-comments
+#    { "187": "Outer loop: continues when queued follow-up messages arrive after agent would stop", ... }
+
+# 2) 填成中文，再回灌
+python scripts/slice_source.py a.ts --start 186 --end 196 --zh zh.json --bar
+#    // 外层循环：代理本该停下时队列里又来了追问消息，就再转一圈
+```
+
+`--zh` 只替换 `//` 后面的文本：代码、缩进、行号全部不动，`文件:行` 照样能回查。
+译的时候把术语也译掉——「outer loop」是「外层循环」，「follow-up」是「追问」，
+「harness」这类没有中文对应的才留原词。半句英文半句中文，读者仍然要切一次语言。
+
+已经在页面里的卡要批量改时，按 `<span class="c">` 的文本做映射替换，别动行号。
+
+**第二件事才是「写什么」。** 对照表：
 
 | 写法 | 评价 |
 |---|---|
@@ -183,6 +204,7 @@ python scripts/slice_source.py src/session/index.ts --start 879 --end 902 \
 |---|---|
 | 整函数 40 行原样贴 | 读者跳读，且不知道该看哪 |
 | 一块卡没有中文注释 | 等于贴了张源码截图，讲解为零 |
+| 源码里的英文注释原样搬进页面 | 中文页里夹一段英文散文，读者每块卡都要翻译一次 |
 | 注释复述代码 | 占位置，还让读者以为自己懂了 |
 | 手写行号 / 手拼 span | 行号漂移、行被合并，而且渲染出来"看着还行" |
 | 跨文件拼一块 | 读者找不到「这一行属于谁」，证据价值归零 |

@@ -17,10 +17,21 @@
     # 只高亮某几行、去掉公共缩进、把整块当成「删除区」
     python slice_source.py a.ts --start 40 --end 52 --cut 41-52 --strip-indent
 
+    # 列出这一片里所有注释行，产出待译的 JSON 骨架（填完再 --zh 传回去）
+    python slice_source.py a.ts --start 186 --end 196 --list-comments
+
+    # 把源码里的英文注释换成中文（行号、代码、缩进全部不动）
+    python slice_source.py a.ts --start 186 --end 196 --zh zh.json --bar
+
 约定
 ----
 起始行号靠 `style="counter-reset:ln {start-1}"` 交给 CSS 计数器，不在行里写数字；
 所以**改一行代码就必须重跑脚本**，不要手工改产出的行号。
+
+注释一律中文：`--list-comments` 列出切片里的注释行（行号 + 英文原文），
+照着填一份 `{"191": "内层循环：处理工具调用和插话消息"}`，再用 `--zh` 传回去。
+代码行原样保留（标识符、关键字是证据），只把 `//` 后面的散文换掉；
+行号与缩进完全不变，`文件:行` 照样能回查。
 
 退出码：0 正常；1 参数/文件错误；2 切片后有超长行（仅在 --strict 时）。
 """
@@ -29,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import re
 import sys
 from pathlib import Path
@@ -129,6 +141,45 @@ def highlight(line: str) -> str:
     return "".join(out)
 
 
+def replace_comment(text: str, zh: str) -> str:
+    """把一行里的注释换成中文，代码部分与缩进原样保留。
+
+    三种形状：整行 `//`、JSDoc 的 ` *`、行尾注释（`foo();  // …`）。
+    换不掉的（这行本来没有注释）返回原样——写错行号的翻译不该把代码改坏。
+    """
+    stripped = text.lstrip()
+    lead = text[: len(text) - len(stripped)]
+    if stripped.startswith("//"):
+        return f"{lead}// {zh}"
+    if stripped.startswith("*"):
+        return f"{lead}* {zh}"
+    if stripped.startswith("#"):
+        return f"{lead}# {zh}"
+    i = text.find("//")
+    if i >= 0:
+        return f"{text[:i].rstrip()}  // {zh}"
+    return text
+
+
+def list_comments(path: Path, start: int, end: int) -> dict[str, str]:
+    """切片里所有注释行 → 待译 JSON 骨架。整行注释才收，行尾注释也收。"""
+    raw = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    out: dict[str, str] = {}
+    for ln in range(start, min(end, len(raw)) + 1):
+        text = raw[ln - 1]
+        if WHOLE_LINE_COMMENT_RE.match(text):
+            body = text.strip()
+            for mark in ("//", "/*", "*", "#"):
+                if body.startswith(mark):
+                    body = body[len(mark):].strip()
+                    break
+            if body and body != "*/":
+                out[str(ln)] = body
+        elif "//" in text:
+            out[str(ln)] = text.split("//", 1)[1].strip()
+    return out
+
+
 def parse_ranges(spec: str | None, sep: str = "-") -> list[tuple[int, int]]:
     """把 `890-895,900` 解析成 [(890,895),(900,900)]。"""
     if not spec:
@@ -172,6 +223,7 @@ def build(
     gaps: list[tuple[int, int]],
     do_highlight: bool,
     strip_indent: bool,
+    zh: dict[int, str] | None = None,
 ) -> tuple[str, list[tuple[int, int]]]:
     raw = path.read_text(encoding="utf-8", errors="replace").splitlines()
     total = len(raw)
@@ -204,6 +256,8 @@ def build(
             continue
 
         text = lines[lineno - start] if lineno - start < len(lines) else ""
+        if zh and lineno in zh:
+            text = replace_comment(text, zh[lineno])
         if len(text) > 100:
             long_lines.append((lineno, len(text)))
 
@@ -242,6 +296,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-highlight", action="store_true", help="只转义，不着色")
     ap.add_argument("--strip-indent", action="store_true", help="去掉公共缩进")
     ap.add_argument("--max-width", type=int, default=100, help="长行阈值，默认 100 字符")
+    ap.add_argument("--zh", help="中文译文表 JSON：{行号: 注释译文}，把英文注释换成中文")
+    ap.add_argument("--list-comments", action="store_true",
+                    help="只列出切片里的注释行，输出待译 JSON 骨架")
     ap.add_argument("--strict", action="store_true", help="有长行时退出码 2")
     ap.add_argument("--out", help="写入文件而不是 stdout")
     args = ap.parse_args(argv)
@@ -250,6 +307,24 @@ def main(argv: list[str] | None = None) -> int:
     if not path.exists():
         print(f"找不到文件：{path}", file=sys.stderr)
         return 1
+
+    if args.list_comments:
+        skeleton = list_comments(path, args.start, args.end)
+        print(json.dumps(skeleton, ensure_ascii=False, indent=2))
+        return 0
+
+    zh: dict[int, str] = {}
+    if args.zh:
+        raw_zh = json.loads(Path(args.zh).read_text(encoding="utf-8"))
+        for k, v in raw_zh.items():
+            ln = int(k)
+            if not (args.start <= ln <= args.end):
+                print(f"--zh 里的 L{ln} 不在切片 L{args.start}–L{args.end} 内", file=sys.stderr)
+                return 1
+            if not str(v).strip():
+                print(f"--zh 里的 L{ln} 是空的：没译就删掉这一条", file=sys.stderr)
+                return 1
+            zh[ln] = str(v).strip()
 
     pre, long_lines = build(
         path,
@@ -262,6 +337,7 @@ def main(argv: list[str] | None = None) -> int:
         parse_ranges(args.gaps),
         not args.no_highlight,
         args.strip_indent,
+        zh,
     )
 
     text = pre
