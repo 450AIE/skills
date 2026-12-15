@@ -346,6 +346,27 @@ def check_harness(text: str, rep: Report) -> None:
         rep.add("error", line_of(text, text.find('id="a311"')), "event-catalog",
                 "3.11 事件时机没有事件名录表（table.evt-table）：逐条列 事件名 / 触发时机（loop 哪一步）/ 核心代码 / 作用（能改 / 能拦 / 只通知）")
 
+    # 3.8 日志：必须贴出日志格式的一条真实记录（<pre> 里含 "type" 与 "timestamp"）。
+    # 只说「JSONL / append-only」不够：读者要知道每行到底存的是消息、事件还是带父指针的树节点。
+    seg38 = section("a38")
+    if seg38:
+        if not re.search(r'<pre[^>]*>(?:(?!</pre>).)*"type"\s*:(?:(?!</pre>).)*"timestamp"\s*:', seg38, re.S):
+            rep.add("error", line_of(text, text.find('id="a38"')), "log-format",
+                    "3.8 日志没有贴出日志样例：<pre> 里要有一条含 \"type\" 与 \"timestamp\" 的真实记录"
+                    "（header 一行、entry 一行），并写清字段含义与 entry 的 type 取值")
+
+    # 3.1 插件：介入点必须落到 loop 源码行（文件:行号），只写「工具执行前」不算
+    seg31 = section("a31")
+    if seg31 and not re.search(r'[\w./-]+\.(?:ts|tsx|js|mjs|py|go|rs):\d+', seg31):
+        rep.add("warn", line_of(text, text.find('id="a31"')), "plugin-loop",
+                "3.1 插件没有给出 loop 的 `文件:行号`：每个介入点要写出 loop 跑到哪几行时插件被调用、此阶段能改什么")
+
+    # 3.4 提示词：必须写「插件能控制哪些 section」（至少出现插件/extension 字样）
+    seg34 = section("a34")
+    if seg34 and not re.search(r'插件|extension|plugin', seg34, re.I):
+        rep.add("warn", line_of(text, text.find('id="a34"')), "prompt-plugin",
+                "3.4 提示词没写「插件能控制哪些 section」：至少列出 promptSnippet → <tools>、promptGuidelines → <rules> 等入口并配示例代码")
+
     # 查看器：必须带 data-zoom，否则 atlas.js 不接管
     for m in re.finditer(r'<div class="viewer"([^>]*)>', text):
         if "data-zoom" not in m.group(1):
