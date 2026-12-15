@@ -313,6 +313,33 @@ def check_harness(text: str, rep: Report) -> None:
             rep.add("error", line, "harness-visual",
                     "%s 这一维没有任何图：纯文字读者只能先啃源码，补一条流程条或一张时序图" % sid)
 
+    # 源码入口：每一维（1、2、3.1–3.10）开头都要有 .src-entry 块，列 1–5 条「符号 — 路径:行号」。
+    # 光有源码切片不够：切片说明「这段怎么跑」，入口回答「这一维从哪个函数读起」。
+    def _article(id_: str) -> str:
+        m = re.search(r'<article[^>]*\bid="%s"' % re.escape(id_), text)
+        if not m:
+            return ""
+        rest = text[m.start():]
+        end = rest.find("</article>")
+        return rest[:end] if end >= 0 else rest
+
+    def _has_src_entry(seg: str) -> bool:
+        return bool(seg) and re.search(r'class="[^"]*\bsrc-entry\b', seg) is not None
+
+    if 'id="trace"' in text and not _has_src_entry(_article("trace")):
+        rep.add("error", line_of(text, text.find('id="trace"')), "src-entry",
+                "第 1 维（整体执行链路）没有「源码入口」（.src-entry）：节首列 1–5 个核心 loop 函数的位置，格式「符号 — 路径:行号」")
+    if 'id="data"' in text and not _has_src_entry(_article("data")):
+        rep.add("error", line_of(text, text.find('id="data"')), "src-entry",
+                "第 2 维（数据结构）没有「源码入口」（.src-entry）：列关键类 / 结构 / 投影函数的位置")
+    for i in range(31, 311):
+        sid = "a%d" % i
+        seg = section(sid)
+        if seg and not _has_src_entry(seg):
+            rep.add("error", line_of(text, text.find('id="%s"' % sid)), "src-entry",
+                    "%s 这一维没有「源码入口」（.src-entry）：节首列 1–5 条「符号 — 路径:行号」；"
+                    "日志这类分散的维度要分开列写日志的函数与日志记录类 / 结构" % sid)
+
     # 查看器：必须带 data-zoom，否则 atlas.js 不接管
     for m in re.finditer(r'<div class="viewer"([^>]*)>', text):
         if "data-zoom" not in m.group(1):

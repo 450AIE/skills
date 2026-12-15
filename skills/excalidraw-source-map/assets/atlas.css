@@ -404,3 +404,16 @@
   table.tinv-m { margin-top:10px; }
   table.tinv-m td:first-child { width:150px; color:var(--ink); font-weight:600; }
   .tinv-foot { margin:8px 0 0; font-size:12.2px; color:var(--muted); line-height:1.8; }
+
+  /* ── 源码入口（.src-entry）─────────────────────────────────────
+     每一维开头的 1–5 条「符号 — 路径:行号」，可点开仓库。它回答「这一维从哪个函数读起」；
+     日志这类分散的维度要分开列「写日志的函数」和「日志记录类 / 结构」。 */
+  .src-entry { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 16px; margin:12px 0 16px;
+               padding:9px 14px; border:1px solid var(--line); border-radius:8px; background:#fbfcfd;
+               font-size:12.8px; line-height:1.85; color:var(--muted); }
+  .src-entry .tt { flex:none; font-weight:700; color:var(--ink); }
+  .src-entry a { color:#185fa5; text-decoration:none; }
+  .src-entry a:hover { text-decoration:underline; }
+  .src-entry a code { color:inherit; background:transparent; padding:0; font-size:12.5px; }
+  .src-entry .loc { color:var(--muted); font-family:ui-monospace,Consolas,"Liberation Mono",monospace;
+                    font-size:11.8px; }
