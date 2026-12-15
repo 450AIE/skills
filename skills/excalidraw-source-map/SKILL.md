@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
-description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十维（执行链路、数据结构、插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.11.0
+description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十一维（执行链路、数据结构、插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退、事件时机）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
+version: 3.12.0
 ---
 
 # 源码图集
@@ -20,11 +20,11 @@ version: 3.11.0
 
 | 入口 / 路线 | 产物 | 什么时候用 |
 |---|---|---|
-| **A · harness 十维页（默认）** | 一个 HTML：00 总览 + 十维正文，含源码卡、嵌套树、流程条、时序图 | 被分析的是 agent harness / agent 框架 |
-| **A′ · 通用图集页** | 同上，但按「链路清单」组织，不套十维 | 渲染引擎、编译器、网络库等非 harness 项目 |
+| **A · harness 十一维页（默认）** | 一个 HTML：00 总览 + 十一维正文，含源码卡、嵌套树、流程条、时序图 | 被分析的是 agent harness / agent 框架 |
+| **A′ · 通用图集页** | 同上，但按「链路清单」组织，不套十一维 | 渲染引擎、编译器、网络库等非 harness 项目 |
 | **B · Excalidraw 画布** | `.excalidraw` + PNG/SVG | 明确要求白板/手绘风，或只想要一张全景图 |
 
-A 的规范：`references/harness-lenses.md`（十维）+ `references/visual-system.md`（技术栈与组件）+
+A 的规范：`references/harness-lenses.md`（十一维）+ `references/visual-system.md`（技术栈与组件）+
 `atlas.md`（页面）· `source-shots.md`（源码卡）· `structure-views.md`（嵌套结构）· `diagrams.md`（SVG）·
 `sandbox.md`（可跑示例）· `scene-walkthrough.md`（场景推演）· `sx-chain.md`（源码链）。
 B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-format.md` · `variants.md`，校验用 `scripts/verify_excalidraw.py`。
@@ -33,9 +33,9 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 
 ---
 
-## 十维：harness 的固定分析角度
+## 十一维：harness 的固定分析角度
 
-分析 harness 时，这十维就是页面骨架。**缺一维视为未完成**；每一维都要有「一句话结论 + 一张图 + 一块源码 + 源码入口」。
+分析 harness 时，这十一维就是页面骨架。**缺一维视为未完成**；每一维都要有「一句话结论 + 一张图 + 一块源码 + 源码入口」。
 
 | # | 维度 | 必答的核心问题 |
 |---|---|---|
@@ -51,6 +51,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 | 3.8 | 日志 | 写在哪、时机、先入库还是先投影、崩溃怎么恢复 |
 | 3.9 | 并发资源锁 | 多 agent 抢同一资源的手段、粒度、失败行为 |
 | 3.10 | 回退 | 怎么恢复现场；资源不见或被改过怎么办 |
+| 3.11 | 事件时机 | **事件 / 钩子名录：每个事件名 — 触发时机（loop / 会话的哪一步）— 核心代码 — 作用（能不能改 / 拦 / 只通知）**；按「能改能拦」和「只读通知」分组 |
 
 每一维的取证清单、产物要求和常见坑，在 `references/harness-lenses.md`。**不要凭记忆填表**：
 写「没有这个能力」也要给出「查了哪里、为什么判断没有」。
@@ -147,7 +148,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 
 分析在产出之前，图在正文之前，验收在交付之前。**不许跳步，也不许改完就停。**
 
-1. **建十维表** — 用 `references/harness-lenses.md` 的十项，每维先填：有/无、主文件、一句话结论。
+1. **建十一维表** — 用 `references/harness-lenses.md` 的十项，每维先填：有/无、主文件、一句话结论。
    填不出的维度标 `?`，不许猜；猜出来的结论最后一定会被源码打脸。
 2. **逐维取证** — 按每一维的「取证清单」找符号，记 `文件:行号`。四类切口：注册/装配点、公共 API、
    框架回调、状态变更。异步处标断点（`await` 前后是两段）。判断「没有这个能力」也要留下查过的位置。
@@ -177,7 +178,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    JSON 的字段说明在每个脚本的 docstring 里；改样式改 `assets/atlas.css`，不要改生成结果。
    源码链紧贴流程条放（中间不隔说明段），环号取同一条流程条的 `.flw-num`，
    代码从源文件切片、写真实 `start` 行号。规范见 `references/sx-chain.md`。
-6. **组装页面** — 复制 `assets/harness-skeleton.html`，按十维填内容；把第 5 步的片段贴到对应
+6. **组装页面** — 复制 `assets/harness-skeleton.html`，按十一维填内容；把第 5 步的片段贴到对应
    `<!-- @flow: … -->` 占位处。非 harness 项目用 `assets/atlas-skeleton.html`，按链路清单组织。
 7. **做场景推演** — 第 1 维必须有，而且**至少三个场景**：
    `kind: "turn"`（一条消息走完循环）、`kind: "tool"`（一次工具调用）、`kind: "compact"`（一次上下文压缩）。
@@ -269,6 +270,9 @@ git push origin main
 - **每一维没有「源码入口」块 → 未完成。** 在节首放 `<p class="src-entry">`：1–5 条 `符号名 — 路径:行号`
   （能带仓库链接就带）。整体链路给核心循环函数，fork / subagent 给对应函数；日志这类分散的维度，
   必须同时给出「写日志的函数」和「日志记录类 / 结构」两处位置。只写文件名、不写行号，或只写一句「见源码」不算。
+- **没有 3.11「事件时机」→ 未完成。** 逐条列出全部扩展事件：**事件名 + 触发时机（loop / 会话的哪一步）+ 核心代码**
+  （2–4 行就够，不用贴完整实现）+ **作用**（能不能改值 / 拦下 / 只是通知）。按「能改能拦」与「只读通知」分组，
+  放一张 `table.evt-table`；只列插件钩子表、不列事件名不算。
 - **第 1 维没有场景推演页 → 未完成。** 流程条说「做了什么」，推演说「做完之后现场是什么样」，两样缺一读者拼不出全貌。
 - **推演页只有一个场景 → 未完成。** 至少 turn / tool / compact 三个；只讲主路径，读者遇不到分支。
 - **中栏没有 `src` → 未完成。** 贴了代码却不说是哪个文件的哪几行，读者没法回查，也没法判断是不是这一段生效。
@@ -327,7 +331,7 @@ git push origin main
 
 | 文件 | 什么时候读 |
 |---|---|
-| `references/harness-lenses.md` | **分析 harness 的第一件事**：十维的必答问题、取证清单、产物要求、常见坑 |
+| `references/harness-lenses.md` | **分析 harness 的第一件事**：十一维的必答问题、取证清单、产物要求、常见坑 |
 | `references/visual-system.md` | 选组件、定字号、查查看器行为、避免反模式 |
 | `references/analysis-playbook.md` | 非 harness 项目的第一件事：取证切口、链路清单、节点粒度、分层拆图 |
 | `references/atlas.md` | 起页面、定章节形状、选组件、渐进式披露的具体写法 |
@@ -344,7 +348,7 @@ git push origin main
 | `references/deep-dive.md` | **仅当读者卡住、要求举例/讲透时**：专题骨架与素材分工 |
 | `references/design-tokens.md` · `layout-patterns.md` · `scene-format.md` · `variants.md` | 只在走路线 B（Excalidraw 画布）时 |
 | `references/pitfalls.md` | 交付前自查对照 |
-| `assets/harness-skeleton.html` | **harness 起手复制**：十维骨架 + 四类组件实例 + 注入占位 |
+| `assets/harness-skeleton.html` | **harness 起手复制**：十一维骨架 + 四类组件实例 + 注入占位 |
 | `assets/atlas-skeleton.html` · `assets/atlas.css` · `assets/atlas.js` | 通用骨架；样式与查看器交互（由 build_page 注入） |
 | `assets/chains-template.md` | 非 harness 项目的链路清单模板（动笔前必须填） |
 | `assets/template-minimal.excalidraw` · `assets/viewer.html` | 路线 B 的起手模板与查看器 |
@@ -359,7 +363,7 @@ git push origin main
 
 ```bash
 python scripts/build_page.py --in <页面.html> --check   # 样式与查看器脚本已内联？
-python scripts/lint_atlas.py <页面.html> [--harness]    # 标签配对/死锚点/编号漂移；--harness 另查十维与组件
+python scripts/lint_atlas.py <页面.html> [--harness]    # 标签配对/死锚点/编号漂移；--harness 另查十一维与组件
 python scripts/probe_page.py <页面.html> --id <篇> --out-dir /tmp/probe
 python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --height 3000
 ```
@@ -367,7 +371,7 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 截图至少看四处：**第一张源码卡**（行号是否对齐）、**任意一张 SVG / 时序图**（文字是否压框、标签是否重叠）、
 **任意一棵 `.ns`**（第三层是否还看得清）、**一个 `.viewer`**（点全屏 → 拖动 → 点「退出全屏 ✕」，三件事都要成）。
 
-`--harness` 会检查：十维的节是否齐全、每节是否有图、数据结构是否有嵌套树、
+`--harness` 会检查：十一维的节是否齐全、每节是否有图、数据结构是否有嵌套树、
 每个 `<svg>` 是否有 `viewBox`、查看器是否带 `data-zoom` 且能退出。缺项直接判失败，不要手改断言去绕。
 
 它还会拦六类「生成时看不出、事后才暴露」的问题，都按 error 报：
@@ -392,7 +396,8 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 | `sx-chain` | 流程条有环号但没有源码链，或链的环号与流程图对不上 |
 | `css-font` | 样式里字号 < 11px（`kf-tag` 折叠控件除外） |
 | `svg-font` | 折算到页面宽后等效字号 < 11px，一张图报一次，不逐条报 |
-| `src-entry` | 某一维（1、2、3.1–3.10）没有 `.src-entry` 源码入口块：读者不知道该从哪个函数读起 |
+| `src-entry` | 某一维（1、2、3.1–3.11）没有 `.src-entry` 源码入口块：读者不知道该从哪个函数读起 |
+| `event-catalog` | 3.11 事件时机没有 `table.evt-table` 事件名录（事件名 / 触发时机 / 核心代码 / 作用） |
 
 路线 B 用：
 

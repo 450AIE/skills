@@ -259,7 +259,7 @@ def check_harness(text: str, rep: Report) -> None:
     这些不是风格问题：缺一条流程条，读者就得先啃源码；缺一棵嵌套树，
     数据结构那一章就只剩字段表。查看器没有 data-zoom 则全屏/拖动全失效。
     """
-    dims = ["3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8", "3.9", "3.10"]
+    dims = ["3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8", "3.9", "3.10", "3.11"]
     for d in dims:
         if not re.search(r'<span class="n"[^>]*>\s*%s\s*</span>' % re.escape(d), text):
             rep.add("error", 0, "harness-dim", "缺 3.%s 这一维" % d.split(".")[1])
@@ -301,7 +301,7 @@ def check_harness(text: str, rep: Report) -> None:
                     "关键结构要切真源码、逐字段注「谁写 / 谁读」，用 render_struct.py 生成")
 
     # 3.1–3.10 每一维：至少有一条流程条或一张时序图
-    for i in range(31, 311):
+    for i in range(31, 312):
         sid = "a%d" % i
         seg = section(sid)
         if not seg:
@@ -332,13 +332,19 @@ def check_harness(text: str, rep: Report) -> None:
     if 'id="data"' in text and not _has_src_entry(_article("data")):
         rep.add("error", line_of(text, text.find('id="data"')), "src-entry",
                 "第 2 维（数据结构）没有「源码入口」（.src-entry）：列关键类 / 结构 / 投影函数的位置")
-    for i in range(31, 311):
+    for i in range(31, 312):
         sid = "a%d" % i
         seg = section(sid)
         if seg and not _has_src_entry(seg):
             rep.add("error", line_of(text, text.find('id="%s"' % sid)), "src-entry",
                     "%s 这一维没有「源码入口」（.src-entry）：节首列 1–5 条「符号 — 路径:行号」；"
                     "日志这类分散的维度要分开列写日志的函数与日志记录类 / 结构" % sid)
+
+    # 3.11 事件时机：必须有一张事件名录表（table.evt-table），逐条列 事件名 / 触发时机 / 核心代码 / 作用
+    seg311 = section("a311")
+    if seg311 and 'evt-table' not in seg311:
+        rep.add("error", line_of(text, text.find('id="a311"')), "event-catalog",
+                "3.11 事件时机没有事件名录表（table.evt-table）：逐条列 事件名 / 触发时机（loop 哪一步）/ 核心代码 / 作用（能改 / 能拦 / 只通知）")
 
     # 查看器：必须带 data-zoom，否则 atlas.js 不接管
     for m in re.finditer(r'<div class="viewer"([^>]*)>', text):
