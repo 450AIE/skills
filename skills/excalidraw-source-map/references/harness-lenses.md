@@ -277,7 +277,8 @@
 
 **必答**
 
-- 具体实现：同进程新实例、独立进程、还是远端？
+- **默认进程模型：子 agent 默认跑在主进程内，还是新开子进程？** 同进程（新 `Agent` / `AgentSession` 实例）、独立进程（spawn / detached runner）、还是远端；前台与后台各是哪种？
+- 默认值由哪个配置项或哪一行判断决定？另一种模式怎么触发（参数 / 配置 / provider 名）？
 - 并发限制：默认几个、超限是排队还是拒绝、上限按什么分组？
 - 模型配置：继承父 agent 还是单独指定？能否按子 agent 覆盖？
 - 工具与插件：是否被裁剪？子 agent 能不能再派生？
@@ -288,16 +289,18 @@
 
 **取证**
 
-`SubagentRuntime`、`maxActiveSubagents`、`maxDepth`、provider（in-process / fork / acp）、
+子 agent 的创建调用——同进程看 `createAgentSession` / `agents.create`，新进程看 `spawn` / `child_process`；
+`SubagentRuntime`、`maxActiveSubagents`、`maxDepth`、provider（in-process / fork / acp）、默认开关（如 `asyncByDefault`）、
 子 agent 的 prompt 注入点、结果回传的消息构造。
 
 **产物**
 
-一张时序图（父 → 运行时 → 子 → 工具 → 回传）；一张「继承 / 覆盖 / 禁止」三列的表。
+一张时序图（父 → 运行时 → 子 → 工具 → 回传）；一句写明「默认主进程内 / 新开子进程」的结论并带源码行号；一张「继承 / 覆盖 / 禁止」三列的表。
 
 **坑**
 
-- 说「子 agent 是独立进程」——多数 harness 是同进程异步任务，只有容器型才隔离。
+- **只写「同进程或独立进程」不下结论**：必须回答默认是哪种、另一种怎么触发、判据在源码哪一行。两种都常见——同进程看 `ctx.agents.create` / `createAgentSession`，新进程看 `spawn()` / `child_process`。
+- 说「同进程 = 共享上下文」：同进程的子 agent 通常仍是自己的会话与消息，共享的只是进程与权限面；独立进程也不等于沙箱。
 - 不写「子 agent 能不能再开子 agent」：这决定会不会指数爆炸。
 - 忘记「子 agent 的上下文从哪来」：全量继承、摘要、还是任务简报。
 
