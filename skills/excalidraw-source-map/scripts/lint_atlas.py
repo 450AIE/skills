@@ -354,6 +354,14 @@ def check_harness(text: str, rep: Report) -> None:
             rep.add("error", line_of(text, text.find('id="a38"')), "log-format",
                     "3.8 日志没有贴出日志样例：<pre> 里要有一条含 \"type\" 与 \"timestamp\" 的真实记录"
                     "（header 一行、entry 一行），并写清字段含义与 entry 的 type 取值")
+        # 写入时机：必须用拼合的源码代码块（// 1. // 2. …）+ 写出 entry 的 JSON 对象代码块，不能只给文字表
+        if "写入时机" in seg38:
+            if "// 1." not in seg38:
+                rep.add("warn", line_of(text, text.find('id="a38"')), "log-timing-code",
+                        "3.8 的写入时机没有拼合代码块（// 1. … // 2. …）：贴核心几行真实源码，多段函数拼在同一张代码卡里，不要用文字表格")
+            if not re.search(r'<pre class="code[^"]*">\s*\{', seg38, re.S):
+                rep.add("warn", line_of(text, text.find('id="a38"')), "log-timing-code",
+                        "3.8 没把写出的 entry 贴成 JSON 对象代码块（<pre class=\"code\"> 里以 { 开头）：不要写成 type:\"message\" 这种散文")
 
     # 3.1 插件：介入点必须落到 loop 源码行（文件:行号），只写「工具执行前」不算
     seg31 = section("a31")
