@@ -108,14 +108,20 @@ python scripts/slice_source.py a.ts --start 186 --end 196 --zh zh.json --bar
 三条可操作的规则：
 
 1. **每行注释回答一个「如果删了会怎样」。**答不上来，这行不值得注释。
-2. **注释放在行尾**（`//` 对齐到第 60–70 列），不要单独占一行——单独一行会把 20 行撑成 30 行。
+2. **解释性注释一律写在代码上方**（单独一行、与被注释代码同缩进）；**行尾 `//` 只留给「值展示」**：
+   只有当这一行是变量 / 赋值、注释是在强调这个变量的值（枚举、取值范围、示例值）时才放右侧，例如
+   `const next = yield* advanceToStep()  // Ready / Complete / Moved / Reloaded`。
+   语句（`if` / `for` / 调用 / `return` / 发布事件）的做什么、为什么、触发哪个钩子或事件，全部写到上一行，禁止挂在行尾。
 3. **用编号 ①②③ 串因果**：代码里 `①` 对应图注里的「① 唯一的提前返回」。读者靠编号把「你说的」和「代码写的」对上。
 
-注释过长时**不要硬塞行尾**，宁可占一整行：
-
 ```html
-<span class="l"><span class="c">  // 这一整行只讲一件事：为什么这里不能 await</span></span>
-<span class="l">  <span class="k">this</span>.<span class="f">append</span>(event)   <span class="c">// 先落盘，再通知——反了会丢事件</span></span>
+<!-- 差：解释挂在语句行尾 -->
+<span class="l"><span class="k">yield*</span> bus.<span class="f">publish</span>(Event.StepEnded)   <span class="c">// 有 finish 才发，消费方靠它算用量</span></span>
+
+<!-- 好：解释写在上一行；行尾只留给变量的值 -->
+<span class="l"><span class="c">// 有 finish 才发：消费方靠它算用量</span></span>
+<span class="l"><span class="k">yield*</span> bus.<span class="f">publish</span>(Event.StepEnded)</span>
+<span class="l"><span class="k">const</span> next = <span class="k">yield*</span> <span class="f">advanceToStep</span>()   <span class="c">// Ready / Complete / Moved / Reloaded</span></span>
 ```
 
 ---
@@ -206,6 +212,7 @@ python scripts/slice_source.py src/session/index.ts --start 879 --end 902 \
 | 一块卡没有中文注释 | 等于贴了张源码截图，讲解为零 |
 | 源码里的英文注释原样搬进页面 | 中文页里夹一段英文散文，读者每块卡都要翻译一次 |
 | 注释复述代码 | 占位置，还让读者以为自己懂了 |
+| 解释、原因、事件说明挂在语句行尾 | 读者以为行尾只是顺手备注，跳过它；右侧只该出现变量的值 |
 | 手写行号 / 手拼 span | 行号漂移、行被合并，而且渲染出来"看着还行" |
 | 跨文件拼一块 | 读者找不到「这一行属于谁」，证据价值归零 |
 | 只高亮不解释 | 蓝色那行做了什么，得由批注/图注说 |
