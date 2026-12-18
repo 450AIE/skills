@@ -8,7 +8,7 @@
 
 一个 Agent Skill：让 AI 在分析框架/库源码时，**先读懂再产出**——先列链路清单，再把真实代码按 `文件:行号` 切成截图，配上嵌套结构树、表层流程条、时序图、能跑的沙盒和可步进的场景推演，组织成一页可按锚点跳转的 HTML 图集。
 
-分析 **agent harness / agent 框架**时，默认按**固定十维**走：执行链路、数据结构、插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退。每一维的必答问题与取证清单在 `references/harness-lenses.md`，缺一维视为未完成。
+分析 **agent harness / agent 框架**时，默认按**固定十维**走：执行链路、数据结构、插件、工具和权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退。每一维的必答问题与取证清单在 `references/harness-lenses.md`，缺一维视为未完成。
 
 质量 90% 由分析决定。所以技能前半段是**怎么取证、怎么列链路、怎么判断切多细**，后半段才是组件与排版。跳过前半段，做得再精细也只是把错误的链路摆得更漂亮。
 
@@ -43,6 +43,7 @@
 | 代码串成链路，环号对齐流程条 | `.sxchain` 源码链 | `render_sxchain.py` |
 | 字段谁写、谁读、什么时候清 | `.sxf` 字段注释卡 | `render_struct.py` |
 | 给了模型哪些工具、各几个 | `.tinv` 工具清单卡 | `render_tools.py` |
+| 有哪些事件、什么时候触发、能改什么 | `table.evt-table` 事件名录 | `render_events.py` |
 | 同一份数据在 N 个时刻 | 场景推演页 | `build_scene.py` |
 
 附加组件：`table.cmp`（对照）、`.note`（一句必记）、`.segs`（区间比例）、`.hook`（生效点）、`.pp-fold`（小知识折叠）。
@@ -112,6 +113,7 @@ references/
   scene-walkthrough.md        场景推演：三个场景、字段表、三栏版式、验收六问
   sx-chain.md                 源码链：环号规则、切片方式、验收五问
   deep-dive.md                按需专题：触发信号、6 节骨架、素材分工、验收
+  plugin-chapter.md           3.1 插件章固定编排：能力表、真实接口结构块、分组联动示例与生成脚本
   design-tokens.md            画布路线的色值/字号/留白
   layout-patterns.md          画布路线：排布、走位、卡片数量
   scene-format.md             .excalidraw JSON 字段、图片挂载、双向绑定
@@ -122,6 +124,10 @@ scripts/
   render_flow.py              JSON → .flw 表层流程条
   render_tree.py              JSON → .ns 嵌套结构树
   render_sequence.py          JSON → 内联 SVG 时序图（自带可缩放全屏查看器）
+  render_events.py            JSON → 3.11 事件名录表（固定 3 列、源码链接在名称下）
+  render_plugin_caps.py       JSON → 3.1 插件能力表（固定 3 列、源码链接在名称下）
+  render_fields_block.py      JSON → 真实接口字段结构块（逐字段上方中文注释 + 高亮）
+  render_code_block.py        JSON → 手写示例代码块（TS / JS / JSON 语法高亮，保留缩进）
   slice_source.py             按 文件:行号 切片 → 直接产出 pre.sx（自动转义/着色/行号/gap）
   probe_page.py               从大页面抽出单篇 → 独立探针页（避免 #anchor 白屏）
   shoot.py                    无头截图 + 裁切（自动探测 Chrome/Edge）

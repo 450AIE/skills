@@ -8,7 +8,9 @@
   harness-skeleton —— 分析 agent harness / agent 框架时的起手页。
   ────────────────────────────────────────────────────────────────
   1. 整份复制，改 <title>、<h1>、.sub 里的仓库与提交号。
-  2. 填十个维度：每维先写「一句话结论」，再补可视化，最后贴源码。
+  2. 填十一维：每维先写「一句话结论」，再补可视化，最后贴源码。
+     例外：3.7 subagent 不发源码卡 / 代码片段，保留时序图 + 12 行表层控制表（依据列全部源码链接）；
+     3.10 回退只写策略说明 + 情况列表，不补可视化、不贴源码。
   3. 生成后跑：python scripts/build_page.py --in 本文件 --out 成品.html
      —— 它会把 assets/atlas.css 与 assets/atlas.js 内联进来，产物是单文件。
 
@@ -19,7 +21,11 @@
     .shot    源码截图     ← scripts/slice_source.py（真实行号）
 
   每个要点前面必须有一张 .flw；数据结构章节必须有一棵 .ns + 一张字段注释卡（.sxf）；
-  多角色 + 有先后（fork / subagent / 日志 / 压缩 / 工具审批）用时序图。
+  多角色 + 有先后（fork / subagent / 压缩 / 工具审批）用时序图。
+  3.8 日志例外：必须用 scripts/render_log_timeline.py 生成 figure.dia.logtl 竖向日志时序图
+  （中间动作框 + 向下箭头 + 左侧同步/异步写库标注），不要用横版 .seq / .flw / 源码链路；
+  日志类型目录用 scripts/render_log_catalog.py（div.logcat，每个类型带通俗 explain，多项场景用竖排有序列表）；
+  讲重启恢复 / 日志转模型消息必须用 scripts/render_conversion_sandbox.py 三栏转换沙盒（div.csb）。
 
   <nav> 必须是 <body> 里的第一块，<header> 在它下面：顶栏粘在视口顶部常驻，
   标题是正文的一部分，滚走就滚走。反过来写，读者往下读时就没有章节入口了。
@@ -38,7 +44,7 @@
   <a href="#trace">1 执行链路</a>
   <a href="#data">2 数据结构</a>
   <a href="#a31">3.1 插件</a>
-  <a href="#a32">3.2 工具权限</a>
+  <a href="#a32">3.2 工具和权限</a>
   <a href="#a33">3.3 沙箱</a>
   <a href="#a34">3.4 提示词</a>
   <a href="#a35">3.5 压缩</a>
@@ -92,15 +98,15 @@
       <tr><td>1 执行链路</td><td>一次输入怎么跑到收尾，中途从哪几个口子退出</td><td>流程条 + 出口表</td></tr>
       <tr><td>2 数据结构</td><td>有哪几个核心结构，谁装谁，谁是真相谁是投影</td><td>嵌套树</td></tr>
       <tr><td>3.1 插件</td><td>怎么注册、在循环哪几个点生效、怎么撤</td><td>流程条 + 钩子权限表</td></tr>
-      <tr><td>3.2 工具权限</td><td>一次工具调用过几道关，规则还是模型说了算</td><td>工具清单（分类+数目）+ 时序图 + 权限矩阵</td></tr>
+      <tr><td>3.2 工具和权限</td><td>一次工具调用过几道关，规则还是模型说了算</td><td>工具清单（分类+数目）+ 时序图 + 权限矩阵</td></tr>
       <tr><td>3.3 沙箱</td><td>管哪些操作、越权会怎样</td><td>表 + 进程链</td></tr>
       <tr><td>3.4 提示词</td><td>system 怎么拼、缓存边界在哪、消息有哪几种</td><td>拼装流程条 + 类型表</td></tr>
       <tr><td>3.5 压缩</td><td>何时压、谁来摘要、各类消息怎么处理</td><td>流程条 + 保留表</td></tr>
       <tr><td>3.6 fork</td><td>切点怎么选、日志继承什么、要不要补收尾</td><td>时序图 + 切点表</td></tr>
-      <tr><td>3.7 subagent</td><td>同进程还是跨进程、并发多少、能继承什么</td><td>时序图 + 继承表</td></tr>
-      <tr><td>3.8 日志</td><td>写在哪、什么时候写、模型读的是不是它</td><td>时序图 + 事件表</td></tr>
+      <tr><td>3.7 subagent</td><td>同进程还是跨进程、能派哪些代理、并发多少、权限/续聊/取消</td><td>时序图 + 12 行表层控制表（不发源码卡）</td></tr>
+      <tr><td>3.8 日志</td><td>先说日志组成；再分同步/异步/混合与时机；写在哪、全部落盘类型结构、模型读的是不是它；讲重启恢复时用转换沙盒</td><td>竖向日志时序图 <code>.logtl</code> + 日志类型目录 <code>.logcat</code> + 转换沙盒 <code>.csb</code> + 事件表</td></tr>
       <tr><td>3.9 并发锁</td><td>多 agent 抢同一资源时，粒度多大、失败怎样</td><td>冲突示意 + 粒度表</td></tr>
-      <tr><td>3.10 回退</td><td>怎么恢复、资源对不上怎么办</td><td>流程条 + 冲突分支表</td></tr>
+      <tr><td>3.10 回退</td><td>先说回退策略与快照怎么存；再列：回到哪个快照版本 / 用户改过 / 用户删过 / 新增文件怎么算（不给源码、不画图）</td><td>策略说明 + 情况列表（只要这两样，不画图）</td></tr>
       <tr><td>3.11 事件时机</td><td>有哪些事件、什么时候触发、能改什么</td><td>流程条 + 事件名录 table.evt-table</td></tr>
     </tbody>
   </table>
@@ -274,12 +280,12 @@
       <span class="idx">3 · 要点细化</span>
       <h2>十个决定，决定了这套 harness 的性格</h2>
     </div>
-    <div class="meta">3.1 插件 · 3.2 工具权限 · 3.3 沙箱 · 3.4 提示词 · 3.5 压缩 · 3.6 fork · 3.7 subagent · 3.8 日志 · 3.9 并发锁 · 3.10 回退 · 3.11 事件时机</div>
+    <div class="meta">3.1 插件 · 3.2 工具和权限 · 3.3 沙箱 · 3.4 提示词 · 3.5 压缩 · 3.6 fork · 3.7 subagent · 3.8 日志 · 3.9 并发锁 · 3.10 回退 · 3.11 事件时机</div>
   </div>
 
   <div class="toc">
     <span class="tt">本节</span>
-    <a href="#a31">3.1 插件</a><a href="#a32">3.2 工具权限</a><a href="#a33">3.3 沙箱</a>
+    <a href="#a31">3.1 插件</a><a href="#a32">3.2 工具和权限</a><a href="#a33">3.3 沙箱</a>
     <a href="#a34">3.4 提示词</a><a href="#a35">3.5 压缩</a><a href="#a36">3.6 fork</a>
     <a href="#a37">3.7 subagent</a><a href="#a38">3.8 日志</a><a href="#a39">3.9 并发锁</a>
     <a href="#a310">3.10 回退</a>
@@ -328,7 +334,7 @@
   <div class="note"><p><b>别踩这里</b>：注册成功不等于生效，依赖不满足时插件一直等着。</p></div>
 
   <!-- ── 3.2 ─────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a32"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.2</span>工具与权限：几道关，谁说了算</h3>
+  <h3 class="fl" id="a32"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.2</span>工具和权限：几道关，谁说了算</h3>
   <p><b>一句话结论</b>：__TOOL_CONCLUSION__</p>
   <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
   <div class="flw">
@@ -353,27 +359,43 @@
     </tbody>
   </table>
 
-  <!-- 占位：换成 render_tools.py 的产物：分类 → 工具 → 个数 → 装配来源，个数与合计由脚本算。
-       「一切即插件」的 harness 按官方默认装配逐行数，默认关的 / 按模式开的放 modes；规范见 references/tool-inventory.md -->
+  <!-- 占位：换成 render_tools.py 的产物：默认折叠的注册工具卡（分类 / 工具 / 一句话说明）+ 模式卡，
+       个数与合计由脚本算。「一切即插件」的 harness 按官方默认装配逐行数，默认关的 / 按模式开的放 modes；
+       规范见 references/tool-inventory.md -->
   <figure class="tinv" data-total="8">
-    <div class="tinv-hd"><b>__HARNESS__ 默认装配：8 个内置工具，分 4 类</b><i class="tag">8 个</i><span>口径：默认装配；默认关的、按模式开的放在下表</span></div>
-    <table class="cmp tinv-t">
-      <thead><tr><th>分类</th><th>模型可调用的工具</th><th class="n">个数</th><th>装配来源</th></tr></thead>
-      <tbody>
-        <tr><td>文件读写</td><td><code>read</code> <code>write</code> <code>edit</code></td><td class="n">3</td><td><code>tool-fs</code></td></tr>
-        <tr><td>搜索</td><td><code>glob</code> <code>grep</code></td><td class="n">2</td><td><code>tool-fs-search</code></td></tr>
-        <tr><td>终端</td><td><code>bash</code></td><td class="n">1</td><td><code>tool-bash</code><span class="tinv-cond">Windows 下换成 <code>pwsh</code></span></td></tr>
-        <tr><td>待办</td><td><code>todo_write</code> <code>exit_plan_mode</code></td><td class="n">2</td><td><code>tool-todo</code> · <code>plan-mode</code></td></tr>
-      </tbody>
-      <tfoot><tr><td>合计</td><td>4 类</td><td class="n">8</td><td>逐行相加，不手写</td></tr></tfoot>
-    </table>
-    <table class="cmp tinv-m">
-      <thead><tr><th>模式</th><th>模型直接看到</th><th class="n">入口数</th><th>怎么来的</th></tr></thead>
-      <tbody>
-        <tr><td>标准（默认）</td><td>8 个工具直接可调</td><td class="n">8</td><td><code>tool-registry-native</code>：每个工具一份 <code>schema</code></td></tr>
-        <tr><td><code>PTC</code></td><td>只有 <code>run_code</code> 一个入口</td><td class="n">1</td><td>8 个工具折成脚本绑定，入口数不是绑定数</td></tr>
-      </tbody>
-    </table>
+    <details class="tinv-fold">
+      <summary><b>__HARNESS__ 默认装配：8 个内置工具，分 4 类</b><i class="tag">8 个 · 4 类</i><span class="tinv-sum">按分类列出每个工具和一句说明</span></summary>
+      <div class="tinv-body">
+        <p class="tinv-cap">口径：默认装配；默认关的、按模式开的放在模式下卡。</p>
+        <table class="cmp tinv-t">
+          <thead><tr><th>分类</th><th>工具</th><th>一句话说明</th></tr></thead>
+          <tbody>
+            <tr><td class="tinv-cat" rowspan="3">文件读写<span class="tinv-cnt">3 个</span></td><td class="tinv-tool"><code>read</code></td><td class="tinv-desc">读取文件内容或列出目录</td></tr>
+            <tr><td class="tinv-tool"><code>write</code></td><td class="tinv-desc">新建或覆盖本地文件</td></tr>
+            <tr><td class="tinv-tool"><code>edit</code></td><td class="tinv-desc">按精确文本匹配替换文件内容</td></tr>
+            <tr><td class="tinv-cat" rowspan="2">搜索<span class="tinv-cnt">2 个</span></td><td class="tinv-tool"><code>glob</code></td><td class="tinv-desc">按文件名模式搜索文件路径</td></tr>
+            <tr><td class="tinv-tool"><code>grep</code></td><td class="tinv-desc">按关键字搜索文件内容</td></tr>
+            <tr><td class="tinv-cat" rowspan="1">终端<span class="tinv-cnt">1 个</span><span class="tinv-cond">Windows 下换成 <code>pwsh</code></span></td><td class="tinv-tool"><code>bash</code></td><td class="tinv-desc">执行终端命令并返回输出</td></tr>
+            <tr><td class="tinv-cat" rowspan="2">待办<span class="tinv-cnt">2 个</span></td><td class="tinv-tool"><code>todo_write</code></td><td class="tinv-desc">更新当前会话的待办清单</td></tr>
+            <tr><td class="tinv-tool"><code>exit_plan_mode</code></td><td class="tinv-desc">结束规划阶段并退出计划模式</td></tr>
+          </tbody>
+          <tfoot><tr><td>合计</td><td>8 个工具 · 4 类</td><td>逐行相加，不手写</td></tr></tfoot>
+        </table>
+        <p class="tinv-foot">来源：<code>packages/bundle/base/cordis.patch.yml</code></p>
+      </div>
+    </details>
+    <details class="tinv-fold">
+      <summary><b>模式：同一批工具，模型看到的入口不同</b><i class="tag">2 种</i></summary>
+      <div class="tinv-body">
+        <table class="cmp tinv-m">
+          <thead><tr><th>模式</th><th>模型直接看到</th><th class="n">入口数</th><th>怎么来的</th></tr></thead>
+          <tbody>
+            <tr><td>标准（默认）</td><td>8 个工具直接可调</td><td class="n">8</td><td>每个工具一份 <code>schema</code>，模型逐个调用</td></tr>
+            <tr><td><code>PTC</code></td><td>只有 <code>run_code</code> 一个入口</td><td class="n">1</td><td>8 个工具折成脚本绑定，脚本里用 <code>tools.xxx()</code> 调</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
   </figure>
 
   <!-- ── 3.3 ─────────────────────────────────────────────────── -->
@@ -469,7 +491,7 @@
   </table>
 
   <!-- ── 3.7 ─────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a37"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.7</span>subagent：同进程、几个、能继承什么</h3>
+  <h3 class="fl" id="a37"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.7</span>subagent：默认进程、能派哪些代理、权限 / 续聊 / 取消</h3>
   <p><b>一句话结论</b>：__SUBAGENT_CONCLUSION__</p>
   <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
   <div class="flw">
@@ -486,38 +508,45 @@
     </div>
   </div>
   <!-- @seq: 父 → 运行时 → 子 → 工具 → 回传 -->
+  <!-- 3.7 固定标准：不发源码卡（.shot / pre.sx）也不贴代码片段，直接用大白话在表里解释表层控制策略；
+       依据列全部写成 <a class="srclink" href="src/..."> 源码链接。固定覆盖以下 12 行。 -->
   <table class="cmp wide">
-    <thead><tr><th>维度</th><th>继承父 agent</th><th>可覆盖 / 禁止</th></tr></thead>
+    <thead><tr><th>维度</th><th>子代理怎么来</th><th>依据</th></tr></thead>
     <tbody>
-      <tr><td>模型</td><td>…</td><td>…</td></tr>
-      <tr><td>工具 / 插件</td><td>…</td><td>…</td></tr>
-      <tr><td>沙箱</td><td>…</td><td>…</td></tr>
-      <tr><td>再派生深度</td><td>…</td><td>…</td></tr>
+      <tr><td>进程模型</td><td>…</td><td><a class="srclink" href="src/..."><code>file.ts:12–20</code></a></td></tr>
+      <tr><td>能派哪些代理</td><td>…</td><td><a class="srclink" href="src/..."><code>file.ts:12–20</code></a></td></tr>
+      <tr><td>深度上限</td><td>…</td><td><a class="srclink" href="src/..."><code>file.ts:12–20</code></a></td></tr>
+      <tr><td>模型</td><td>…</td><td><a class="srclink" href="src/..."><code>file.ts:12–20</code></a></td></tr>
+      <tr><td>工具与代理</td><td>…</td><td><a class="srclink" href="src/..."><code>file.ts:12–20</code></a></td></tr>
+      <tr><td>权限</td><td>…</td><td><a class="srclink" href="src/..."><code>file.ts:12–20</code></a></td></tr>
+      <tr><td>工作位置</td><td>…</td><td><a class="srclink" href="src/..."><code>file.ts:12–20</code></a></td></tr>
+      <tr><td>并发</td><td>…</td><td><a class="srclink" href="src/..."><code>file.ts:12–20</code></a></td></tr>
+      <tr><td>结果回传</td><td>…</td><td><a class="srclink" href="src/..."><code>file.ts:12–20</code></a></td></tr>
+      <tr><td>续聊</td><td>…</td><td><a class="srclink" href="src/..."><code>file.ts:12–20</code></a></td></tr>
+      <tr><td>取消</td><td>…</td><td><a class="srclink" href="src/..."><code>file.ts:12–20</code></a></td></tr>
+      <tr><td>自我认知</td><td>…</td><td><a class="srclink" href="src/..."><code>file.ts:12–20</code></a></td></tr>
     </tbody>
   </table>
 
   <!-- ── 3.8 ─────────────────────────────────────────────────── -->
   <h3 class="fl" id="a38"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.8</span>日志：写在哪、什么时候写、模型读什么</h3>
   <p><b>一句话结论</b>：__LOG_CONCLUSION__</p>
-  <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
-  <div class="flw">
-    <div class="flw-row">
-      <div class="flw-st"><b>入口</b></div>
-      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">1</span>这一步在做什么</b><span>条件是什么</span></div></div>
-      <div class="flw-note">下一跳是谁；失败会怎样</div>
-    </div>
-    <div class="flw-conn"><div class="cm"><span class="cl">为什么走到下一步</span></div></div>
-    <div class="flw-row">
-      <div class="flw-st"><b>出口</b></div>
-      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>收尾</b><span>写回哪里</span></div></div>
-      <div class="flw-note">到这里这一维就讲完了</div>
-    </div>
+  <!-- 3.8 日志写入时机：必须用 scripts/render_log_timeline.py 生成 figure.dia.logtl 竖向日志时序图
+       （中间动作框 + 向下箭头 + 左侧引线标注同步/异步写库；不用横版 .seq / .flw / 源码链路）。
+       规范与 JSON 格式见 references/log-timeline.md -->
+  <figure class="dia logtl">
+    <!-- 用 scripts/render_log_timeline.py 生成后替换本注释与占位 figure -->
+  </figure>
+  <div class="logcat">
+    <!-- 日志类型目录：必须用 scripts/render_log_catalog.py 生成后替换本注释与占位 div。
+         左侧全部落盘类型（如 session_message 各类型 + session_part 各分片），右侧代码上方先放通俗 explain
+         （多场景用竖排有序列表），再放字段结构与变种 Tab；整体高度跟随右侧代码，左侧独立滚动。
+         每个字段一行，解释性注释在字段上一行，行尾只写值展示。规范见 references/log-catalog.md -->
   </div>
-  <!-- @seq: append → 内存 → 投影 → 批写 → 磁盘 → 恢复 -->
-  <table class="cmp wide">
-    <thead><tr><th>事件</th><th>谁写</th><th>何时写</th><th>是真实发生的吗</th></tr></thead>
-    <tbody><tr><td><code>turn/start</code></td><td>循环</td><td>同步</td><td>是</td></tr></tbody>
-  </table>
+  <!-- 重启恢复 / 日志→模型消息：按 references/log-chapter.md 固定用三个脚本生成片段并 include：
+       ① 选区窗口 div.lgw（render_log_window.py）
+       ② 转换总览 div.lmap（render_log_conversion_map.py，2×2 卡片 + 竖排有序清单）
+       ③ 三栏转换沙盒 div.csb（render_conversion_sandbox.py，左日志/模型消息、中策略、右最新结构） -->
 
   <!-- ── 3.9 ─────────────────────────────────────────────────── -->
   <h3 class="fl" id="a39"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.9</span>并发资源锁：粒度与失败行为</h3>
@@ -544,34 +573,29 @@
 
   <!-- ── 3.10 ────────────────────────────────────────────────── -->
   <h3 class="fl" id="a310"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.10</span>回退：恢复现场与对不上</h3>
-  <p><b>一句话结论</b>：__ROLLBACK_CONCLUSION__</p>
-  <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
-  <div class="flw">
-    <div class="flw-row">
-      <div class="flw-st"><b>入口</b></div>
-      <div class="flw-mid"><div class="flw-box on"><b><span class="flw-num">1</span>这一步在做什么</b><span>条件是什么</span></div></div>
-      <div class="flw-note">下一跳是谁；失败会怎样</div>
-    </div>
-    <div class="flw-conn"><div class="cm"><span class="cl">为什么走到下一步</span></div></div>
-    <div class="flw-row">
-      <div class="flw-st"><b>出口</b></div>
-      <div class="flw-mid"><div class="flw-box"><b><span class="flw-num">2</span>收尾</b><span>写回哪里</span></div></div>
-      <div class="flw-note">到这里这一维就讲完了</div>
-    </div>
-  </div>
-  <!-- @flow: 选回退点 → 校验 → 应用 → 修补日志 -->
+  <p><b>先说回退策略</b>：__ROLLBACK_STRATEGY__（快照实现 / 隐藏 Git 仓库 / 文件副本？存在哪、何时拍、拍什么、哪些不拍；是否碰项目自己的 .git）</p>
+  <ul>
+    <li><b>什么时候拍 / 怎么回退</b>：__ROLLBACK_FLOW__（暂存 → 撤回 → 提交各做什么）</li>
+  </ul>
+  <!-- 回退这一维只要策略说明 + 情况列表：不展示源码卡、源码入口、代码片段，也不画任何图（流程条 / 时序图 / SVG） -->
   <table class="cmp wide">
-    <thead><tr><th>情况</th><th>怎么处理</th></tr></thead>
+    <thead><tr><th>情况</th><th>结果</th></tr></thead>
     <tbody>
-      <tr><td>资源已经不见</td><td>…</td></tr>
-      <tr><td>资源被用户改过</td><td>…</td></tr>
+      <tr><td>文件回到哪个快照版本</td><td>…</td></tr>
+      <tr><td>中途被用户改过</td><td>…（覆盖 / 合并 / 报错 / 撤回能否找回）</td></tr>
+      <tr><td>已经被用户删除</td><td>…（重建还是保持删除）</td></tr>
+      <tr><td>新增的文件</td><td>…（助手新建 / 用户新建 / 助手删除的怎么处理）</td></tr>
     </tbody>
   </table>
+  <!-- 注意：回退这一维不展示源码卡、源码入口或代码片段，也不画图 -->
 
   <!-- ── 3.11 ────────────────────────────────────────────────── -->
   <h3 class="fl" id="a311"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.11</span>事件时机：循环在哪一步停下来等你</h3>
   <p><b>一句话结论</b>：__EVENTS_CONCLUSION__</p>
-  <!-- 占位：事件从注册到分发的流程条（render_flow.py）+ table.evt-table 事件名录（事件名 / 触发时机 / 核心代码 / 作用） -->
+  <!-- 占位：事件从注册到分发的流程条（render_flow.py）+ table.evt-table 事件名录
+       事件名录由 scripts/render_events.py 从 events.json 生成（规范见 references/event-catalog.md）：
+       固定 3 列——事件名（名称下面附 a.srclink 源码链接）/ 什么时候触发（大白话）/ 作用；
+       不展示核心代码、不单独设依据列。生成后把本注释替换成 include 标记，引入 events.html。 -->
 </article>
 
 <!-- @atlas:js -->

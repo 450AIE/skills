@@ -6,8 +6,7 @@
 (function () {
   'use strict';
 
-  var MIN_Z = 0.4;   // 相对「适应窗口」的最小缩放
-  var MAX_Z = 3;     // 相对「适应窗口」的最大缩放
+  var MIN_Z = 0.4;   // 相对「适应窗口」的最小缩放；不设上限，放大倍率不封顶
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -62,15 +61,19 @@
     exit.setAttribute('type', 'button');
     root.appendChild(exit);
 
-    // width="100%" 的 SVG 布局宽是容器宽，而 viewBox 宽是画布宽。两套基准混用，
-    // transform: scale 上界就没法算：放大到刚好贴边时，右侧会被 .vp 裁掉。
-    // 这里把布局宽固定成画布宽，缩放全部交给 transform，基准只有一个。
+    // 画布的布局框必须固定成 viewBox 的原尺寸：之前 CSS 的 width/height:100%
+    // 会覆盖 width 属性，让 SVG 先按容器缩放一次、transform 再缩一次，默认就小得读不清。
+    // 这里改成固定像素宽高，缩放全部交给 transform，基准只有一个。
     var size = naturalSize(art);
     if (art.tagName.toLowerCase() === 'svg') {
       art.setAttribute('width', size.w);
       art.removeAttribute('height');
     }
-    var scale = 1, tx = 0, ty = 0, minS = 0.1, maxS = 3;
+    art.style.width = size.w + 'px';
+    art.style.height = size.h + 'px';
+    // 视口默认按图的宽高比撑开（宽度贴满卡片，整张图完整显示）；全屏时由 CSS 覆盖。
+    vp.style.setProperty('--ar', size.w + ' / ' + size.h);
+    var scale = 1, tx = 0, ty = 0, minS = 0.1;
     var userZoomed = false;
 
     function box() {
@@ -97,11 +100,7 @@
     function doFit(keepUser) {
       var f = fitScale();
       minS = f * MIN_Z;
-      maxS = Math.max(f * MAX_Z, 1);
-      // f 是「刚好装下」的比例。放大一旦超过 f，必然有一侧被裁：
-      // 宽度按 f 贴边时再乘 1.1，右侧就直接被 .vp 切掉。
-      // 所以这里不设「至少 0.8」的下限，图小就让它小，读不清由用户自己放大或全屏。
-      scale = Math.min(maxS, f);
+      scale = f;
       center(scale);
       if (!keepUser) userZoomed = false;
       apply();
@@ -110,7 +109,7 @@
     function zoomAt(next, cx, cy) {
       var b = box();
       if (cx === undefined) { cx = b.w / 2; cy = b.h / 2; }
-      next = clamp(next, minS, maxS);
+      next = Math.max(next, minS);
       if (next === scale) return;
       var k = next / scale;
       tx = cx - (cx - tx) * k;
@@ -153,11 +152,7 @@
       if (!dragging) return;
       dragging = false;
       vp.classList.remove('grabbing');
-      // 出界回弹：至少留 80px 可见
-      var b = box(), w = size.w * scale, h = size.h * scale;
-      if (w <= b.w) tx = (b.w - w) / 2; else tx = clamp(tx, b.w - w - 80, 80);
-      if (h <= b.h) ty = (b.h - h) / 2; else ty = clamp(ty, b.h - h - 80, 80);
-      apply();
+      // 拖动不设边界，也不回弹；放大后想平移到哪里都可以
     }
     vp.addEventListener('pointerup', endDrag);
     vp.addEventListener('pointercancel', endDrag);
@@ -165,7 +160,7 @@
     vp.addEventListener('dblclick', function () {
       var f = fitScale();
       if (Math.abs(scale - f) < 0.02) {
-        var target = clamp(1, minS, maxS);
+        var target = Math.max(1, minS);
         zoomAt(target, box().w / 2, box().h / 2);
         userZoomed = false;
       } else {
@@ -184,8 +179,8 @@
     document.addEventListener('fullscreenchange', function () {
       var on = document.fullscreenElement === root;
       fs.textContent = on ? '退出全屏' : '全屏';
-      if (on) setTimeout(function () { doFit(true); }, 30);
-      else setTimeout(function () { doFit(true); }, 30);
+      // 没手动缩放过就适应新的全屏窗口；缩放过则保留当前倍率与位置，不强行弹回
+      setTimeout(function () { if (!userZoomed) doFit(true); }, 30);
     });
 
     // 折叠块展开后高度从 0 变正常：没手动缩放过就重新适应

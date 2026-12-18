@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""「内置工具分类及其数目」清单卡：分类 → 工具 → 个数 → 装配来源，产出 figure.tinv 片段。
+"""「内置工具分类及其数目」清单卡：产出默认折叠的 figure.tinv 片段（注册工具 + 模式两张卡）。
 
 为什么单独有这个脚本
 --------------------
@@ -24,6 +24,10 @@
     {"cat": "文件读写", "tools": ["read", "read_image", "write", "edit", "apply_patch"], "from": "tool-fs"},
     {"cat": "终端", "tools": ["bash"], "from": "tool-bash", "cond": "Windows 下换成 `pwsh`"}
   ],
+  "descs": {
+    "read": "读取文件内容，支持文本、图片和 `PDF`",
+    "bash": "执行一条终端命令并返回输出"
+  },
   "modes": [
     {"name": "标准（默认）", "entry": "29 个工具直接可调", "count": 29, "note": "`tool-registry-native`"},
     {"name": "`PTC`", "entry": "只有 `run_code` 一个入口", "count": 1, "note": "29 个工具折成 `tools.xxx()` 绑定"}
@@ -47,8 +51,9 @@
 校验项：
     1. groups ≥ 3 类，工具合计 ≥ 5 个（只有一类两三个，不成其为「分类」）
     2. 工具名必须匹配 ^[a-z][a-z0-9_]*$，全文不得重名（重名会把总数算大）
-    3. 分类名必须含中文；caption / cond / note / entry 去掉反引号后不得出现英文单词
-    4. modes 里 count 必须是非负整数
+    3. descs 必须给每个工具一句中文说明，且不得夹带未包反引号的英文单词
+    4. 分类名必须含中文；caption / cond / note / entry 去掉反引号后不得出现英文单词
+    5. modes 里 count 是可选的：写了必须是非负整数；所有模式都有 count 才显示「入口数」列
 """
 from __future__ import annotations
 
@@ -136,10 +141,29 @@ def check(data: dict) -> tuple[list[str], list[str]]:
     if total < MIN_TOOLS:
         errs.append(f"工具合计只有 {total} 个，至少 {MIN_TOOLS} 个：太少的清单说明还没数全")
 
+    descs = data.get("descs")
+    if not isinstance(descs, dict) or not descs:
+        errs.append("缺 descs：每个工具都要有一句中文说明（工具名 → 一句话）")
+        descs = {}
+    else:
+        for name in descs:
+            if name not in seen:
+                errs.append(f"descs 里的「{name}」不在任何分类的工具清单里")
+        for tool in seen:
+            d = str(descs.get(tool) or "").strip()
+            if not d:
+                errs.append(f"工具 {tool} 缺说明：请在 descs 里给每个工具补一句中文解释")
+                continue
+            if not CJK.search(d):
+                errs.append(f"工具 {tool} 的说明没有中文：「{d}」")
+            m = LATIN_WORD.search(plain(d))
+            if m:
+                errs.append(f"工具 {tool} 的说明夹带英文「{m.group(0)}」：标识符包进反引号，其余写中文")
+
     if not str(data.get("title") or "").strip():
         errs.append("缺 title（卡片标题直接写「N 个工具，分 M 类」）")
     # title / caption 是讲解文字，按字段卡同一把尺子：要么中文，要么反引号里的代码
-    for k in ("title", "caption"):
+    for k in ("title", "caption", "modes_title", "modes_caption"):
         v = str(data.get(k) or "").strip()
         m = LATIN_WORD.search(plain(v))
         if v and m:
@@ -152,8 +176,8 @@ def check(data: dict) -> tuple[list[str], list[str]]:
     for i, m in enumerate(modes, 1):
         if not str(m.get("name") or "").strip():
             errs.append(f"modes 第 {i} 行缺 name")
-        if not isinstance(m.get("count"), int) or m.get("count") < 0:
-            errs.append(f"modes 第 {i} 行 count 必须是非负整数")
+        if "count" in m and (not isinstance(m.get("count"), int) or m.get("count") < 0):
+            errs.append(f"modes 第 {i} 行 count 若填写必须是非负整数")
         for k in ("name", "entry", "note"):
             v = str(m.get(k) or "").strip()
             if v and LATIN_WORD.search(plain(v)):
@@ -165,53 +189,83 @@ def check(data: dict) -> tuple[list[str], list[str]]:
 
 def render(data: dict) -> str:
     groups = data["groups"]
+    descs = data.get("descs") or {}
     modes = data.get("modes") or []
     total = sum(len(g["tools"]) for g in groups)
 
     rows: list[str] = []
     for g in groups:
-        tools = " ".join(f"<code>{esc(t)}</code>" for t in g["tools"])
         cond = str(g.get("cond") or "").strip()
         cond_html = f'<span class="tinv-cond">{inline(cond)}</span>' if cond else ""
-        rows.append(
-            f'      <tr><td>{inline(g["cat"])}</td><td>{tools}</td>'
-            f'<td class="n">{len(g["tools"])}</td>'
-            f'<td><code>{esc(g["from"])}</code>{cond_html}</td></tr>'
-        )
+        for j, t in enumerate(g["tools"]):
+            desc = inline(str(descs.get(t) or "").strip())
+            if j == 0:
+                rows.append(
+                    f'      <tr><td class="tinv-cat" rowspan="{len(g["tools"])}">'
+                    f'{inline(g["cat"])}<span class="tinv-cnt">{len(g["tools"])} 个</span>{cond_html}</td>'
+                    f'<td class="tinv-tool"><code>{esc(t)}</code></td><td class="tinv-desc">{desc}</td></tr>'
+                )
+            else:
+                rows.append(
+                    f'      <tr><td class="tinv-tool"><code>{esc(t)}</code></td>'
+                    f'<td class="tinv-desc">{desc}</td></tr>'
+                )
 
     cap = str(data.get("caption") or "").strip()
-    cap_html = f'<span>{inline(cap)}</span>' if cap else ""
+    cap_html = f'\n      <p class="tinv-cap">{inline(cap)}</p>' if cap else ""
     src = str(data.get("source") or "").strip()
-    src_html = (f'\n  <p class="tinv-foot">来源：<code>{esc(src)}</code></p>'
+    src_html = (f'\n      <p class="tinv-foot">来源：<code>{esc(src)}</code></p>'
                 if src else "")
 
     mode_html = ""
     if modes:
-        mrows = "\n".join(
-            f'      <tr><td>{inline(m["name"])}</td><td>{inline(m.get("entry") or "")}</td>'
-            f'<td class="n">{int(m["count"])}</td><td>{inline(m.get("note") or "")}</td></tr>'
-            for m in modes
-        )
+        has_count = all(isinstance(m.get("count"), int) for m in modes)
+        if has_count:
+            mhead = ('<tr><th>模式</th><th>模型直接看到</th><th class="n">入口数</th>'
+                     '<th>怎么来的</th></tr>')
+            mrows = "\n".join(
+                f'        <tr><td>{inline(m["name"])}</td><td>{inline(m.get("entry") or "")}</td>'
+                f'<td class="n">{int(m["count"])}</td><td>{inline(m.get("note") or "")}</td></tr>'
+                for m in modes
+            )
+        else:
+            mhead = '<tr><th>模式</th><th>模型直接看到</th><th>怎么来的</th></tr>'
+            mrows = "\n".join(
+                f'        <tr><td>{inline(m["name"])}</td><td>{inline(m.get("entry") or "")}</td>'
+                f'<td>{inline(m.get("note") or "")}</td></tr>'
+                for m in modes
+            )
+        mcap = str(data.get("modes_caption") or "").strip()
+        mcap_html = f'\n      <p class="tinv-cap">{inline(mcap)}</p>' if mcap else ""
+        mt = str(data.get("modes_title") or "模式").strip()
         mode_html = (
-            '\n  <table class="cmp tinv-m">\n'
-            '    <thead><tr><th>模式</th><th>模型直接看到</th><th class="n">入口数</th><th>怎么来的</th></tr></thead>\n'
-            '    <tbody>\n' + mrows + '\n    </tbody>\n'
-            '  </table>'
+            '\n  <details class="tinv-fold">\n'
+            f'    <summary><b>{inline(mt)}</b><i class="tag">{len(modes)} 种</i></summary>\n'
+            '    <div class="tinv-body">' + mcap_html + '\n'
+            '      <table class="cmp tinv-m">\n'
+            f'        <thead>{mhead}</thead>\n'
+            '        <tbody>\n' + mrows + '\n        </tbody>\n'
+            '      </table>\n'
+            '    </div>\n'
+            '  </details>'
         )
 
     return (
         f'<figure class="tinv" data-total="{total}">\n'
-        f'  <div class="tinv-hd"><b>{inline(data["title"])}</b>'
-        f'<i class="tag">{total} 个</i>{cap_html}</div>\n'
-        '  <table class="cmp tinv-t">\n'
-        '    <thead><tr><th>分类</th><th>模型可调用的工具</th><th class="n">个数</th>'
-        '<th>装配来源</th></tr></thead>\n'
-        '    <tbody>\n' + "\n".join(rows) + '\n    </tbody>\n'
-        f'    <tfoot><tr><td>合计</td><td>{len(groups)} 类</td>'
-        f'<td class="n">{total}</td><td>逐行相加，不手写</td></tr></tfoot>\n'
-        '  </table>'
+        '  <details class="tinv-fold">\n'
+        f'    <summary><b>{inline(data["title"])}</b>'
+        f'<i class="tag">{total} 个 · {len(groups)} 类</i>'
+        '<span class="tinv-sum">按分类列出每个工具和一句说明</span></summary>\n'
+        '    <div class="tinv-body">' + cap_html + '\n'
+        '      <table class="cmp tinv-t">\n'
+        '        <thead><tr><th>分类</th><th>工具</th><th>一句话说明</th></tr></thead>\n'
+        '        <tbody>\n' + "\n".join(rows) + '\n        </tbody>\n'
+        f'        <tfoot><tr><td>合计</td><td>{total} 个工具 · {len(groups)} 类</td>'
+        '<td>逐行相加，不手写</td></tr></tfoot>\n'
+        '      </table>' + src_html + '\n'
+        '    </div>\n'
+        '  </details>'
         + mode_html
-        + src_html
         + '\n</figure>'
     )
 

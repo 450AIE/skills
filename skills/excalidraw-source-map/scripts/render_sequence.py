@@ -79,36 +79,108 @@ def width_of(text: str, size: float) -> float:
     return w
 
 
+# 换行时不能把英文标识符拆开（如 Tool.Failed、permission.assert(action=subagent)），
+# 也不能让中文标点单独出现在行首（如「，模型下轮能看到」）。
+CLOSERS = set("，。；：、）】》」』！？…")
+CLOSERS_ASCII = set(",.;:!?)")
+OPENERS = set("（【《「『")
+
+
+def tokenize(text: str) -> list[str]:
+    """按「连续 ASCII 视为一个整词 / 单个汉字 / 中文标点」切词。
+
+    ASCII 里的 . ( , ) : 等只要和单词连在一起就属于同一个整词（如 permission.assert(...)），
+    只有作为纯标点片段出现时才粘到前一个词上，避免标点落单在行首。
+    """
+    units: list[str] = []
+    buf = ''
+
+    def flush() -> None:
+        nonlocal buf
+        if not buf:
+            return
+        if all(ch in CLOSERS_ASCII for ch in buf) and units and units[-1] != ' ' and units[-1] not in OPENERS:
+            units[-1] += buf
+        else:
+            units.append(buf)
+        buf = ''
+
+    for ch in str(text):
+        if ch == ' ':
+            flush()
+            units.append(' ')
+        elif ch in OPENERS:
+            flush()
+            units.append(ch)
+        elif ch in CLOSERS:
+            flush()
+            if units and units[-1] != ' ' and units[-1] not in OPENERS:
+                units[-1] += ch
+            else:
+                units.append(ch)
+        elif ord(ch) >= 128:
+            flush()
+            units.append(ch)
+        else:
+            buf += ch
+    flush()
+
+    # 开括号粘到下一个词前面，避免行尾只剩一个「（」
+    merged: list[str] = []
+    pending = ''
+    for u in units:
+        if u in OPENERS:
+            pending += u
+            continue
+        if u == ' ':
+            if pending:
+                continue
+            merged.append(u)
+            continue
+        if pending:
+            u = pending + u
+            pending = ''
+        merged.append(u)
+    if pending:
+        merged.append(pending)
+    return merged
+
+
 def wrap(text: str, size: float, max_w: float, max_lines: int = 3) -> list[str]:
     text = str(text)
     if width_of(text, size) <= max_w:
         return [text]
+    units = tokenize(text)
     lines: list[str] = []
     cur = ''
-    used = 0.0
-    consumed = 0
-    for ch in text:
-        w = width_of(ch, size)
-        if used + w > max_w and cur:
-            lines.append(cur)
-            consumed += len(cur)
-            cur = ch
-            used = w
-            if len(lines) == max_lines:
-                break
-        else:
-            cur += ch
-            used += w
+    cur_w = 0.0
+    idx = 0
+    while idx < len(units) and len(lines) < max_lines:
+        u = units[idx]
+        if u == ' ':
+            if cur and not cur.endswith(' '):
+                cur += ' '
+                cur_w += width_of(' ', size)
+            idx += 1
+            continue
+        uw = width_of(u, size)
+        if cur and cur_w + uw > max_w:
+            lines.append(cur.rstrip())
+            cur = ''
+            cur_w = 0.0
+            continue
+        cur += u
+        cur_w += uw
+        idx += 1
     if cur and len(lines) < max_lines:
-        lines.append(cur)
-        consumed += len(cur)
-    lines = [ln.strip() for ln in lines]
-    if consumed < len(text) and lines:
+        lines.append(cur.rstrip())
+    more = any(u != ' ' for u in units[idx:])
+    if more and lines:
         last = lines[-1]
         while last and width_of(last + '…', size) > max_w:
             last = last[:-1]
         lines[-1] = last + '…'
-    return lines
+    return lines or ['']
 
 
 def render(data: dict) -> str:
@@ -131,7 +203,7 @@ def render(data: dict) -> str:
     mid = 'arw-' + hashlib.md5(json.dumps(ids, ensure_ascii=False).encode()).hexdigest()[:8]
 
     head_y = TOP + 4
-    y = head_y + HEAD_H + 40
+    y = head_y + HEAD_H + 16
     body: list[str] = []
 
     for item in (data.get('messages') or []):
@@ -141,14 +213,18 @@ def render(data: dict) -> str:
             tone = item.get('tone', 'info')
             fill = C.get('note_%s' % tone, C['note_info'])
             line = C.get('note_%s_line' % tone, C['note_info_line'])
-            lines = wrap(item['note'], NOTE_SIZE, max(220.0, x2 - x1 - 24), 4)
+            # 单角色备注按中心向外扩到最小宽度，保证文字落在框里，不会溢出压到别的文本
+            min_w = 300.0
+            box_w = min(max(x2 - x1 + 24.0, min_w), width - 20.0)
+            left = max(10.0, min((x1 + x2) / 2 - box_w / 2, width - 10.0 - box_w))
+            lines = wrap(item['note'], NOTE_SIZE, box_w - 20.0, 4)
             h = 16 * 2 + len(lines) * 17
             body.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%d" rx="6" fill="%s" stroke="%s" stroke-width="1"/>'
-                        % (x1 - 12, y, (x2 - x1) + 24, h, fill, line))
+                        % (left, y, box_w, h, fill, line))
             for i, ln in enumerate(lines):
                 body.append('<text x="%.1f" y="%.1f" font-size="%.1f" fill="%s" dominant-baseline="central">%s</text>'
-                            % (x1 - 2, y + 16 + i * 17, NOTE_SIZE, C['label'], esc(ln)))
-            y += h + 56
+                            % (left + 10.0, y + 16 + i * 17, NOTE_SIZE, C['label'], esc(ln)))
+            y += h + 36
             continue
 
         f, t = item.get('from'), item.get('to')
@@ -159,31 +235,37 @@ def render(data: dict) -> str:
         x1, x2 = x[f], x[t]
 
         if kind == 'self':
-            lines = wrap(label, LABEL_SIZE, 210, 3)
+            # 自调用的说明留在本列右侧，不越过下一列生命线，也不超出画布
+            self_w = max(110.0, min(210.0, col_w - 30.0, width - x1 - 20.0))
+            lines = wrap(label, LABEL_SIZE, self_w, 3)
             body.append('<path d="M%.1f %.1f H%.1f V%.1f H%.1f" fill="none" stroke="%s" stroke-width="1.2" '
                         'marker-end="url(#%s)"/>' % (x1 + 6, y, x1 + 44, y + 24, x1 + 6, C['arrow'], mid))
             for i, ln in enumerate(lines):
-                body.append('<text x="%.1f" y="%.1f" font-size="%.1f" fill="%s" dominant-baseline="central">%s</text>'
-                            % (x1 + 10, y + 38 + i * 16, LABEL_SIZE, C['label'], esc(ln)))
-            y += 40 + len(lines) * 16
+                body.append('<text x="%.1f" y="%.1f" font-size="%.1f" fill="%s" dominant-baseline="central" '
+                            'paint-order="stroke" stroke="%s" stroke-width="4" stroke-linejoin="round">%s</text>'
+                            % (x1 + 10, y + 36 + i * 17, LABEL_SIZE, C['label'], C['bg'], esc(ln)))
+            y += 36 + (len(lines) - 1) * 17 + 26
             continue
 
         # 标签可以比两列距离再宽一点，避免长句被截
-        max_w = max(150.0, abs(x2 - x1) + 36)
+        max_w = max(150.0, abs(x2 - x1) + 60)
         lines = wrap(label, LABEL_SIZE, max_w, 3)
-        block = 26 + len(lines) * 16
+        # 先按标签行数预留上方空间，再画箭头：下一条消息的标签不会压到上一条
+        arrow_y = y + (len(lines) - 1) * 17 + 24
 
         dash = ' stroke-dasharray="5 4"' if kind == 'return' else ''
         body.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="1.2"%s marker-end="url(#%s)"/>'
-                    % (x1, y, x2, y, C['arrow'], dash, mid))
+                    % (x1, arrow_y, x2, arrow_y, C['arrow'], dash, mid))
         for i, ln in enumerate(lines):
-            body.append('<text x="%.1f" y="%.1f" font-size="%.1f" fill="%s" dominant-baseline="central">%s</text>'
-                        % (min(x1, x2) + 6, y - 12 - (len(lines) - 1 - i) * 16,
-                           LABEL_SIZE, C['label'], esc(ln)))
-        y += block
+            body.append('<text x="%.1f" y="%.1f" font-size="%.1f" fill="%s" dominant-baseline="central" '
+                        'paint-order="stroke" stroke="%s" stroke-width="4" stroke-linejoin="round">%s</text>'
+                        % (min(x1, x2) + 6, arrow_y - 12 - (len(lines) - 1 - i) * 17,
+                           LABEL_SIZE, C['label'], C['bg'], esc(ln)))
+        y = arrow_y + 22
 
-    total_h = int(y + 26)
-    guide_end = total_h - 20
+    # 底部多留一段空白：查看器底部会浮一行操作提示，不留白会压住最后一条消息的标签
+    total_h = int(y + 64)
+    guide_end = total_h - 26
 
     parts: list[str] = []
     parts.append('<svg viewBox="0 0 %d %d" width="100%%" role="img" font-family="%s" '

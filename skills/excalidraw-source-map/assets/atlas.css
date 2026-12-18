@@ -39,6 +39,7 @@
   .topic p { font-size:14.5px; line-height:1.95; color:#3b4048; margin:10px 0; }
   .topic p b { color:var(--ink); }
   .topic ul { font-size:14.5px; line-height:2; color:#3b4048; padding-left:22px; }
+  .topic ol { font-size:14.5px; line-height:2; color:#3b4048; padding-left:24px; }
   .topic li b { color:var(--ink); }
   .topic code { background:#f2f3f5; padding:1px 5px; border-radius:4px; font-size:13px;
                 font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
@@ -308,11 +309,13 @@
      控件条与退出按钮由 atlas.js 注入，不要手写。 */
   .viewer { position:relative; border:1px solid var(--line); border-radius:12px; background:#fff;
             margin:16px 0; overflow:hidden; }
-  .viewer .vp { position:relative; height:clamp(380px,62vh,760px); overflow:hidden;
-                cursor:grab; touch-action:none; }
+  /* 默认高度由 atlas.js 写入 --ar，按图的宽高比撑开：宽度贴满卡片，整张图完整显示。
+     画布元素尺寸由 JS 写成固定像素，缩放只交给 transform，避免「容器缩放 + transform」缩两次。 */
+  .viewer .vp { position:relative; height:auto; min-height:260px; aspect-ratio:var(--ar, auto);
+                overflow:hidden; cursor:grab; touch-action:none; }
   .viewer .vp.grabbing { cursor:grabbing; }
   .viewer .vp > svg, .viewer .vp > img { position:absolute; left:0; top:0; transform-origin:0 0;
-                width:100%; height:100%; will-change:transform; user-select:none; }
+                max-width:none; max-height:none; will-change:transform; user-select:none; }
   .viewer .vbar { display:flex; align-items:center; gap:6px; padding:7px 10px;
                   border-top:1px solid var(--line); background:#fcfcfd; font-size:12px; color:var(--muted); }
   .viewer .vbar .sp { margin-left:auto; }
@@ -324,7 +327,7 @@
                   font-size:13px; font-weight:600; color:#fff; background:#a52828; border:0;
                   border-radius:8px; padding:8px 14px; cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.25); }
   .viewer:fullscreen { background:#fff; border-radius:0; }
-  .viewer:fullscreen .vp { height:calc(100vh - 42px); }
+  .viewer:fullscreen .vp { height:calc(100vh - 42px); min-height:0; aspect-ratio:auto; }
   .viewer:fullscreen .vfs-exit { display:block; }
   .viewer .tip { position:absolute; left:12px; bottom:46px; font-size:11px; color:#9aa2ac;
                  background:rgba(255,255,255,.86); padding:2px 7px; border-radius:5px; pointer-events:none; }
@@ -385,25 +388,36 @@
   .sxc-hd span { font-size:12.2px; color:#8b9199; }
 
   /* ── 工具清单卡（.tinv）────────────────────────────────────────
-     工具章的第一个问题不是「审批几层」，而是「给了模型哪些工具、各几个」。
-     每行个数与合计都由 render_tools.py 按 tools 列表长度算，不手写；
-     插件型 harness 用「装配来源」列写插件行 id，模式差异放下面第二张表。 */
+     工具章先回答「给了模型哪些工具、各几个」。两张卡默认收起，点标题展开：
+     第一张按分类列每个工具的一句话说明，第二张对照不同模式下模型看到的工具入口。
+     每类个数与合计都由 render_tools.py 按 tools 列表长度算，不手写。 */
   figure.tinv { margin:18px 0 6px; }
-  .tinv-hd { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin:0 0 4px; }
-  .tinv-hd b { font-size:13.5px; letter-spacing:.2px; }
-  .tinv-hd .tag { font-style:normal; font-size:11.2px; color:#0b7a4b; background:#eef8f1;
+  .tinv-fold { border:1px solid var(--line); border-radius:10px; background:#fff; margin:10px 0; }
+  .tinv-fold > summary { cursor:pointer; list-style:none; display:flex; align-items:baseline;
+                         gap:9px; flex-wrap:wrap; padding:11px 15px; }
+  .tinv-fold > summary::-webkit-details-marker { display:none; }
+  .tinv-fold > summary::before { content:'▸'; color:#9aa0a8; font-size:11px; line-height:1.7; flex:none; }
+  .tinv-fold[open] > summary::before { content:'▾'; }
+  .tinv-fold[open] > summary { border-bottom:1px solid var(--line); }
+  .tinv-fold > summary:hover b { color:#185FA5; }
+  .tinv-fold > summary b { font-size:13.5px; letter-spacing:.2px; }
+  .tinv-fold > summary .tag { font-style:normal; font-size:11.2px; color:#0b7a4b; background:#eef8f1;
                   border:1px solid #b9dfca; border-radius:20px; padding:1px 8px; }
-  .tinv-hd span { font-size:12.5px; color:var(--muted); }
+  .tinv-fold > summary .tinv-sum { font-size:12.4px; color:var(--muted); }
+  .tinv-body { padding:2px 15px 12px; }
+  .tinv-cap { margin:8px 0 4px; font-size:12.5px; color:var(--muted); line-height:1.8; }
   table.tinv-t { margin:8px 0 0; }
-  table.tinv-t td:first-child { width:118px; color:var(--ink); font-weight:600; }
-  table.tinv-t th.n, table.tinv-t td.n, table.tinv-m th.n, table.tinv-m td.n {
-                  text-align:right; width:72px; white-space:nowrap; font-variant-numeric:tabular-nums; }
-  table.tinv-t td code { margin:1px 5px 1px 0; }
+  table.tinv-t td.tinv-cat { width:176px; color:var(--ink); font-weight:600; }
+  table.tinv-t td.tinv-tool { width:210px; white-space:nowrap; }
+  table.tinv-t td.tinv-tool code { margin:1px 5px 1px 0; }
   table.tinv-t tfoot td { background:#fafbfc; font-weight:600; color:var(--ink); }
-  .tinv-cond { display:block; margin-top:3px; font-size:12px; color:var(--muted); line-height:1.7; }
-  table.tinv-m { margin-top:10px; }
-  table.tinv-m td:first-child { width:150px; color:var(--ink); font-weight:600; }
-  .tinv-foot { margin:8px 0 0; font-size:12.2px; color:var(--muted); line-height:1.8; }
+  .tinv-cnt { display:block; margin-top:2px; font-size:11.6px; color:var(--muted); font-weight:400; }
+  .tinv-cond { display:block; margin-top:3px; font-size:12px; color:var(--muted); font-weight:400; line-height:1.7; }
+  table.tinv-m { margin:4px 0 0; }
+  table.tinv-m td:first-child { width:205px; color:var(--ink); font-weight:600; }
+  table.tinv-m th.n, table.tinv-m td.n {
+                  text-align:right; width:72px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .tinv-foot { margin:10px 0 0; font-size:12.2px; color:var(--muted); line-height:1.8; }
 
   /* ── 源码入口（.src-entry）─────────────────────────────────────
      每一维开头的 1–5 条「符号 — 路径:行号」，可点开仓库。它回答「这一维从哪个函数读起」；
@@ -415,14 +429,19 @@
   .src-entry a { color:#185fa5; text-decoration:none; }
   .src-entry a:hover { text-decoration:underline; }
   .src-entry a code { color:inherit; background:transparent; padding:0; font-size:12.5px; }
+  /* 正文 / 表格 / 图注里的源码行引用统一包 a.srclink：蓝色虚线下划线，点开到 src/opencode 快照 */
+  a.srclink { color:#185fa5; text-decoration:none; border-bottom:1px dotted rgba(24,95,165,.5); }
+  a.srclink:hover { border-bottom-style:solid; }
+  .topic code a.srclink { color:#185fa5; background:transparent; padding:0; }
+  .shot-bar a.srclink { color:#9ecbff; border-bottom-color:rgba(158,203,255,.45); }
   .src-entry .loc { color:var(--muted); font-family:ui-monospace,Consolas,"Liberation Mono",monospace;
                     font-size:11.8px; }
 
   /* ── 3.11 事件名录表（table.evt-table）────────────────────────── */
   table.evt-table td { vertical-align:top; }
-  table.evt-table td:first-child { white-space:nowrap; }
-  table.evt-table pre.evt-code { margin:0; padding:6px 8px; border-radius:6px; background:#282c34; color:#d4d4d4;
-      font-family:ui-monospace,Consolas,"Liberation Mono",monospace; font-size:11.8px; line-height:1.55;
-      white-space:pre-wrap; overflow-wrap:anywhere; }
-  table.evt-table .evt-src { display:block; margin-top:3px; color:var(--muted); font-size:11.6px;
-      font-family:ui-monospace,Consolas,"Liberation Mono",monospace; }
+  table.evt-table td:first-child { width:32%; }
+  table.evt-table td:first-child > code { white-space:nowrap; }
+  table.evt-table td:nth-child(2) { width:36%; }
+  /* 表格第一列名称下方的源码链接（3.11 事件表、3.1 插件能力表等） */
+  .evt-src { display:block; margin-top:3px; color:var(--muted); font-size:12px; line-height:1.7;
+      font-family:ui-monospace,Consolas,"Liberation Mono",monospace; white-space:normal; overflow-wrap:anywhere; }
