@@ -1,0 +1,55 @@
+/* spine.css — 执行链路 1.2：简化版主线 + 支线页签（div.spine）
+ * 由 scripts/render_spine.py 内联进输出片段（style#spine-style），页面不要手写拷贝。
+ * 依赖 atlas.css 的 --code-bg / --shot-bar / pre.sx 三色高亮（.k/.s/.c/.n/.f/.p）；
+ * 这里的 pre.sx.spine 覆盖掉 pre.sx 的行号与计数器，主干不逐行编号。
+ */
+.spine { margin:20px 0 24px; border:1px solid #1b1f25; border-radius:10px; overflow:hidden;
+         box-shadow:0 10px 26px rgba(18,22,28,.13); background:var(--code-bg, #282c34); }
+
+/* 页签栏：主要流程常驻在最左；支线页签动态插在 .spine-hint 之前；页签多时横向滚动 */
+.spine-bar { display:flex; align-items:flex-end; gap:4px; padding:8px 10px 0;
+             background:var(--shot-bar, #21252b); border-bottom:1px solid #171a1f; overflow-x:auto; }
+.spine-tab { flex:none; display:inline-flex; align-items:center; gap:6px; padding:6px 13px 7px;
+             border:1px solid transparent; border-bottom:0; border-radius:8px 8px 0 0;
+             font:12.3px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; color:#8a939f;
+             background:transparent; cursor:pointer; position:relative; top:1px; white-space:nowrap;
+             appearance:none; -webkit-appearance:none; }
+.spine-tab:hover { color:#d7dde5; background:rgba(255,255,255,.05); }
+.spine-tab.main { font-weight:700; }
+.spine-tab.active { background:var(--code-bg, #282c34); color:#e6edf5; border-color:#171a1f;
+                    box-shadow:inset 0 2px 0 #61afef; }
+.spine-tab .x { color:#6b7280; font-size:14px; line-height:1; padding:1px 3px; border-radius:4px; }
+.spine-tab .x:hover { color:#ff7b72; background:rgba(255,255,255,.09); }
+.spine-hint { flex:none; margin-left:auto; padding:0 6px 7px 18px; font-size:11.6px; color:#6b7280;
+              white-space:nowrap; }
+.spine-hint b { color:#9ecbff; font-weight:600; }
+
+/* 面板：同一时刻只显示一个 .spine-pane.active */
+.spine-pane { display:none; }
+.spine-pane.active { display:block; }
+
+/* 支线头部：函数名 + 真实文件 · 行区间 + 一句职责 */
+.spine-pane .fn-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px;
+                       padding:9px 22px 8px; background:#242830; border-bottom:1px dashed #3a4048;
+                       font:11.8px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; color:#8b949e; }
+.spine-pane .fn-head b { color:#7cc4fa; font-size:12.6px; }
+.spine-pane .fn-head i { font-style:normal; color:#c9d1d9; }
+
+/* 主线 / 支线代码：去掉行号，保留 pre.sx 的配色与换行 */
+pre.sx.spine { padding:10px 0 14px; }
+pre.sx.spine .l { padding:0 22px; text-indent:0; counter-increment:none; }
+pre.sx.spine .l::before { content:""; }
+
+/* 阶段横幅：① 装配与启动 / ② 主循环 drain / ③ 退出结算 */
+pre.sx.spine .l.act { margin:18px 0 6px; padding:7px 22px; background:rgba(97,175,239,.15);
+                      box-shadow:inset 3px 0 0 #61afef; color:#e6edf5; font-weight:700; }
+pre.sx.spine .l.act:first-child { margin-top:0; }
+
+/* 灰字省略说明（被删掉的边界条件 / 分支出处） */
+pre.sx.spine .l.gp { color:#6b7280; }
+
+/* 支线跳转：代码与注释里 {{id}} / {{id|显示文字}} 渲染成下划线名字 */
+a.xref { color:#61afef; text-decoration:none; cursor:pointer;
+         border-bottom:1px dashed rgba(97,175,239,.7); }
+a.xref:hover, a.xref:focus { color:#9ecbff; background:rgba(97,175,239,.16);
+                             border-bottom-style:solid; outline:none; }

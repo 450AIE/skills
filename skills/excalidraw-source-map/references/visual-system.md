@@ -27,7 +27,7 @@
 
 ---
 
-## 二、七类组件：先判断信息形状，再选组件
+## 二、八类组件：先判断信息形状，再选组件
 
 | 你要表达 | 组件 | 生成方式 | 读者怎么读 |
 |---|---|---|---|
@@ -35,6 +35,7 @@
 | **包含关系**：谁装在谁里面、字段从哪来 | `.ns` 嵌套树 | `render_tree.py` | 从外往里，缩进即层级 |
 | **跨角色顺序**：谁先调谁、什么时候回 | `.seq` 时序图 | `render_sequence.py` | 从左往右看角色，从上往下看时间 |
 | **真实代码**：哪一行生效 | `.shot` + `pre.sx` | `slice_source.py` | 行号可回查原文 |
+| **执行链路**：整条主线 + 大块点开看 | `div.spine` 主线 + 支线页签 | `render_spine.py` | 第一眼只有主线，Ctrl+点击下划线名字开页签看支线 |
 | **代码怎么串成链路**：第 N 环对应哪几行 | `.sxchain` 源码链 | `render_sxchain.py` | 环号与流程条咬合，行号可回查 |
 | **字段怎么读**：谁写、谁读、何时清 | `.sxf` 字段注释卡 | `render_struct.py` | 定义按字段切开，每段上方两行中文注释 |
 | **同一份数据在 N 个时刻** | 场景推演页 | `build_scene.py` | 点下一步，右树的字段跟着变 |
@@ -45,8 +46,9 @@
 - **一条 `.flw` 至少 3 个主框，每行都有旁注。** 只有入口和出口两格的流程条是表格，不是图；
   主干超过 6 环时用 `.flw-grp` 把循环圈出来，否则读者看不出「哪一段会重复」。
 - **第 1 维必须配一个场景推演。** 流程条讲动作，推演讲「做完之后现场长什么样」，两者互不替代。
-- **流程条有环号，就必须有一条源码链。** 否则「图讲顺序、卡讲实现」中间没有接头，
-  读者要自己猜哪张卡属于哪一环。链的环号从同一条流程条里取，可以是子集（≥3 环）。
+- **流程条有环号，就必须有代码那一侧的接头。** 否则「图讲顺序、卡讲实现」中间没有接头，
+  读者要自己猜哪张卡属于哪一环。第 1 维 1.2 用 `.spine`（简化版主线 + 支线页签，`render_spine.py`），
+  其余章节用 `.sxchain`（链的环号从同一条流程条里取，可以是子集，≥3 环）。
 - **数据结构章节必须有一棵 `.ns`。** 字段表只能做补充，不能替代嵌套关系。
 - **凡是有两个以上角色 + 有先后顺序**（fork / subagent / 日志 / 压缩 / 工具审批），用时序图，不用流程条硬凑。
 - **一张图只讲一件事。** 角色超过 8 个就拆图；消息超过 25 条就分两张。
@@ -126,6 +128,36 @@
 - 判据那一两环用 `key` 描绿。全标等于没标。
 
 规范细节在 `sx-chain.md`。
+
+### `.spine` 执行链路（简化版主线 + 支线页签）的形状
+
+```
+[主要流程] [advanceToStep ×] [runStep ×]            Ctrl + 点击 带下划线的名字 展开支线
+─────────────────────────────────────────────────────────────────────────────
+① 装配与启动：读服务 → 准入消息 → 按门铃 → 执行 fiber 起跑    runner/llm.ts · session.ts
+  const bus = yield* Bus.Service
+  …
+  // ★ hook session.prompt + 附件 / skill 物化（见 promptPrepare）   ← 下划线 = 跳转支线
+  const item = yield* SessionPrompt.prepare({ session, messageID, input })
+  // ◆ emit InboxEnqueued（写进 session_inbox 待办表）
+  const admitted = yield* admission.admit({ … })
+② 主循环 drain：拿到边界 → 调一次逻辑步 → 按返回值决定继续还是回到边界
+  while (true) {
+    const next = yield* advanceToStep()  // Ready / Complete / Moved / Reloaded
+    if (next._tag !== "Ready") return next
+    const continuing = yield* runStep(…)          ← 大块只写名字，点开看整段
+  }
+③ 退出结算：执行 fiber 退出 → terminal → settled → 发布终端事件
+  …
+```
+
+- 主线只留三段骨架（① 装配与启动 → ② 主循环 drain 八行 → ③ 退出结算），约 2 屏（≤ ~120 行）；
+  `runStep` / `SessionStep.attempt` / `advanceToStep` 这类大块**只写带下划线的名字**，不内联；
+- 点开是顶部新页签：支线头部 `.fn-head` 给函数名 + 真实 `文件 · 行区间`，支线里可以继续下钻；
+- 名字逐字同源码；只删冗余边界条件，整条链路与全部 hook（`★`）/ 事件（`◆`）不能少；不逐行编号；
+- 样式 `assets/spine.css`、交互 `assets/spine.js`，由 `scripts/render_spine.py` 内联成完整片段。
+
+规范细节在 `trace-spine.md`。
 
 ### 字段注释卡的形状
 

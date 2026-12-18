@@ -32,7 +32,7 @@
 
 层间用**同一个名字**衔接：L0 图里的「④ 写回日志」= 第 4 节标题 = 截图里 `append()` 那一行。
 
-## 八类图，一套交互
+## 组件与交互
 
 | 要表达 | 组件 | 生成方式 |
 |---|---|---|
@@ -40,6 +40,7 @@
 | 对象套对象、字段从哪来 | `.ns` 嵌套树 | `render_tree.py` |
 | 跨角色顺序：谁先调谁 | `.seq` 时序图 | `render_sequence.py` |
 | 真实代码，行号可回查，注释是中文 | `.shot` + `pre.sx` | `slice_source.py` |
+| **执行链路：简化版主线，点开看支线** | `div.spine` 主线 + 支线页签 | `render_spine.py` |
 | 代码串成链路，环号对齐流程条 | `.sxchain` 源码链 | `render_sxchain.py` |
 | 字段谁写、谁读、什么时候清 | `.sxf` 字段注释卡 | `render_struct.py` |
 | 给了模型哪些工具、各几个 | `.tinv` 工具清单卡 | `render_tools.py` |
@@ -48,12 +49,12 @@
 
 附加组件：`table.cmp`（对照）、`.note`（一句必记）、`.segs`（区间比例）、`.hook`（生效点）、`.pp-fold`（小知识折叠）。
 
-八条铁律：
+九条铁律：
 
 1. **每个要点前必须有 `.flw`**，一条至少 3 个主框、每行有旁注；只有入口和出口的两格流程条是表格。
    环号从 1 连续编，正文「第 N 环」、源码卡、推演步号三处同号。
-   **有环号就必须有一条 `.sxchain`**：把环号和每环的真实代码钉在一条线上，
-   否则「图讲顺序、卡讲实现」中间没有接头。
+   流程条有环号，就必须有代码那一侧的接头：**第 1 维 1.2 用 `.spine`（简化版主线 + 支线页签），
+   其余用 `.sxchain`**；两者至少有一个，否则「图讲顺序、卡讲实现」中间没有接头。
 2. 数据结构章必须有 `.ns`（最多 3 层）**和至少一张 `.sxf` 字段注释卡**：树讲包含、表讲可变性，
    字段卡讲「谁写、谁读、什么时候清」。卡里切真源码、每个字段两行注释，注释密度 ≥ 35%。
    注释**一律中文**，源码的英文注解折掉——写「只追加，不改不删」而不是「只 push」。
@@ -75,8 +76,13 @@
    工具名个数算，不手写。插件型 harness（一切即插件）按官方默认装配逐行数，来源列写插件行 id；
    默认关的、按模式开的行（标准 / PTC / Team / 预设）放进第二张模式表，写清「模型直接看到 /
    入口数 / 怎么来的」——PTC 的入口数是 1，不是绑定数。
+9. **第 1 维 1.2「整体链路」用 `div.spine`（`render_spine.py`）**：简化版主线只留三段骨架
+   （① 装配与启动 → ② 主循环 drain 八行 → ③ 退出结算，≤ ~120 行）；`runStep` / `SessionStep.attempt` /
+   `advanceToStep` 这些大块只写带下划线的名字，**Ctrl + 点击 / Ctrl + 右键**在顶部开页签看支线，
+   支线里继续下钻。可以精简、删冗余边界条件，但函数名 / 变量名 / 事件名 / hook 名逐字同源码，
+   整条链路与全部 hook（`★`）/ 事件（`◆`）不得少。样式与交互在 `assets/spine.css` / `spine.js`。
 
-规范见 `references/visual-system.md`。
+规范见 `references/visual-system.md`，执行链路 1.2 见 `references/trace-spine.md`。
 
 ## 安装
 
@@ -112,6 +118,7 @@ references/
   sandbox.md                  沙盒：mini 实现、真实输出、生效点三条、选题递进
   scene-walkthrough.md        场景推演：三个场景、字段表、三栏版式、验收六问
   sx-chain.md                 源码链：环号规则、切片方式、验收五问
+  trace-spine.md              执行链路 1.2：简化版主线 + 支线页签 .spine（内容清单 / UI 框架 / 验收）
   deep-dive.md                按需专题：触发信号、6 节骨架、素材分工、验收
   plugin-chapter.md           3.1 插件章固定编排：能力表、真实接口结构块、分组联动示例与生成脚本
   design-tokens.md            画布路线的色值/字号/留白
@@ -124,6 +131,7 @@ scripts/
   render_flow.py              JSON → .flw 表层流程条
   render_tree.py              JSON → .ns 嵌套结构树
   render_sequence.py          JSON → 内联 SVG 时序图（自带可缩放全屏查看器）
+  render_spine.py             JSON → 执行链路 1.2：简化版主线 + 支线页签（div.spine）
   render_events.py            JSON → 3.11 事件名录表（固定 3 列、源码链接在名称下）
   render_plugin_caps.py       JSON → 3.1 插件能力表（固定 3 列、源码链接在名称下）
   render_fields_block.py      JSON → 真实接口字段结构块（逐字段上方中文注释 + 高亮）
@@ -137,6 +145,8 @@ scripts/
 assets/
   harness-skeleton.html       harness 起手复制：十维骨架 + 组件实例 + 注入占位
   atlas.css / atlas.js        统一样式与查看器交互（由 build_page.py 注入）
+  spine.css / spine.js        .spine 主线页签的样式与交互（由 render_spine.py 内联进片段）
+  spine-example.json          .spine 最小示例数据（试跑 / 对照 JSON 字段）
   atlas-skeleton.html         通用起手复制：页面 + 组件实例（同样走注入）
   shot-template.html          反面/正面：同一段逻辑的两种截法
   chains-template.md          链路清单模板（动笔前必须填）
@@ -158,6 +168,7 @@ python scripts/trim_sx.py docs/atlas.html --rg "L2205–L2206" --keep 2205,2206,
 # 起手：复制骨架 → 生成图 → 注入样式，产出单文件
 python scripts/render_flow.py --in flow.json --out flow.html
 python scripts/render_sequence.py --in seq.json --out seq.html
+python scripts/render_spine.py --in spine.json --out spine.html
 python scripts/build_page.py --in page.tpl.html --out page.html
 
 # 结构校验（0 error 才算过；harness 页面加 --harness）

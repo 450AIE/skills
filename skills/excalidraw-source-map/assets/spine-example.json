@@ -1,0 +1,97 @@
+{
+  "aria_label": "整体链路：主要流程与支线",
+  "main_label": "主要流程",
+  "main": {
+    "rows": [
+      {"act": "① 装配与启动：读配置 → 建服务 → 提交任务并起 worker　　app.ts · runner.ts"},
+      "// 装配：拿到后面要用的服务（日志 / 监控 / 定时器 略）",
+      "const cfg = loadConfig()",
+      "const store = new Store(cfg.db)",
+      "const runner = Runner.make(store, cfg)",
+      "// 入口 submit：校验 → 写队列 → 按门铃（见 {{enqueue}}）",
+      "const submit = (input) => {",
+      "  const job = normalize(input)",
+      "  return enqueue(job)",
+      "}",
+      {"act": "② 主循环 drain：拿到任务 → 调一次 runStep → 按返回值决定继续还是回到边界　　runner.ts"},
+      "while (true) {",
+      "  // 读边界：没有任务 / 收到停机 → 退出；否则交出一条可执行的任务（见 {{advance}}）",
+      "  const next = yield* advance()  // Ready / Empty / Stopped",
+      "  // Empty / Stopped → 本轮 drain 结束",
+      "  if (next._tag !== \"Ready\") return next",
+      "  // 一次逻辑步：执行 → 落状态 → 看要不要续下一条（整段见 {{runStep}}）",
+      "  const ok = yield* runStep(next.job)",
+      "  if (!ok) break",
+      "}",
+      {"act": "③ 退出结算：执行结果 → terminal 三选一 → 发布终端事件　　runner.ts"},
+      "const outcome = terminal(exit)  // succeeded / failed / stopped",
+      "// ◆ emit Runner.Stopped（停机：保留占用，留给重启接续）",
+      "if (outcome.type === \"stopped\") return publishStopped()",
+      "// ◆ emit Runner.Succeeded / Runner.Failed（释放占用）",
+      "yield* publishTerminal(outcome)"
+    ]
+  },
+  "branches": {
+    "enqueue": {
+      "title": "enqueue",
+      "file": "src/queue.ts",
+      "range": "L12–L20",
+      "note": "写队列 + 按门铃",
+      "rows": [
+        "// ★ hook queue.beforeEnqueue（可改写任务字段）",
+        "const job = yield* hooks.trigger(\"queue\", \"beforeEnqueue\", input)",
+        "// ◆ emit Job.Enqueued（写进 jobs 表，状态 queued）",
+        "const queued = yield* store.enqueue(job)",
+        "// 空闲就起 worker，在跑就记下 pendingWake",
+        "if (input.resume !== false) yield* runner.wake(queued.id)",
+        "return queued"
+      ]
+    },
+    "advance": {
+      "title": "advance",
+      "file": "src/runner.ts",
+      "range": "L30–L72",
+      "note": "advance：读边界 → 交出下一条任务（或 Empty / Stopped）",
+      "rows": [
+        "// 停机信号：收尾后返回 Stopped",
+        "if (stopping) return { _tag: \"Stopped\" }",
+        "// 手动重排：跳过当前任务，取队头（见 {{runStep}} 的 Return 分支）",
+        "const row = yield* store.claimNext()  // Ready / Empty",
+        "if (!row) return { _tag: \"Empty\" }",
+        "return { _tag: \"Ready\", job: row }"
+      ]
+    },
+    "runStep": {
+      "title": "runStep",
+      "file": "src/runner.ts",
+      "range": "L80–L140",
+      "note": "runStep：一个逻辑步的循环（执行 → 落状态 → 看结果）",
+      "rows": [
+        "// 进入前再确认一次占用",
+        "const job = yield* store.start(job.id)",
+        "// ★ hook job.beforeRun（可改写入参 / 拦下）",
+        "yield* hooks.trigger(\"job\", \"beforeRun\", job)",
+        "const result = yield* execute(job)",
+        "// ◆ emit Job.Finished（成功 / 失败共用）",
+        "yield* store.finish(job.id, result)",
+        "// 失败：交给重试决策（见 {{retry}}）；成功：继续下一条",
+        "return result.ok ? true : yield* retry(job, result)"
+      ]
+    },
+    "retry": {
+      "title": "retry",
+      "file": "src/retry.ts",
+      "range": "L18–L44",
+      "note": "retry：退避决策 + 重试事件",
+      "rows": [
+        "// ★ hook job.retry",
+        "const decision = yield* hooks.trigger(\"job\", \"retry\", { job, error })",
+        "if (decision === \"drop\") return false",
+        "// ◆ emit RetryScheduled",
+        "yield* bus.publish(Event.RetryScheduled, { jobID: job.id, at: Date.now() + delay })",
+        "yield* sleep(delay)",
+        "return true"
+      ]
+    }
+  }
+}

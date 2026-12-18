@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
 description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十一维（执行链路、数据结构、插件、工具和权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退、事件时机）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.15.1
+version: 3.16.0
 ---
 
 # 源码图集
@@ -30,7 +30,8 @@ A 的规范：`references/harness-lenses.md`（十一维）+ `references/visual-
 `log-timeline.md`（日志竖向时序图）· `log-catalog.md`（日志类型目录与注释规则）·
 `conversion-sandbox.md`（日志→模型消息转换沙盒）· `event-catalog.md`（3.11 事件名录表固定 3 列与触发时机人话规则）·
 `plugin-chapter.md`（**3.1 插件章固定编排：能力表、真实接口结构块、分组联动示例与三个生成脚本**）·
-`sandbox.md`（可跑示例）· `scene-walkthrough.md`（场景推演）· `sx-chain.md`（源码链）。
+`sandbox.md`（可跑示例）· `scene-walkthrough.md`（场景推演）· `sx-chain.md`（源码链）·
+`trace-spine.md`（**第 1 维 1.2 整体链路：简化版主线 + 支线页签 `.spine`**）。
 B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-format.md` · `variants.md`，校验用 `scripts/verify_excalidraw.py`。
 
 三条路线共用同一套分析流程和你下面这些红线。**先分析，再选形态。**
@@ -75,12 +76,13 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 | **日志转换总览：每种日志落在哪类模型消息** | `div.lmap` 2×2 卡片 + 竖排有序清单 | `scripts/render_log_conversion_map.py` |
 | **日志→模型消息转换：逐条看日志、处理策略与最新结构** | `div.csb` 三栏转换沙盒 | `scripts/render_conversion_sandbox.py` |
 | 真实代码：哪一行生效 | `.shot` + `pre.sx` | `scripts/slice_source.py` |
+| **执行链路：简化版主线，点开看支线** | `div.spine` 主线 + 支线页签 | `scripts/render_spine.py` |
 | **字段级：这个字段谁写、谁读、什么时候清** | `.sxf` 字段注释卡 | `scripts/render_struct.py` |
 | **工具面：给了模型哪些工具、各几个** | `.tinv` 工具清单卡 | `scripts/render_tools.py` |
 | **事件时机：有哪些事件 / 钩子、什么时候触发、能改什么** | `table.evt-table` 3 列事件名录 | `scripts/render_events.py` |
 | **同一份数据在 N 个时刻**（三个场景：消息 / 工具 / 压缩） | 场景推演页 | `scripts/build_scene.py` |
 
-十条硬约束：
+十一条硬约束：
 
 1. **每个要点前面必须有一条 `.flw`**。读者先看现象，再看源码。
 2. **一条 `.flw` 至少 3 个主框、至少一处分组或分叉，每行都要有旁注。** 只有「入口 → 出口」两格的流程条
@@ -121,6 +123,13 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    `.logtl`（`render_log_timeline.py`）、`.logcat`（`render_log_catalog.py`）、
    `.lgw`（`render_log_window.py`）、`.lmap`（`render_log_conversion_map.py`）、
    `.csb`（`render_conversion_sandbox.py`）；禁止手写重复的 CSS/JS 拷贝，也禁止只写文字段落代替组件。
+11. **第 1 维 1.2「整体链路」必须用 `scripts/render_spine.py` 生成 `div.spine`（简化版主线 + 支线页签）**：
+   主线只留三段骨架（① 装配与启动 → ② 主循环 drain 八行 → ③ 退出结算），约 2 屏（≤ ~120 行）；
+   `runStep` / `SessionStep.attempt` / `advanceToStep` / `promptPrepare` / `outcome` 这些大块**只写带下划线的名字**
+   （`{{id}}` / `{{id|显示文字}}`），Ctrl + 点击或 Ctrl + 右键在顶部开页签看它的完整简化代码，支线里继续下钻。
+   可以精简、删冗余边界条件，但**函数名 / 变量名 / 事件名 / hook 名逐字同源码**，整条链路与全部 hook（`★`）/
+   事件（`◆`）不得少。禁止把大函数内联成长卷。样式与交互在 `assets/spine.css` / `assets/spine.js`（脚本内联），
+   不要手写拷贝。规范、19 条支线参照清单与验收见 `references/trace-spine.md`。
 
 还有一条位置约束：**`<nav>` 必须是 `<body>` 的第一块，`<header>` 在它下面**。
 顶栏 `position:sticky` 常驻，标题是正文的一部分——顺序写反，读者一往下读就没有章节入口了。
@@ -208,7 +217,8 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    框架回调、状态变更。异步处标断点（`await` 前后是两段）。判断「没有这个能力」也要留下查过的位置。
 3. **定图的形状** — 每维先想「读者要看的是流程、包含、还是顺序」：
    流程 → `.flw`；包含 → `.ns`；跨角色顺序 → `.seq`；真实代码 → `.shot`；
-   **代码怎么串成链路 → `.sxchain`**（流程条一有环号，这一项就是必需，不是可选）。选错形状比写错字更伤。
+   **代码怎么串成链路 → 第 1 维 1.2 用 `.spine`（简化版主线 + 支线页签），其余章节用 `.sxchain`**
+   （流程条一有环号，两者至少有一个，不是可选）。选错形状比写错字更伤。
 4. **切片** — 用 `scripts/slice_source.py` 生成源码卡，不手拼；太长用 `scripts/trim_sx.py` 裁。
    留签名、分支条件、状态写入、调用下一跳；简单判断不贴代码，省略写 `.gap` 并说明省掉的是什么。
    **代码里的注释一律译成中文**：源码是英文的，读者是来读中文的，遇到 `// Outer loop: …`
@@ -226,6 +236,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    python scripts/render_tree.py     --in tree.json --out tree.html
    python scripts/render_sequence.py --in seq.json  --out seq.html
    python scripts/render_sxchain.py  --in chain.json --out chain.html   # 源码链
+   python scripts/render_spine.py    --in spine.json --out spine.html   # 执行链路 1.2：简化版主线 + 支线页签
    python scripts/render_struct.py   --in struct.json --out struct.html # 字段注释卡
    python scripts/render_tools.py    --in tools.json  --out tools.html  # 工具清单卡
    python scripts/render_events.py   --in events.json --out events.html # 3.11 事件名录表
@@ -320,10 +331,20 @@ git push origin main
 
 - **每个要点前没有 `.flw` 流程条 → 未完成。** 读者不能在第一步就撞源码。
 - **`.flw` 只有两格（入口/出口）→ 未完成。** 主框少于 3 个、没有分组或分叉、旁注列空着，都是把流程条写成了表格行。
-- **流程条带环号，却没有一条源码链 → 未完成。** 环号是正文、源码卡、推演步号三处的接头；
+- **流程条带环号，却没有代码那一侧的接头（`.spine` 或源码链）→ 未完成。** 环号是正文、源码卡、推演步号三处的接头；
   代码那一侧不挂环号，接头就断了一头，读者只能自己猜「第 3 环是哪张卡」。
-  用 `render_sxchain.py`，环号取自同一条流程条（子集即可，至少 3 环）。
+  用 `scripts/render_spine.py`（第 1 维 1.2 的 `.spine`）或 `render_sxchain.py`，环号取自同一条流程条（子集即可，至少 3 环）。
 - **源码链与流程条中间隔了说明段落 → 未完成。** 「上面那条流程条」会变成「上文某处」。
+- **第 1 维 1.2 不是 `div.spine`，或把 `runStep` / `SessionStep.attempt` / `advanceToStep` 整段内联成主线长卷 → 未完成。**
+  大块只写带下划线的名字（xref），点开在页签里看；主线只留三段骨架（装配与启动 → 主循环 drain → 退出结算），
+  约 2 屏（≤ ~120 行）。每一项大块都要有对应支线（参照 19 条：promptPrepare / coordinator / execSettled / inboxOps /
+  settleStale / advanceToStep / contextSelect / titleGen / compactionCompact / modelRequest / runStep / attempt /
+  outcome / attemptTail / toolFiber / toolsExecute / classifyToolExits / streamPublisher / retry）。
+- **主线或支线里出现源码没有的函数名 / 变量名 / 事件名 / hook 名 → 未完成。** 可以精简、删冗余边界条件，
+  但名字必须逐字同源码；整条链路、全部 hook（`★`）与事件（`◆`）不得少（`★`/`◆` 写在触发行 / 发事件行的上一行）。
+- **`.spine` 缺 `#spine-style` / `#spine-js`、点开过支线后点「主要流程」切不回、关别的页签被踢回主线 → 未完成。**
+  只能由 `scripts/render_spine.py` 生成完整片段（样式与交互见 `assets/spine.css` / `assets/spine.js`），
+  页签点击走 `.spine-bar` 事件委托，`closeTab` 只在关的是激活页签时回落 `main`。规范见 `references/trace-spine.md`。
 - **数据结构章节没有 `.ns` 嵌套树 → 未完成。** 字段表替代不了包含关系。
 - **插件章节没有一段真实扩展源码（默认导出函数 + `pi.on` / `pi.register*`）→ 未完成。**
   钩子表只说「有哪些位置」，不说「插件长什么样、`pi` 是什么」；例子必须带一个能改变循环走向的调用
@@ -443,6 +464,8 @@ git push origin main
 | `references/sandbox.md` | 写可运行示例：mini 实现、真实输出、生效点 |
 | `references/scene-walkthrough.md` | **做场景推演时**：字段表、粒度、快照放什么、验收四问 |
 | `references/sx-chain.md` | **把源码串成链路时**：环号规则、切片方式、验收五问 |
+| `references/trace-spine.md` · `scripts/render_spine.py` | **第 1 维 1.2 整体链路（动笔前先读）**：简化版主线 + 支线页签 `.spine`：三段主线、19 条支线参照清单、简化与保真规则（名字同源码 / hook `★` / emit `◆`）、UI 结构与交互、验收清单与常见错误 |
+| `assets/spine.css` · `assets/spine.js` · `assets/spine-example.json` | `.spine` 的样式与交互框架（由 `render_spine.py` 内联进片段，页面不手写）；最小示例 JSON 可用来试跑 |
 | `assets/scene-template.html` · `scripts/build_scene.py` | 场景推演的模板与生成器（数据驱动，不手写 HTML） |
 | `scripts/render_struct.py` | **字段注释卡**：给结构切片、逐字段压注释，产出 `figure.sxf` |
 | `references/log-chapter.md` | **3.8 日志整章总编排（写 3.8 前先读）**：固定六段顺序、源码取证链路、五个 UI 组件与脚本清单、术语/枚举规则、完成判据与坑 |
@@ -506,7 +529,13 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 | `nav-scene` | 有 `.scene-cta` 但顶栏没有指向推演页的入口：滚动后读者找不到 |
 | `topbar-first` | 顶栏写在 `<header>` 后面：滚动后没有章节入口 |
 | `scene-steps` | 推演总步数少于 8，看不出结构怎么变 |
-| `sx-chain` | 流程条有环号但没有源码链，或链的环号与流程图对不上 |
+| `sx-chain` | 流程条有环号，但既没有 `.spine`（1.2 主线 + 支线）也没有源码链，或链的环号与流程图对不上 |
+| `spine-assets` | `div.spine` 缺配套的 `#spine-style` 或 `#spine-js`：只贴了 div，页签点不开 / 没样式（用 `render_spine.py` 生成） |
+| `spine-shape` | `div.spine` 缺静态「主要流程」页签或它的面板：点开支线后切不回主线 |
+| `spine-data` | `div.spine` 缺 `.spine-data` JSON、JSON 不合法或没有任何支线 |
+| `spine-meta` | 支线缺 `title / file / range / html`，或 `html` 里没有 `.fn-head`（真实文件 · 行区间） |
+| `spine-xref` | `a.xref` 的 `data-fn` 指向不存在的支线，或主线 / 支线里残留 `{{…}}` 标记 |
+| `spine-links` | 主线里一个跳转支线都没有（warn）：大块没交出去 |
 | `css-font` | 样式里字号 < 11px（`kf-tag` 折叠控件除外） |
 | `svg-font` | 折算到页面宽后等效字号 < 11px，一张图报一次，不逐条报 |
 | `src-entry` | 某一维（1、2、3.1–3.11）没有 `.src-entry` 源码入口块：读者不知道该从哪个函数读起 |

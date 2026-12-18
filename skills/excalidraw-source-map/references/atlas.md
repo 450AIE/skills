@@ -98,6 +98,7 @@
 | 表层流程：这一步做什么、下一跳是谁 | `.flw` 流程条（`render_flow.py`） | 一上来就贴源码 |
 | 多角色 + 有先后：谁先调谁 | `.seq` 时序图（`render_sequence.py`） | 用流程条硬凑顺序 |
 | 真实代码，且行号可回查 | `.shot` + `pre.sx`（`source-shots.md`） | `pre.code` 手抄 |
+| 整条执行链路：先读主线骨架，大块点开看支线 | `div.spine`（`render_spine.py`，`trace-spine.md`） | 把 `runStep` / `attempt` 整段内联成长卷 |
 | 对象里套对象、字段从哪来 | `.ns`（`structure-views.md`） | 一张平铺字段表 |
 | 字段谁写、谁读、什么时候清 | `.sxf` 字段注释卡（`render_struct.py`） | 只给树和表，读者自己猜语义 |
 | 一段连续区间被切成几份 | `.segs`（比例条）或 SVG 条带 | 三个圆点 + 箭头 |

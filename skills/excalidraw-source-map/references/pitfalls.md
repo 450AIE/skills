@@ -29,6 +29,9 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 - [ ] ★ 推演页入口在顶栏有一份（`▶ 沙盘`），不只在正文那张 `.scene-cta` 里。
 - [ ] ★ 工具章（3.2）有 `.tinv` 工具清单卡：分类 / 工具 / 个数 / 装配来源四列，合计 = 各行之和；
   插件型 harness 的来源是插件行 id，模式差异（标准 / PTC / Team）单列一张表，没混进合计。
+- [ ] ★ 执行链路 1.2 是 `div.spine`：`#spine-style` / `#spine-js` / `.spine-data` 齐全，`data-fn` 都能在支线数据里找到
+  （`lint_atlas.py` 的 `spine-assets` / `spine-shape` / `spine-data` / `spine-meta` / `spine-xref` 全过）。
+- [ ] ★ 每条支线都有 `.fn-head`（函数名 + 真实 `file · range` + 一句职责），不是只有一段代码。
 
 ### 内容（人工判断）
 
@@ -46,6 +49,11 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
   只写「同进程或独立进程」不算回答。
 - [ ] 每一维开头有 `.src-entry` 源码入口：1–5 条 `符号 — 路径:行号`；整体链路是核心 loop 函数，
   日志等分散维度同时给出「写日志函数」和「日志记录类 / 结构」两处位置。
+- [ ] 第 1 维 1.2 主线 ≤ ~120 行、三段 act 横幅（① 装配与启动 → ② 主循环 drain 八行 → ③ 退出结算）；
+  `runStep` / `SessionStep.attempt` / `advanceToStep` 等大块只写带下划线的名字（xref），不内联；
+  支线覆盖清单对照 `references/trace-spine.md` 第三节（19 条）。
+- [ ] 主线 + 支线里的函数名 / 变量名 / 事件名 / hook 名与源码逐字一致；`★` hook、`◆` emit 全部可见，
+  没有在「精简边界」时被一起删掉。
 - [ ] 3.11 事件时机有 `table.evt-table` 事件名录：固定 3 列（事件名 + 名称下面附源码链接 / 大白话触发时机 / 作用：能改 / 能拦 / 只通知）；不展示核心代码、不单独设依据列。
 - [ ] 每块截图 8–20 行，蓝色高亮 ≤ 4 行，注释每 2–3 行一条。
 - [ ] 每块截图都能按行号回原文（抽一行去核对）。
@@ -64,6 +72,8 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
   结构块每个字段上方有中文注释（同缩进）。
 - [ ] 长行没有在右侧被裁（`pre.code` 加 `wrap` 或拆行）。
 - [ ] 页面纵向滚动没有横向滚动条。
+- [ ] `.spine` 交互实测：初始只有「主要流程」页签；点下划线名字开新页签且支线头显示 `file · range`；
+  点「主要流程」能切回去；关当前页签回落主线、关别的页签不动当前视图；Ctrl + 右键开页签、无 Ctrl 右键不拦截。
 
 ---
 
