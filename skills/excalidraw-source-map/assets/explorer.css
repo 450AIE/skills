@@ -1,0 +1,105 @@
+/* explorer.css — 左选右看查看器（div.explorer）
+ * 由 scripts/render_explorer.py 内联进输出片段（style#explorer-style），页面不要手写拷贝。
+ * 亮色分栏：左侧 266px 分组目录独立滚动，右侧详情（k/h/sum → 场景说明 → 注意 → 字段表 →
+ * 结构代码块 → 竖排有序清单 → 提示词块 / 黄色槽位 / 编号说明 → 出处）。组件高度随右栏内容
+ * 增长（min-height:500px），≤760px 变上下单栏。自包含 pre.code 深色底与 .c 注释色。
+ */
+.explorer { display:grid; grid-template-columns:266px minmax(0,1fr); margin:14px 0 20px; min-height:500px;
+            border:1px solid #dfe3e8; border-radius:10px; overflow:hidden; background:#fff; color:#1f2933;
+            box-shadow:0 6px 20px rgba(15,23,42,.07);
+            font:12.6px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+
+/* 左栏：目录在绝对定位的内层滚动，右栏变高变矮时左栏可视高度跟着变 */
+.explorer .ex-side { position:relative; border-right:1px solid #e5e9ef; background:#fbfcfd; min-height:0; }
+.explorer .ex-side-in { position:absolute; inset:0; overflow-y:auto; padding:10px 8px 12px; }
+
+/* 分组色调：--gc 组头色点，--onbg/--onbd/--onc 选中项的底 / 边 / 字 */
+.explorer .ex-grp { --gc:#9ca3af; --onbg:#eef4fb; --onbd:#cfe0f2; --onc:#185FA5; }
+.explorer .ex-grp.g-sys { --gc:#4f46e5; --onbg:#eef2ff; --onbd:#c7d2fe; --onc:#3730a3; }
+.explorer .ex-grp.g-user { --gc:#0369a1; --onbg:#e0f2fe; --onbd:#bae6fd; --onc:#075985; }
+.explorer .ex-grp.g-asst { --gc:#15803d; --onbg:#dcfce7; --onbd:#bbf7d0; --onc:#166534; }
+.explorer .ex-grp.g-tool { --gc:#b45309; --onbg:#fef3c7; --onbd:#fde68a; --onc:#92400e; }
+.explorer .ex-grp.g-msgsys { --gc:#7e22ce; --onbg:#f3e8ff; --onbd:#e9d5ff; --onc:#6b21a8; }
+.explorer .ex-grp.g-tools { --gc:#be185d; --onbg:#fce7f3; --onbd:#fbcfe8; --onc:#9d174d; }
+.explorer .ex-grp.g-info { --gc:#0f766e; --onbg:#ccfbf1; --onbd:#99f6e4; --onc:#115e59; }
+.explorer .ex-grp.g-off { --gc:#9ca3af; --onbg:#f3f4f6; --onbd:#e5e7eb; --onc:#4b5563; }
+.explorer .ex-group { display:flex; align-items:center; gap:5px; font-size:11px; color:#6b7280; font-weight:700;
+                      letter-spacing:.2px; margin:10px 8px 4px; line-height:1.5; }
+.explorer .ex-group i { width:7px; height:7px; border-radius:2px; background:var(--gc); flex:none; }
+.explorer .ex-grp.g-intro .ex-group { display:none; }
+.explorer .ex-item { display:block; width:100%; text-align:left; border:1px solid transparent; background:none;
+                     border-radius:7px; padding:5px 9px; cursor:pointer; color:#1f2933; font:inherit; outline:none; }
+.explorer .ex-item b { display:block; font-size:12.4px; font-weight:600; color:#111827; line-height:1.55; }
+.explorer .ex-item span { display:block; font-size:11.3px; color:#6b7280; line-height:1.5; margin-top:1px; white-space:normal; }
+.explorer .ex-item:hover, .explorer .ex-item:focus-visible { background:#f2f3f5; }
+.explorer .ex-item.on { background:var(--onbg); border-color:var(--onbd); }
+.explorer .ex-item.on b { color:var(--onc); }
+
+/* 右栏：顶部场景条 → 详情 → 页脚 */
+.explorer .ex-main { min-width:0; padding:0 16px 12px; background:#fff; }
+.explorer .ex-scenes { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:11px 0 9px; margin-bottom:12px;
+                       border-bottom:1px dashed #dfe3e8; }
+.explorer .ex-scenes .lb { color:#6b7280; font-size:11.4px; margin-right:2px; }
+.explorer .ex-scene { appearance:none; -webkit-appearance:none; border:1px solid #d5dbe3; background:#f8fafc;
+                      color:#4b5563; border-radius:999px; padding:3px 10px; font:11.8px/1.5 inherit; cursor:pointer; }
+.explorer .ex-scene:hover { color:#111827; border-color:#9ca3af; background:#fff; }
+.explorer .ex-scene.on { color:#fff; background:#2563eb; border-color:#2563eb; font-weight:700; }
+
+.explorer .ex-detail .ex-k { font:11px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace; color:#6b7280; letter-spacing:.3px; }
+.explorer .ex-detail h4 { margin:4px 0 5px; font-size:15.5px; color:#111827; }
+.explorer .ex-detail .ex-sum { margin:0 0 10px; color:#374151; font-size:12.5px; line-height:1.8; }
+.explorer .ex-detail .ex-trig { margin:0 0 10px; padding:6px 10px; border-radius:7px; background:#eff6ff;
+                                border:1px solid #bfdbfe; color:#1f2937; font-size:11.8px; line-height:1.75; }
+.explorer .ex-detail .ex-trig b { color:#1d4ed8; }
+.explorer .ex-detail .ex-warn { margin:0 0 10px; padding:6px 10px; border:1px solid #fcd34d; background:#fffbeb;
+                                border-radius:7px; color:#92400e; font-size:11.6px; line-height:1.7; }
+.explorer .ex-detail dl { margin:0 0 10px; display:grid; grid-template-columns:68px minmax(0,1fr); gap:5px 12px;
+                          padding:9px 11px; border:1px solid #e5e9ef; border-radius:8px; background:#f8fafc; }
+.explorer .ex-detail dt { color:#6b7280; font-size:11.5px; padding-top:2px; }
+.explorer .ex-detail dd { margin:0; color:#1f2937; font-size:12.2px; line-height:1.75; overflow-wrap:anywhere; }
+.explorer .ex-detail dd b { color:#111827; }
+.explorer .ex-detail code, .explorer .ex-foot code { background:#eef2f7; color:#1d4ed8; padding:1px 5px; border-radius:4px;
+                                                     font:11.2px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; }
+.explorer .ex-detail a { color:#1d4ed8; text-decoration:none; border-bottom:1px dashed rgba(29,78,216,.45); }
+.explorer .ex-detail a:hover { border-bottom-style:solid; }
+.explorer .ex-detail .ex-ol { margin:0 0 10px; padding:8px 11px; list-style:none; display:grid;
+                              grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 16px;
+                              border:1px solid #e5e9ef; border-radius:8px; background:#f8fafc; }
+.explorer .ex-detail .ex-ol li { color:#374151; font-size:11.6px; line-height:1.7; }
+.explorer .ex-detail .ex-ol b { display:inline-block; width:18px; color:#4f46e5; font-weight:600; }
+.explorer .ex-detail .ex-ol em { font-style:normal; color:#111827; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:11.2px; }
+.explorer .ex-detail .ex-ol span { color:#6b7280; }
+
+/* 深色标题条 + 代码块（结构 / 提示词共用）；提示词里的黄色框是运行时填进来的占位值 */
+.explorer .ex-detail .ex-cap { display:flex; align-items:center; gap:8px; margin:12px 0 -1px; padding:6px 12px;
+                               background:#2b2f36; color:#c9d1d9; border-radius:8px 8px 0 0; font-size:11.6px; }
+.explorer .ex-detail .ex-cap b { font-weight:600; color:#e6edf5; }
+.explorer .ex-detail .ex-cap span { font-size:11px; color:#9aa4b2; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+.explorer .ex-detail pre.code { margin:0 0 10px; padding:11px 13px 12px; background:#282c34; color:#abb2bf;
+                                border-radius:0 0 8px 8px; font:12px/1.68 ui-monospace,SFMono-Regular,Consolas,monospace;
+                                white-space:pre-wrap; overflow-wrap:anywhere; }
+.explorer .ex-detail pre.code .c { color:#6a9955; }
+.explorer .ex-detail .ex-slot { background:rgba(250,204,21,.18); color:#ffd479; border-bottom:1px dashed #fbbf24;
+                                border-radius:3px; padding:0 2px; }
+.explorer .ex-detail .ex-slot sup { color:#fde68a; font-size:9.5px; margin-left:1px; font-weight:700;
+                                    line-height:0; vertical-align:super; }
+.explorer .ex-detail .ex-notes { margin:0 0 12px; padding:7px 12px; list-style:none; border:1px solid #e5e9ef;
+                                 border-radius:8px; background:#f8fafc; }
+.explorer .ex-detail .ex-notes li { display:flex; gap:7px; font-size:11.8px; color:#374151; line-height:1.75; padding:2px 0; }
+.explorer .ex-detail .ex-notes li b { flex:none; width:17px; height:17px; line-height:17px; text-align:center;
+                                      border-radius:50%; background:#fef3c7; color:#92400e; font-size:10.5px; margin-top:2px; }
+.explorer .ex-detail .ex-notes li span { min-width:0; }
+
+.explorer .ex-detail .ex-srcs { margin-top:10px; padding-top:8px; border-top:1px dashed #dfe3e8;
+                                font-size:11.4px; line-height:1.95; color:#6b7280; }
+.explorer .ex-detail .ex-srcs .lb { color:#6b7280; margin-right:7px; }
+.explorer .ex-foot { margin-top:12px; padding-top:8px; border-top:1px dashed #dfe3e8; color:#6b7280;
+                     font-size:11.3px; line-height:1.85; }
+.explorer .ex-foot b { color:#b45309; }
+
+@media (max-width: 760px) {
+  .explorer { grid-template-columns:1fr; min-height:0; }
+  .explorer .ex-side { border-right:0; border-bottom:1px solid #e5e9ef; }
+  .explorer .ex-side-in { position:static; max-height:250px; }
+  .explorer .ex-detail .ex-ol { grid-template-columns:1fr; }
+}

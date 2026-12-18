@@ -1141,6 +1141,113 @@ def check_spine(text: str, rep: Report) -> None:
                 "有跳转指向不存在的支线：%s（data-fn 与 branches 的 id 对不上）" % "、".join(missing[:8]))
 
 
+def _check_explorer_prompts(nid: str, html: str, add) -> None:
+    """explorer 条目里的提示词块：槽位编号必须与紧随其后的 .ex-notes 编号一一对应。"""
+    for m in re.finditer(r'<pre class="code ex-prompt">(.*?)</pre>', html, re.S):
+        body = m.group(1)
+        if "[[" in body or "]]" in body:
+            add("error", "explorer-slot", "条目 %s 的提示词块残留 [[…]]：槽位没有替换" % nid)
+        sups = sorted(set(re.findall(r'<span class="ex-slot">.*?<sup>(\d+)</sup></span>', body, re.S)), key=int)
+        after = html[m.end():]
+        notes = re.match(r'\s*<ol class="ex-notes">(.*?)</ol>', after, re.S)
+        if sups:
+            if not notes:
+                add("error", "explorer-slot",
+                    "条目 %s 的提示词块有 .ex-slot 槽位，却没有紧跟的 .ex-notes 编号说明" % nid)
+                continue
+            nums = sorted(re.findall(r'<li><b>(\d+)</b>', notes.group(1)), key=int)
+            if sups != nums:
+                add("error", "explorer-slot",
+                    "条目 %s 槽位编号 [%s] 与说明编号 [%s] 不一致：每个黄色槽位都要有同编号的说明"
+                    % (nid, ", ".join(sups), ", ".join(nums)))
+        elif notes:
+            add("error", "explorer-slot",
+                "条目 %s 有 .ex-notes 却没有带编号的 .ex-slot 槽位（说明失去了标注对象）" % nid)
+
+
+def check_explorer(text: str, rep: Report) -> None:
+    """div.explorer（左选右看查看器：左目录 + 右详情 + 可选场景 / 提示词槽位标注）。
+
+    查：配套样式与脚本在不在；左右骨架在不在；.ex-data JSON 合法且条目 / 场景 / default 自洽；
+    左栏 data-node 与 nodes 双向对得上；提示词块槽位编号与 .ex-notes 一一对应；条目有没有出处。
+    """
+    mroot = re.search(r'<div\b[^>]*class="[^"]*\bexplorer\b[^"]*"[^>]*>', text)
+    if not mroot:
+        return
+    line = line_of(text, mroot.start())
+    if '<style id="explorer-style">' not in text or '<script id="explorer-js">' not in text:
+        rep.add("error", line, "explorer-assets",
+                "div.explorer 缺配套的样式块（#explorer-style）或交互脚本（#explorer-js）："
+                "左栏点不动 / 没样式。用 scripts/render_explorer.py 生成完整片段，不要只手写 div")
+    if 'class="ex-side"' not in text or 'class="ex-main"' not in text or 'class="ex-detail"' not in text:
+        rep.add("error", line, "explorer-shape",
+                "div.explorer 缺双栏骨架（.ex-side 左目录 / .ex-main 右栏 / .ex-detail 详情容器）："
+                "左选右看排不出来")
+    buttons = re.findall(r'<button\b[^>]*class="ex-item[^"]*"[^>]*data-node="([^"]+)"', text)
+    if not buttons:
+        rep.add("error", line, "explorer-shape",
+                "div.explorer 左栏没有任何 .ex-item[data-node] 条目：左边没得选")
+    datas = re.findall(r'<script type="application/json" class="ex-data">(.*?)</script>', text, re.S)
+    if not datas:
+        rep.add("error", line, "explorer-data", "div.explorer 缺 .ex-data JSON：条目详情与场景都没有")
+        return
+
+    all_nodes: dict[str, str] = {}
+    all_scenes: dict[str, object] = {}
+
+    def add(level: str, code: str, msg: str) -> None:
+        rep.add(level, line, code, msg)
+
+    for raw in datas:
+        try:
+            data = json.loads(raw.replace("<\\/", "</"))
+        except Exception as exc:  # noqa: BLE001
+            rep.add("error", line, "explorer-data", "ex-data 不是合法 JSON：%s" % exc)
+            continue
+        nodes = data.get("nodes") if isinstance(data, dict) else None
+        if not isinstance(nodes, dict) or not nodes:
+            add("error", "explorer-data", "ex-data.nodes 为空：没有任何条目详情")
+            continue
+        default = data.get("default")
+        if default not in nodes:
+            add("error", "explorer-data", "ex-data.default=%r 不在 nodes 里：初始选中落空" % default)
+        for nid, node in nodes.items():
+            html = node.get("html") if isinstance(node, dict) else None
+            if not isinstance(html, str) or not html.strip():
+                add("error", "explorer-node", "条目 %s 没有渲染好的 html" % nid)
+                continue
+            all_nodes[nid] = html
+            if "<h4>" not in html or 'class="ex-sum"' not in html:
+                add("error", "explorer-node", "条目 %s 缺 <h4> 标题或 .ex-sum 摘要：右栏头部不完整" % nid)
+            _check_explorer_prompts(nid, html, add)
+            if 'class="ex-srcs"' not in html:
+                add("warn", "explorer-src",
+                    "条目 %s 没有出处链接（.ex-srcs）：读者回查不到文件:行号" % nid)
+        scenes = data.get("scenes") or {}
+        if isinstance(scenes, dict):
+            for sid, sc in scenes.items():
+                tgt = sc.get("target") if isinstance(sc, dict) else None
+                if tgt not in nodes:
+                    add("error", "explorer-scene",
+                        "场景 %s 的 target=%r 在 nodes 里没有对应条目" % (sid, tgt))
+                all_scenes[sid] = tgt
+
+    if all_nodes:
+        missing = [b for b in buttons if b not in all_nodes]
+        if missing:
+            add("error", "explorer-node",
+                "左栏条目 data-node 在 nodes 里没有详情：%s" % "、".join(missing[:8]))
+        orphan = sorted(k for k in all_nodes if k not in buttons)
+        if orphan:
+            add("error", "explorer-node",
+                "nodes 里有条目没出现在左栏（孤儿条目）：%s" % "、".join(orphan[:8]))
+    scene_btns = re.findall(r'<button\b[^>]*class="ex-scene[^"]*"[^>]*data-scene="([^"]+)"', text)
+    for sid in scene_btns:
+        if sid not in all_scenes:
+            add("error", "explorer-scene",
+                "场景按钮 data-scene=%r 在 ex-data.scenes 里没有定义" % sid)
+
+
 def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool = False) -> Report:
     rep = Report(path)
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -1167,6 +1274,7 @@ def lint(path: Path, dynamic: re.Pattern[str], sx_max: int = 160, harness: bool 
     check_sxf_cn(text, rep)
     check_src_refs(text, rep)
     check_spine(text, rep)
+    check_explorer(text, rep)
     if harness:
         check_harness(text, rep)
         check_tools_inventory(text, rep)

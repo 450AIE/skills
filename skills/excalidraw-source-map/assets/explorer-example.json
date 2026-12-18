@@ -1,0 +1,120 @@
+{
+  "aria_label": "示例：左选右看查看器",
+  "intro": {
+    "label": "总览 · 怎么读",
+    "sub": "两处 prompt 通道 + 一条 user 消息",
+    "k": "示例 · 总览",
+    "h": "这页由三块提示词拼成",
+    "sum": "左边按组列出条目，右边看这一条是什么、什么时候进、排在哪；顶部场景按钮用来演示「发生一件事会多出哪一条」。",
+    "rows": [
+      ["包含", "请求顶层 <code>system</code> 字段（2 段）；<code>messages</code> 里按 role 分类的消息"],
+      ["不包含", "<code>tools</code> 字段是工具定义，与消息并列，不是消息"]
+    ],
+    "src": [["demo/request.ts", "src/demo/request.ts", "12–58"]]
+  },
+  "groups": [
+    {
+      "tone": "sys",
+      "label": "请求 system 字段 · 不存历史",
+      "items": [
+        {"id": "guide", "label": "① 工具指引", "sub": "system[0] · 每轮现算"},
+        {"id": "instr", "label": "② 指令快照", "sub": "system[1] · 条件满足才带"}
+      ]
+    },
+    {
+      "tone": "user",
+      "label": "messages · role: user",
+      "items": [
+        {"id": "user", "label": "用户消息", "sub": "正文 + 附件，合成一条"},
+        {"id": "synthetic", "label": "系统代发 · synthetic", "sub": "子代理 / 后台完成汇报"}
+      ]
+    }
+  ],
+  "items": {
+    "guide": {
+      "k": "请求顶层 system 字段 · system[0]",
+      "h": "① 工具指引",
+      "sum": "讲工具怎么用的那一段。默认用内置模板，按当前工具集裁剪；配置了自定义文案就整段覆盖。",
+      "rows": [
+        ["包含", "默认模板；工具集里有 shell / edit 时各自补一行"],
+        ["何时产生", "每轮请求现算，不写进 messages 历史"],
+        ["位置", "请求最前的 <code>system[0]</code>"]
+      ],
+      "code_title": "模型请求里的结构",
+      "code": "{\n  \"system\": [\n    // 第一段：工具指引，每轮按当前工具集重算\n    { \"text\": \"<工具用法说明>\" },\n    { \"text\": \"<指令快照，见 system[1]>\" }\n  ],\n  \"messages\": [ ... ],\n  \"tools\": [ ... ]\n}",
+      "src": [["demo/prompt.ts", "src/demo/prompt.ts", "15–37"]]
+    },
+    "instr": {
+      "k": "请求顶层 system 字段 · system[1]",
+      "h": "② 指令快照",
+      "sum": "按固定顺序排好的多节指令。每节是独立的来源，条件不满足就整节不出现；中途有变化不改这一段，而是往 messages 追加一条通知。",
+      "warn": "注意：AGENTS.md 落在这里（请求顶层 system 字段），不是一条 user 消息。",
+      "rows": [
+        ["包含", "当前条件满足的全部来源节，按共享范围从大到小排"],
+        ["何时产生", "会话开始建立基线；新 epoch 才按当时状态重拼"],
+        ["位置", "<code>system[1]</code>，紧跟工具指引"]
+      ],
+      "blocks": [
+        {
+          "title": "渲染出的提示词",
+          "cap": "initial（中文译文；标签与变量名保持原样）",
+          "tpl": "# 指令\n\n- [[1]]\n- [[2]]",
+          "slots": {
+            "1": "今天的日期：2026年12月18日 星期五",
+            "2": "工作目录：/repo/project"
+          },
+          "notes": [
+            [1, "日期来自服务当前时间（<code>builtins.ts:33–41</code>），跨天会变化"],
+            [2, "工作目录取当前 <code>location.directory</code>；换目录时这一段跟着变"]
+          ]
+        }
+      ],
+      "src": [
+        ["demo/context.ts", "src/demo/context.ts", "236–272"],
+        ["demo/state.ts", "src/demo/state.ts", "21–64"]
+      ]
+    },
+    "user": {
+      "k": "messages · role: user",
+      "h": "用户消息",
+      "sum": "用户这一次发的话，连同选中的技能文本与附件合成一条 role:user。",
+      "rows": [
+        ["包含", "技能文本 → 正文 → 附件，按顺序拼进同一条消息"],
+        ["何时产生", "用户发送 → 准入 → 进待办表 → 落成 user 消息"],
+        ["位置", "历史末尾追加"]
+      ],
+      "ol": [
+        ["user", "用户自己输入的正文与附件"],
+        ["synthetic", "系统代发：子代理完成、后台任务完成、重启恢复"],
+        ["skill", "技能激活时的说明文本"]
+      ],
+      "src": [["demo/prompt.ts", "src/demo/prompt.ts", "34–93"]]
+    },
+    "synthetic": {
+      "k": "messages · role: user（系统代发）",
+      "h": "synthetic 合成输入",
+      "sum": "不是用户打的字，是会话侧补进来的一条输入：子代理完成汇报、后台任务完成、重启恢复等。",
+      "rows": [
+        ["包含", "各触发方写入的正文，形态是一条 user 消息"],
+        ["何时产生", "后台有结果要交代时塞进待办表"],
+        ["位置", "历史末尾追加"]
+      ],
+      "src": [["demo/synthetic.ts", "src/demo/synthetic.ts", "17–64"]]
+    }
+  },
+  "scenes": [
+    {
+      "id": "send",
+      "label": "用户发消息",
+      "target": "user",
+      "say": "用户发送 → 准入 → 落成 <code>type:\"user\"</code> 消息 → 追加到末尾"
+    },
+    {
+      "id": "done",
+      "label": "子代理完成",
+      "target": "synthetic",
+      "say": "<code>Session.synthetic</code> → <code>type:\"synthetic\"</code> 消息 → <code>role:user</code>"
+    }
+  ],
+  "foot": "<b>拼装规则</b>：<code>system</code> 两段由请求临时拼出；<code>messages</code> 里的条目落库按时序追加。示意数据不是真实请求顺序。"
+}

@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
 description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十一维（执行链路、数据结构、插件、工具和权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退、事件时机）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.16.0
+version: 3.17.0
 ---
 
 # 源码图集
@@ -31,7 +31,8 @@ A 的规范：`references/harness-lenses.md`（十一维）+ `references/visual-
 `conversion-sandbox.md`（日志→模型消息转换沙盒）· `event-catalog.md`（3.11 事件名录表固定 3 列与触发时机人话规则）·
 `plugin-chapter.md`（**3.1 插件章固定编排：能力表、真实接口结构块、分组联动示例与三个生成脚本**）·
 `sandbox.md`（可跑示例）· `scene-walkthrough.md`（场景推演）· `sx-chain.md`（源码链）·
-`trace-spine.md`（**第 1 维 1.2 整体链路：简化版主线 + 支线页签 `.spine`**）。
+`trace-spine.md`（**第 1 维 1.2 整体链路：简化版主线 + 支线页签 `.spine`**）·
+`explorer.md`（**左选右看查看器 `.explorer`：分组线索 + 提示词块槽位标注**）。
 B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-format.md` · `variants.md`，校验用 `scripts/verify_excalidraw.py`。
 
 三条路线共用同一套分析流程和你下面这些红线。**先分析，再选形态。**
@@ -63,7 +64,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 
 ---
 
-## 视觉系统：十二类组件，一套交互
+## 视觉系统：组件清单，一套交互
 
 | 要表达 | 组件 | 生成方式 |
 |---|---|---|
@@ -77,12 +78,13 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 | **日志→模型消息转换：逐条看日志、处理策略与最新结构** | `div.csb` 三栏转换沙盒 | `scripts/render_conversion_sandbox.py` |
 | 真实代码：哪一行生效 | `.shot` + `pre.sx` | `scripts/slice_source.py` |
 | **执行链路：简化版主线，点开看支线** | `div.spine` 主线 + 支线页签 | `scripts/render_spine.py` |
+| **按组线索 + 细节：左选右看，提示词块标出拼接值** | `div.explorer` 左目录 + 右详情 + 场景切换 | `scripts/render_explorer.py` |
 | **字段级：这个字段谁写、谁读、什么时候清** | `.sxf` 字段注释卡 | `scripts/render_struct.py` |
 | **工具面：给了模型哪些工具、各几个** | `.tinv` 工具清单卡 | `scripts/render_tools.py` |
 | **事件时机：有哪些事件 / 钩子、什么时候触发、能改什么** | `table.evt-table` 3 列事件名录 | `scripts/render_events.py` |
 | **同一份数据在 N 个时刻**（三个场景：消息 / 工具 / 压缩） | 场景推演页 | `scripts/build_scene.py` |
 
-十一条硬约束：
+十二条硬约束：
 
 1. **每个要点前面必须有一条 `.flw`**。读者先看现象，再看源码。
 2. **一条 `.flw` 至少 3 个主框、至少一处分组或分叉，每行都要有旁注。** 只有「入口 → 出口」两格的流程条
@@ -130,6 +132,14 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    可以精简、删冗余边界条件，但**函数名 / 变量名 / 事件名 / hook 名逐字同源码**，整条链路与全部 hook（`★`）/
    事件（`◆`）不得少。禁止把大函数内联成长卷。样式与交互在 `assets/spine.css` / `assets/spine.js`（脚本内联），
    不要手写拷贝。规范、19 条支线参照清单与验收见 `references/trace-spine.md`。
+12. **3.4 提示词的「类型 → 细分来源」与「逐节提示词」必须用 `scripts/render_explorer.py` 生成 `div.explorer`**：
+   左栏 266px 按组列出条目（`intro` 总览可省），右栏只显示选中项：`k` 归属 → `h` 标题 → `sum` 一句话 →
+   `warn` → `rows` 字段表 → `code` 结构代码块 → `ol` 竖排有序清单 → `blocks` 提示词块 → `src` 出处；
+   上方场景按钮演示「发生什么 → 多出哪一条」。提示词块必须用 `tpl` + `slots` + `notes`：
+   `[[n]]` 渲染成黄色槽位 + 上标编号，紧跟着同编号的说明列表，**槽位与说明一一对应**；
+   面向中文读者时固定散文译成中文，XML 标签 / 变量名 / 函数名 / 工具签名保持原样并在上方标注「中文译文」。
+   禁止上下堆叠卡片代替左选右看、禁止手抄 CSS / JS。样式与交互在 `assets/explorer.css` / `assets/explorer.js`（脚本内联），
+   规范、两种固定用法、JSON 字段与验收见 `references/explorer.md`。
 
 还有一条位置约束：**`<nav>` 必须是 `<body>` 的第一块，`<header>` 在它下面**。
 顶栏 `position:sticky` 常驻，标题是正文的一部分——顺序写反，读者一往下读就没有章节入口了。
@@ -237,6 +247,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    python scripts/render_sequence.py --in seq.json  --out seq.html
    python scripts/render_sxchain.py  --in chain.json --out chain.html   # 源码链
    python scripts/render_spine.py    --in spine.json --out spine.html   # 执行链路 1.2：简化版主线 + 支线页签
+   python scripts/render_explorer.py --in explorer.json --out explorer.html # 左选右看查看器：分组线索 + 提示词槽位标注
    python scripts/render_struct.py   --in struct.json --out struct.html # 字段注释卡
    python scripts/render_tools.py    --in tools.json  --out tools.html  # 工具清单卡
    python scripts/render_events.py   --in events.json --out events.html # 3.11 事件名录表
@@ -345,6 +356,12 @@ git push origin main
 - **`.spine` 缺 `#spine-style` / `#spine-js`、点开过支线后点「主要流程」切不回、关别的页签被踢回主线 → 未完成。**
   只能由 `scripts/render_spine.py` 生成完整片段（样式与交互见 `assets/spine.css` / `assets/spine.js`），
   页签点击走 `.spine-bar` 事件委托，`closeTab` 只在关的是激活页签时回落 `main`。规范见 `references/trace-spine.md`。
+- **3.4 提示词只有上下堆叠的卡片 / 表格，没有 `div.explorer` 左选右看；或指令快照没有逐节提示词块 + 黄色槽位与同编号说明 → 未完成。**
+  必须用 `scripts/render_explorer.py` 生成：左栏按组列条目（`intro` 总览可选），右栏按固定顺序渲染
+  `k → h → sum → warn → rows → code → ol → blocks → src`；场景按钮切换「发生什么 → 多出哪一条」。
+  提示词块用 `tpl` + `slots` + `notes`，每个 `[[n]]` 有对应值的黄色槽位和同编号说明；
+  面向中文读者时固定散文译成中文（XML 标签 / 变量名 / 函数名 / 工具签名原样），并在上方标注「中文译文」。
+  禁止手抄 `explorer.css` / `explorer.js` 或在页面另写 `<style>` 覆盖 `.explorer`。规范见 `references/explorer.md`。
 - **数据结构章节没有 `.ns` 嵌套树 → 未完成。** 字段表替代不了包含关系。
 - **插件章节没有一段真实扩展源码（默认导出函数 + `pi.on` / `pi.register*`）→ 未完成。**
   钩子表只说「有哪些位置」，不说「插件长什么样、`pi` 是什么」；例子必须带一个能改变循环走向的调用
@@ -466,6 +483,8 @@ git push origin main
 | `references/sx-chain.md` | **把源码串成链路时**：环号规则、切片方式、验收五问 |
 | `references/trace-spine.md` · `scripts/render_spine.py` | **第 1 维 1.2 整体链路（动笔前先读）**：简化版主线 + 支线页签 `.spine`：三段主线、19 条支线参照清单、简化与保真规则（名字同源码 / hook `★` / emit `◆`）、UI 结构与交互、验收清单与常见错误 |
 | `assets/spine.css` · `assets/spine.js` · `assets/spine-example.json` | `.spine` 的样式与交互框架（由 `render_spine.py` 内联进片段，页面不手写）；最小示例 JSON 可用来试跑 |
+| `references/explorer.md` · `scripts/render_explorer.py` | **左选右看查看器（写 3.4 提示词前先读）**：`div.explorer` 的分组目录 + 右栏详情（字段表 / 结构代码 / 有序清单 / 提示词块 / 出处）、场景切换、`tpl + slots + notes` 槽位标注规则、中文译文规则、3.4 的两种固定用法、验收与常见错误 |
+| `assets/explorer.css` · `assets/explorer.js` · `assets/explorer-example.json` | `.explorer` 的样式与交互框架（由 `render_explorer.py` 内联进片段，页面不手写）；最小示例 JSON 含总览 / 两组条目 / 场景 / 槽位提示词块，可用来试跑 |
 | `assets/scene-template.html` · `scripts/build_scene.py` | 场景推演的模板与生成器（数据驱动，不手写 HTML） |
 | `scripts/render_struct.py` | **字段注释卡**：给结构切片、逐字段压注释，产出 `figure.sxf` |
 | `references/log-chapter.md` | **3.8 日志整章总编排（写 3.8 前先读）**：固定六段顺序、源码取证链路、五个 UI 组件与脚本清单、术语/枚举规则、完成判据与坑 |
@@ -536,6 +555,13 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 | `spine-meta` | 支线缺 `title / file / range / html`，或 `html` 里没有 `.fn-head`（真实文件 · 行区间） |
 | `spine-xref` | `a.xref` 的 `data-fn` 指向不存在的支线，或主线 / 支线里残留 `{{…}}` 标记 |
 | `spine-links` | 主线里一个跳转支线都没有（warn）：大块没交出去 |
+| `explorer-assets` | `div.explorer` 缺配套的 `#explorer-style` 或 `#explorer-js`：只贴了 div，左栏点不动 / 没样式（用 `render_explorer.py` 生成） |
+| `explorer-shape` | `div.explorer` 缺双栏骨架（`.ex-side` / `.ex-main` / `.ex-detail`），或左栏没有任何 `.ex-item[data-node]` 条目 |
+| `explorer-data` | `div.explorer` 缺 `.ex-data` JSON、JSON 不合法、`nodes` 为空，或 `default` 不在 `nodes` 里 |
+| `explorer-node` | 条目没有 `html`、缺 `<h4>` / `.ex-sum`；左栏 `data-node` 在 `nodes` 找不到；`nodes` 里有没列进左栏的孤儿条目 |
+| `explorer-scene` | 场景按钮 `data-scene` 没定义，或场景 `target` 不在 `nodes` 里 |
+| `explorer-slot` | 提示词块残留 `[[…]]`；有槽位却没有紧跟的 `.ex-notes`；槽位编号与说明编号不一致；有 `.ex-notes` 却没有槽位 |
+| `explorer-src` | 某个条目没有 `.ex-srcs` 出处（warn）：读者回查不到 `文件:行号` |
 | `css-font` | 样式里字号 < 11px（`kf-tag` 折叠控件除外） |
 | `svg-font` | 折算到页面宽后等效字号 < 11px，一张图报一次，不逐条报 |
 | `src-entry` | 某一维（1、2、3.1–3.11）没有 `.src-entry` 源码入口块：读者不知道该从哪个函数读起 |

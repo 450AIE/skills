@@ -41,6 +41,7 @@
 | 跨角色顺序：谁先调谁 | `.seq` 时序图 | `render_sequence.py` |
 | 真实代码，行号可回查，注释是中文 | `.shot` + `pre.sx` | `slice_source.py` |
 | **执行链路：简化版主线，点开看支线** | `div.spine` 主线 + 支线页签 | `render_spine.py` |
+| **按组线索左选右看 / 提示词槽位标注** | `div.explorer` 左目录 + 右详情 + 场景 | `render_explorer.py` |
 | 代码串成链路，环号对齐流程条 | `.sxchain` 源码链 | `render_sxchain.py` |
 | 字段谁写、谁读、什么时候清 | `.sxf` 字段注释卡 | `render_struct.py` |
 | 给了模型哪些工具、各几个 | `.tinv` 工具清单卡 | `render_tools.py` |
@@ -49,7 +50,7 @@
 
 附加组件：`table.cmp`（对照）、`.note`（一句必记）、`.segs`（区间比例）、`.hook`（生效点）、`.pp-fold`（小知识折叠）。
 
-九条铁律：
+十条铁律：
 
 1. **每个要点前必须有 `.flw`**，一条至少 3 个主框、每行有旁注；只有入口和出口的两格流程条是表格。
    环号从 1 连续编，正文「第 N 环」、源码卡、推演步号三处同号。
@@ -81,8 +82,12 @@
    `advanceToStep` 这些大块只写带下划线的名字，**Ctrl + 点击 / Ctrl + 右键**在顶部开页签看支线，
    支线里继续下钻。可以精简、删冗余边界条件，但函数名 / 变量名 / 事件名 / hook 名逐字同源码，
    整条链路与全部 hook（`★`）/ 事件（`◆`）不得少。样式与交互在 `assets/spine.css` / `spine.js`。
+10. **3.4 提示词的「类型 → 细分来源」与「逐节提示词」用 `div.explorer`（`render_explorer.py`）**：
+   左栏按组选条目、右栏看选中项的字段表 / 结构代码 / 提示词块 / 出处；提示词块的动态值写成 `[[n]]` 槽位
+   （黄色高亮 + 上标编号），下面用同编号说明它取自哪里；面向中文读者时固定散文译成中文，标签 / 变量 / 签名原样。
+   场景按钮切换「发生什么 → 多出哪一条」。规范见 `references/explorer.md`。
 
-规范见 `references/visual-system.md`，执行链路 1.2 见 `references/trace-spine.md`。
+规范见 `references/visual-system.md`，执行链路 1.2 见 `references/trace-spine.md`，左选右看查看器见 `references/explorer.md`。
 
 ## 安装
 
@@ -119,6 +124,7 @@ references/
   scene-walkthrough.md        场景推演：三个场景、字段表、三栏版式、验收六问
   sx-chain.md                 源码链：环号规则、切片方式、验收五问
   trace-spine.md              执行链路 1.2：简化版主线 + 支线页签 .spine（内容清单 / UI 框架 / 验收）
+  explorer.md                 左选右看查看器 .explorer：分组目录 + 右详情 + 提示词槽位标注 / 场景（UI 框架 / 验收）
   deep-dive.md                按需专题：触发信号、6 节骨架、素材分工、验收
   plugin-chapter.md           3.1 插件章固定编排：能力表、真实接口结构块、分组联动示例与生成脚本
   design-tokens.md            画布路线的色值/字号/留白
@@ -132,6 +138,7 @@ scripts/
   render_tree.py              JSON → .ns 嵌套结构树
   render_sequence.py          JSON → 内联 SVG 时序图（自带可缩放全屏查看器）
   render_spine.py             JSON → 执行链路 1.2：简化版主线 + 支线页签（div.spine）
+  render_explorer.py          JSON → 左选右看查看器（div.explorer：分组目录 + 右详情 + 提示词槽位标注）
   render_events.py            JSON → 3.11 事件名录表（固定 3 列、源码链接在名称下）
   render_plugin_caps.py       JSON → 3.1 插件能力表（固定 3 列、源码链接在名称下）
   render_fields_block.py      JSON → 真实接口字段结构块（逐字段上方中文注释 + 高亮）
@@ -147,6 +154,8 @@ assets/
   atlas.css / atlas.js        统一样式与查看器交互（由 build_page.py 注入）
   spine.css / spine.js        .spine 主线页签的样式与交互（由 render_spine.py 内联进片段）
   spine-example.json          .spine 最小示例数据（试跑 / 对照 JSON 字段）
+  explorer.css / explorer.js  左选右看查看器的样式与交互（由 render_explorer.py 内联进片段）
+  explorer-example.json       .explorer 示例数据（总览 / 两组条目 / 场景 / 槽位提示词块）
   atlas-skeleton.html         通用起手复制：页面 + 组件实例（同样走注入）
   shot-template.html          反面/正面：同一段逻辑的两种截法
   chains-template.md          链路清单模板（动笔前必须填）
@@ -169,6 +178,7 @@ python scripts/trim_sx.py docs/atlas.html --rg "L2205–L2206" --keep 2205,2206,
 python scripts/render_flow.py --in flow.json --out flow.html
 python scripts/render_sequence.py --in seq.json --out seq.html
 python scripts/render_spine.py --in spine.json --out spine.html
+python scripts/render_explorer.py --in explorer.json --out explorer.html
 python scripts/build_page.py --in page.tpl.html --out page.html
 
 # 结构校验（0 error 才算过；harness 页面加 --harness）
