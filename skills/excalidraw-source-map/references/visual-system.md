@@ -303,7 +303,7 @@
 
 **画布元素必须用固定像素宽高，不能再用 CSS `width:100%; height:100%`**：
 SVG 布局框一旦等于容器大小，viewBox 会先按容器缩一次，`transform: scale()` 再缩一次，
-默认就小到读不清（opencode 3.2 曾因此只显示 38% 且文字挤在一起）。
+默认就小到读不清（opencode 4 曾因此只显示 38% 且文字挤在一起）。
 `atlas.js` 初始化时会同时写 `style.width/height` 为 `viewBox` 原尺寸，缩放全部交给 `transform`，
 基准只有一个。
 
@@ -339,7 +339,7 @@ SVG 布局框一旦等于容器大小，viewBox 会先按容器缩一次，`tran
 <article id="trace">    1 整体执行链路
 <article id="data">     2 数据结构
 <article id="aspects">  3 要点细化
-    3.1 插件 … 3.10 回退
+    3 插件 … 12 回退
 ```
 
 - 编号 = 十一维编号，不要另起一套；

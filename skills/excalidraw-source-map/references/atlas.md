@@ -15,7 +15,7 @@
                  末尾常驻一个 .scene-jump（▶ 沙盘，贴右绿底）指向推演页
 <header>         标题 + 一句话出处；滚走就滚走，不 sticky
 <main>
-  <article id="primer">   00 前置总览：只讲「这东西由几个部分组成」
+  <article id="primer">   0 前置总览：只讲「这东西由几个部分组成」
   <article id="trace">    01 主链路：一次调用怎么走完
   <article id="...">      02..N 每篇一个机制
   <article id="fork">     专题（被要求时才写，见 deep-dive.md）

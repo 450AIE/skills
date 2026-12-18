@@ -9,8 +9,8 @@
   ────────────────────────────────────────────────────────────────
   1. 整份复制，改 <title>、<h1>、.sub 里的仓库与提交号。
   2. 填十一维：每维先写「一句话结论」，再补可视化，最后贴源码。
-     例外：3.7 subagent 不发源码卡 / 代码片段，保留时序图 + 12 行表层控制表（依据列全部源码链接）；
-     3.10 回退只写策略说明 + 情况列表，不补可视化、不贴源码。
+     例外：9 subagent 不发源码卡 / 代码片段，保留时序图 + 12 行表层控制表（依据列全部源码链接）；
+     12 回退只写策略说明 + 情况列表，不补可视化、不贴源码。
   3. 生成后跑：python scripts/build_page.py --in 本文件 --out 成品.html
      —— 它会把 assets/atlas.css 与 assets/atlas.js 内联进来，产物是单文件。
 
@@ -22,7 +22,7 @@
 
   每个要点前面必须有一张 .flw；数据结构章节必须有一棵 .ns + 一张字段注释卡（.sxf）；
   多角色 + 有先后（fork / subagent / 压缩 / 工具审批）用时序图。
-  3.8 日志例外：必须用 scripts/render_log_timeline.py 生成 figure.dia.logtl 竖向日志时序图
+  10 日志例外：必须用 scripts/render_log_timeline.py 生成 figure.dia.logtl 竖向日志时序图
   （中间动作框 + 向下箭头 + 左侧同步/异步写库标注），不要用横版 .seq / .flw / 源码链路；
   日志类型目录用 scripts/render_log_catalog.py（div.logcat，每个类型带通俗 explain，多项场景用竖排有序列表）；
   讲重启恢复 / 日志转模型消息必须用 scripts/render_conversion_sandbox.py 三栏转换沙盒（div.csb）。
@@ -40,20 +40,20 @@
 
 <nav>
   <span class="brand">十维</span>
-  <a href="#primer">00 总览</a>
+  <a href="#primer">0 总览</a>
   <a href="#trace">1 执行链路</a>
   <a href="#data">2 数据结构</a>
-  <a href="#a31">3.1 插件</a>
-  <a href="#a32">3.2 工具和权限</a>
-  <a href="#a33">3.3 沙箱</a>
-  <a href="#a34">3.4 提示词</a>
-  <a href="#a35">3.5 压缩</a>
-  <a href="#a36">3.6 fork</a>
-  <a href="#a37">3.7 subagent</a>
-  <a href="#a38">3.8 日志</a>
-  <a href="#a39">3.9 并发锁</a>
-  <a href="#a310">3.10 回退</a>
-  <a href="#a311">3.11 事件时机</a>
+  <a href="#a3">3 插件</a>
+  <a href="#a4">4 工具和权限</a>
+  <a href="#a5">5 沙箱</a>
+  <a href="#a6">6 提示词</a>
+  <a href="#a7">7 压缩</a>
+  <a href="#a8">8 fork</a>
+  <a href="#a9">9 subagent</a>
+  <a href="#a10">10 日志</a>
+  <a href="#a11">11 并发锁</a>
+  <a href="#a12">12 回退</a>
+  <a href="#a13">13 事件时机</a>
   <a class="scene-jump" href="sandbox.html">▶ 沙盘</a>
 </nav>
 
@@ -61,18 +61,18 @@
   <h1>__REPO__ 的 agent harness：按十维读</h1>
   <div class="sub">
     基于 <code>__REPO__@__SHA__</code> 的真实源码。每个深色块都是<b>按行号从源文件切片</b>的代码，
-    箭头上的红字只解释「为什么走这条路」。先读 <code>00</code> 的十维地图，再挑关心的那一维往下读。
+    箭头上的红字只解释「为什么走这条路」。先读 <code>0</code> 的十维地图，再挑关心的那一维往下读。
   </div>
 </header>
 
 
 <!-- ══════════════════════════════════════════════════════════════
-     00 总览：只讲「这台机器由几块组成」，不讲机制
+     0 总览：只讲「这台机器由几块组成」，不讲机制
      ══════════════════════════════════════════════════════════════ -->
 <article class="topic first" id="primer">
   <div class="hd">
     <div class="head">
-      <span class="idx">00 · 总览</span>
+      <span class="idx">0 · 总览</span>
       <h2>十维地图：一个循环、一份日志、一圈钩子</h2>
     </div>
     <div class="meta">设计思路 · 分层 · 一张总装图</div>
@@ -87,7 +87,7 @@
     <span class="tt">本节</span>
     <a href="#trace">1 整体执行链路</a>
     <a href="#data">2 数据结构</a>
-    <a href="#aspects">3 要点细化（3.1–3.11）</a>
+    <a href="#aspects">3 要点细化（3–13）</a>
   </div>
 
   <h3 class="fl" id="p0"><span class="n">0</span>十维怎么读</h3>
@@ -97,17 +97,17 @@
     <tbody>
       <tr><td>1 执行链路</td><td>一次输入怎么跑到收尾，中途从哪几个口子退出</td><td>流程条 + 出口表</td></tr>
       <tr><td>2 数据结构</td><td>有哪几个核心结构，谁装谁，谁是真相谁是投影</td><td>嵌套树</td></tr>
-      <tr><td>3.1 插件</td><td>怎么注册、在循环哪几个点生效、怎么撤</td><td>流程条 + 钩子权限表</td></tr>
-      <tr><td>3.2 工具和权限</td><td>一次工具调用过几道关，规则还是模型说了算</td><td>工具清单（分类+数目）+ 时序图 + 权限矩阵</td></tr>
-      <tr><td>3.3 沙箱</td><td>管哪些操作、越权会怎样</td><td>表 + 进程链</td></tr>
-      <tr><td>3.4 提示词</td><td>system 怎么拼、缓存边界在哪、消息有哪几种</td><td>拼装流程条 + 类型表</td></tr>
-      <tr><td>3.5 压缩</td><td>何时压、谁来摘要、各类消息怎么处理</td><td>流程条 + 保留表</td></tr>
-      <tr><td>3.6 fork</td><td>切点怎么选、日志继承什么、要不要补收尾</td><td>时序图 + 切点表</td></tr>
-      <tr><td>3.7 subagent</td><td>同进程还是跨进程、能派哪些代理、并发多少、权限/续聊/取消</td><td>时序图 + 12 行表层控制表（不发源码卡）</td></tr>
-      <tr><td>3.8 日志</td><td>先说日志组成；再分同步/异步/混合与时机；写在哪、全部落盘类型结构、模型读的是不是它；讲重启恢复时用转换沙盒</td><td>竖向日志时序图 <code>.logtl</code> + 日志类型目录 <code>.logcat</code> + 转换沙盒 <code>.csb</code> + 事件表</td></tr>
-      <tr><td>3.9 并发锁</td><td>多 agent 抢同一资源时，粒度多大、失败怎样</td><td>冲突示意 + 粒度表</td></tr>
-      <tr><td>3.10 回退</td><td>先说回退策略与快照怎么存；再列：回到哪个快照版本 / 用户改过 / 用户删过 / 新增文件怎么算（不给源码、不画图）</td><td>策略说明 + 情况列表（只要这两样，不画图）</td></tr>
-      <tr><td>3.11 事件时机</td><td>有哪些事件、什么时候触发、能改什么</td><td>流程条 + 事件名录 table.evt-table</td></tr>
+      <tr><td>3 插件</td><td>怎么注册、在循环哪几个点生效、怎么撤</td><td>流程条 + 钩子权限表</td></tr>
+      <tr><td>4 工具和权限</td><td>一次工具调用过几道关，规则还是模型说了算</td><td>工具清单（分类+数目）+ 时序图 + 权限矩阵</td></tr>
+      <tr><td>5 沙箱</td><td>管哪些操作、越权会怎样</td><td>表 + 进程链</td></tr>
+      <tr><td>6 提示词</td><td>system 怎么拼、缓存边界在哪、消息有哪几种</td><td>拼装流程条 + 类型表</td></tr>
+      <tr><td>7 压缩</td><td>何时压、谁来摘要、各类消息怎么处理</td><td>流程条 + 保留表</td></tr>
+      <tr><td>8 fork</td><td>切点怎么选、日志继承什么、要不要补收尾</td><td>时序图 + 切点表</td></tr>
+      <tr><td>9 subagent</td><td>同进程还是跨进程、能派哪些代理、并发多少、权限/续聊/取消</td><td>时序图 + 12 行表层控制表（不发源码卡）</td></tr>
+      <tr><td>10 日志</td><td>先说日志组成；再分同步/异步/混合与时机；写在哪、全部落盘类型结构、模型读的是不是它；讲重启恢复时用转换沙盒</td><td>竖向日志时序图 <code>.logtl</code> + 日志类型目录 <code>.logcat</code> + 转换沙盒 <code>.csb</code> + 事件表</td></tr>
+      <tr><td>11 并发锁</td><td>多 agent 抢同一资源时，粒度多大、失败怎样</td><td>冲突示意 + 粒度表</td></tr>
+      <tr><td>12 回退</td><td>先说回退策略与快照怎么存；再列：回到哪个快照版本 / 用户改过 / 用户删过 / 新增文件怎么算（不给源码、不画图）</td><td>策略说明 + 情况列表（只要这两样，不画图）</td></tr>
+      <tr><td>13 事件时机</td><td>有哪些事件、什么时候触发、能改什么</td><td>流程条 + 事件名录 table.evt-table</td></tr>
     </tbody>
   </table>
 </article>
@@ -270,7 +270,7 @@
 </article>
 
 <!-- ══════════════════════════════════════════════════════════════
-     3 要点细化：3.1–3.10
+     3 要点细化：3–12
      每节固定顺序：一句话结论 → .flw → 源码 → 补充 → 边界
      小知识点用 <details class="pp-fold kf"> 折叠
      ══════════════════════════════════════════════════════════════ -->
@@ -280,20 +280,20 @@
       <span class="idx">3 · 要点细化</span>
       <h2>十个决定，决定了这套 harness 的性格</h2>
     </div>
-    <div class="meta">3.1 插件 · 3.2 工具和权限 · 3.3 沙箱 · 3.4 提示词 · 3.5 压缩 · 3.6 fork · 3.7 subagent · 3.8 日志 · 3.9 并发锁 · 3.10 回退 · 3.11 事件时机</div>
+    <div class="meta">3 插件 · 4 工具和权限 · 5 沙箱 · 6 提示词 · 7 压缩 · 8 fork · 9 subagent · 10 日志 · 11 并发锁 · 12 回退 · 13 事件时机</div>
   </div>
 
   <div class="toc">
     <span class="tt">本节</span>
-    <a href="#a31">3.1 插件</a><a href="#a32">3.2 工具和权限</a><a href="#a33">3.3 沙箱</a>
-    <a href="#a34">3.4 提示词</a><a href="#a35">3.5 压缩</a><a href="#a36">3.6 fork</a>
-    <a href="#a37">3.7 subagent</a><a href="#a38">3.8 日志</a><a href="#a39">3.9 并发锁</a>
-    <a href="#a310">3.10 回退</a>
-  <a href="#a311">3.11 事件时机</a>
+    <a href="#a3">3 插件</a><a href="#a4">4 工具和权限</a><a href="#a5">5 沙箱</a>
+    <a href="#a6">6 提示词</a><a href="#a7">7 压缩</a><a href="#a8">8 fork</a>
+    <a href="#a9">9 subagent</a><a href="#a10">10 日志</a><a href="#a11">11 并发锁</a>
+    <a href="#a12">12 回退</a>
+  <a href="#a13">13 事件时机</a>
   </div>
 
-  <!-- ── 3.1 ─────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a31"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.1</span>插件：注册、生效、卸载</h3>
+  <!-- ── 3 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a3"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3</span>插件：注册、生效、卸载</h3>
   <p><b>一句话结论</b>：注册只保证装载；能不能改到循环，取决于它挂在哪个生命周期点。</p>
   <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
   <div class="flw">
@@ -333,8 +333,8 @@
   </table>
   <div class="note"><p><b>别踩这里</b>：注册成功不等于生效，依赖不满足时插件一直等着。</p></div>
 
-  <!-- ── 3.2 ─────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a32"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.2</span>工具和权限：几道关，谁说了算</h3>
+  <!-- ── 4 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a4"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">4</span>工具和权限：几道关，谁说了算</h3>
   <p><b>一句话结论</b>：__TOOL_CONCLUSION__</p>
   <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
   <div class="flw">
@@ -398,8 +398,8 @@
     </details>
   </figure>
 
-  <!-- ── 3.3 ─────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a33"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.3</span>沙箱：控制哪些工具和操作</h3>
+  <!-- ── 5 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a5"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">5</span>沙箱：控制哪些工具和操作</h3>
   <p><b>一句话结论</b>：__SANDBOX_CONCLUSION__</p>
   <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
   <div class="flw">
@@ -421,8 +421,8 @@
     <tbody><tr><td>文件写</td><td>…</td><td>…</td></tr></tbody>
   </table>
 
-  <!-- ── 3.4 ─────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a34"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.4</span>提示词：怎么拼、怎么缓存、有哪些消息</h3>
+  <!-- ── 6 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a6"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">6</span>提示词：怎么拼、怎么缓存、有哪些消息</h3>
   <p><b>一句话结论</b>：__PROMPT_CONCLUSION__</p>
   <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
   <div class="flw">
@@ -444,8 +444,8 @@
     <tbody><tr><td><code>system</code></td><td>装配期</td><td>模型</td></tr></tbody>
   </table>
 
-  <!-- ── 3.5 ─────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a35"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.5</span>上下文压缩：界限、摘要、写回</h3>
+  <!-- ── 7 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a7"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">7</span>上下文压缩：界限、摘要、写回</h3>
   <p><b>一句话结论</b>：__COMPACT_CONCLUSION__</p>
   <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
   <div class="flw">
@@ -467,8 +467,8 @@
     <tbody><tr><td>system</td><td>…</td></tr></tbody>
   </table>
 
-  <!-- ── 3.6 ─────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a36"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.6</span>fork：切一刀，造一个新会话</h3>
+  <!-- ── 8 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a8"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">8</span>fork：切一刀，造一个新会话</h3>
   <p><b>一句话结论</b>：__FORK_CONCLUSION__</p>
   <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
   <div class="flw">
@@ -490,8 +490,8 @@
     <tbody><tr><td>整轮结束</td><td>不用</td><td>种子事件</td></tr></tbody>
   </table>
 
-  <!-- ── 3.7 ─────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a37"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.7</span>subagent：默认进程、能派哪些代理、权限 / 续聊 / 取消</h3>
+  <!-- ── 9 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a9"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">9</span>subagent：默认进程、能派哪些代理、权限 / 续聊 / 取消</h3>
   <p><b>一句话结论</b>：__SUBAGENT_CONCLUSION__</p>
   <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
   <div class="flw">
@@ -508,7 +508,7 @@
     </div>
   </div>
   <!-- @seq: 父 → 运行时 → 子 → 工具 → 回传 -->
-  <!-- 3.7 固定标准：不发源码卡（.shot / pre.sx）也不贴代码片段，直接用大白话在表里解释表层控制策略；
+  <!-- 9 固定标准：不发源码卡（.shot / pre.sx）也不贴代码片段，直接用大白话在表里解释表层控制策略；
        依据列全部写成 <a class="srclink" href="src/..."> 源码链接。固定覆盖以下 12 行。 -->
   <table class="cmp wide">
     <thead><tr><th>维度</th><th>子代理怎么来</th><th>依据</th></tr></thead>
@@ -528,10 +528,10 @@
     </tbody>
   </table>
 
-  <!-- ── 3.8 ─────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a38"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.8</span>日志：写在哪、什么时候写、模型读什么</h3>
+  <!-- ── 10 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a10"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">10</span>日志：写在哪、什么时候写、模型读什么</h3>
   <p><b>一句话结论</b>：__LOG_CONCLUSION__</p>
-  <!-- 3.8 日志写入时机：必须用 scripts/render_log_timeline.py 生成 figure.dia.logtl 竖向日志时序图
+  <!-- 10 日志写入时机：必须用 scripts/render_log_timeline.py 生成 figure.dia.logtl 竖向日志时序图
        （中间动作框 + 向下箭头 + 左侧引线标注同步/异步写库；不用横版 .seq / .flw / 源码链路）。
        规范与 JSON 格式见 references/log-timeline.md -->
   <figure class="dia logtl">
@@ -548,8 +548,8 @@
        ② 转换总览 div.lmap（render_log_conversion_map.py，2×2 卡片 + 竖排有序清单）
        ③ 三栏转换沙盒 div.csb（render_conversion_sandbox.py，左日志/模型消息、中策略、右最新结构） -->
 
-  <!-- ── 3.9 ─────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a39"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.9</span>并发资源锁：粒度与失败行为</h3>
+  <!-- ── 11 ─────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a11"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">11</span>并发资源锁：粒度与失败行为</h3>
   <p><b>一句话结论</b>：__LOCK_CONCLUSION__</p>
   <!-- 占位：换成 render_flow.py 的产物；多角色 + 有先后时改用 render_sequence.py -->
   <div class="flw">
@@ -571,8 +571,8 @@
     <tbody><tr><td>会话文件</td><td>…</td><td>…</td><td>…</td></tr></tbody>
   </table>
 
-  <!-- ── 3.10 ────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a310"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.10</span>回退：恢复现场与对不上</h3>
+  <!-- ── 12 ────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a12"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">12</span>回退：恢复现场与对不上</h3>
   <p><b>先说回退策略</b>：__ROLLBACK_STRATEGY__（快照实现 / 隐藏 Git 仓库 / 文件副本？存在哪、何时拍、拍什么、哪些不拍；是否碰项目自己的 .git）</p>
   <ul>
     <li><b>什么时候拍 / 怎么回退</b>：__ROLLBACK_FLOW__（暂存 → 撤回 → 提交各做什么）</li>
@@ -589,8 +589,8 @@
   </table>
   <!-- 注意：回退这一维不展示源码卡、源码入口或代码片段，也不画图 -->
 
-  <!-- ── 3.11 ────────────────────────────────────────────────── -->
-  <h3 class="fl" id="a311"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">3.11</span>事件时机：循环在哪一步停下来等你</h3>
+  <!-- ── 13 ────────────────────────────────────────────────── -->
+  <h3 class="fl" id="a13"><span class="n" style="width:auto;padding:0 7px;border-radius:13px">13</span>事件时机：循环在哪一步停下来等你</h3>
   <p><b>一句话结论</b>：__EVENTS_CONCLUSION__</p>
   <!-- 占位：事件从注册到分发的流程条（render_flow.py）+ table.evt-table 事件名录
        事件名录由 scripts/render_events.py 从 events.json 生成（规范见 references/event-catalog.md）：

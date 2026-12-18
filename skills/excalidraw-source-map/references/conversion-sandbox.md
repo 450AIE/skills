@@ -87,5 +87,5 @@
 python scripts/render_conversion_sandbox.py --in ana/conversion_sandbox.json --out ana/conversion_sandbox.html
 ```
 
-在 3.8 里用 `<!--@@inc:conversion_sandbox.html@@-->` 引入（`ana/assemble_atlas.py` 支持多层 include）。
+在 10 里用 `<!--@@inc:conversion_sandbox.html@@-->` 引入（`ana/assemble_atlas.py` 支持多层 include）。
 生成物自带样式、三栏结构与切换脚本，不需要再手写 `.csb` 的 CSS/JS。

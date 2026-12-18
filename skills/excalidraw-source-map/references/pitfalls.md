@@ -27,7 +27,7 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 - [ ] ★ 字段卡注释全是中文：随手扫一遍，有没有「只 push」「leafId 是游标」这种半中半英。
 - [ ] ★ 源码卡的注释也全是中文：`--zh` 译过没有？行号是否还对得上原文？
 - [ ] ★ 推演页入口在顶栏有一份（`▶ 沙盘`），不只在正文那张 `.scene-cta` 里。
-- [ ] ★ 工具章（3.2）有 `.tinv` 工具清单卡：分类 / 工具 / 个数 / 装配来源四列，合计 = 各行之和；
+- [ ] ★ 工具章（4）有 `.tinv` 工具清单卡：分类 / 工具 / 个数 / 装配来源四列，合计 = 各行之和；
   插件型 harness 的来源是插件行 id，模式差异（标准 / PTC / Team）单列一张表，没混进合计。
 - [ ] ★ 执行链路 1.2 是 `div.spine`：`#spine-style` / `#spine-js` / `.spine-data` 齐全，`data-fn` 都能在支线数据里找到
   （`lint_atlas.py` 的 `spine-assets` / `spine-shape` / `spine-data` / `spine-meta` / `spine-xref` 全过）。
@@ -40,7 +40,7 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 - [ ] 每节第一段先给断言，再贴代码。
 - [ ] 插件章有一段真实扩展源码（默认导出函数 + `pi.on` / `pi.register*`），且有一个钩子能改变循环走向；
   同一节有一张「代码里的调用 → 循环里的哪一步」映射表，读者能对上 `agent-loop` 的钩子位置。
-- [ ] 3.1 插件章按 `references/plugin-chapter.md` 固定编排：能力表固定 3 列（能加什么 + 名称下面附源码链接 / 怎么加 / 效果与边界），
+- [ ] 3 插件章按 `references/plugin-chapter.md` 固定编排：能力表固定 3 列（能加什么 + 名称下面附源码链接 / 怎么加 / 效果与边界），
   不单独设依据列；真实接口结构块用 harness 真实类型（如 `Plugin.Context`），每个字段上方有中文注释（同缩进）并用 `render_fields_block.py` 生成；
   按用途分组的联动示例至少 3 组（有序列表，每组一段 `render_code_block.py` 生成的高亮代码，写清运行上下文与做不到的边界）。
 - [ ] 提示词章有一次真实拼装结果：固定输入跑一次构造函数，返回原样贴出（长段折了要在图注写明），
@@ -54,7 +54,7 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
   支线覆盖清单对照 `references/trace-spine.md` 第三节（19 条）。
 - [ ] 主线 + 支线里的函数名 / 变量名 / 事件名 / hook 名与源码逐字一致；`★` hook、`◆` emit 全部可见，
   没有在「精简边界」时被一起删掉。
-- [ ] 3.11 事件时机有 `table.evt-table` 事件名录：固定 3 列（事件名 + 名称下面附源码链接 / 大白话触发时机 / 作用：能改 / 能拦 / 只通知）；不展示核心代码、不单独设依据列。
+- [ ] 13 事件时机有 `table.evt-table` 事件名录：固定 3 列（事件名 + 名称下面附源码链接 / 大白话触发时机 / 作用：能改 / 能拦 / 只通知）；不展示核心代码、不单独设依据列。
 - [ ] 每块截图 8–20 行，蓝色高亮 ≤ 4 行，注释每 2–3 行一条。
 - [ ] 每块截图都能按行号回原文（抽一行去核对）。
 - [ ] 至少 1 条 early-return / 异常路径被讲到。

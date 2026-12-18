@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
 description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十一维（执行链路、数据结构、插件、工具和权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退、事件时机）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.17.0
+version: 3.18.0
 ---
 
 # 源码图集
@@ -20,16 +20,16 @@ version: 3.17.0
 
 | 入口 / 路线 | 产物 | 什么时候用 |
 |---|---|---|
-| **A · harness 十一维页（默认）** | 一个 HTML：00 总览 + 十一维正文，含源码卡、嵌套树、流程条、时序图 | 被分析的是 agent harness / agent 框架 |
+| **A · harness 十一维页（默认）** | 一个 HTML：0 总览 + 十一维正文，含源码卡、嵌套树、流程条、时序图 | 被分析的是 agent harness / agent 框架 |
 | **A′ · 通用图集页** | 同上，但按「链路清单」组织，不套十一维 | 渲染引擎、编译器、网络库等非 harness 项目 |
 | **B · Excalidraw 画布** | `.excalidraw` + PNG/SVG | 明确要求白板/手绘风，或只想要一张全景图 |
 
 A 的规范：`references/harness-lenses.md`（十一维）+ `references/visual-system.md`（技术栈与组件）+
 `atlas.md`（页面）· `source-shots.md`（源码卡）· `structure-views.md`（嵌套结构）· `diagrams.md`（SVG）·
-`log-chapter.md`（**3.8 日志整章总编排：固定六段顺序、分析链路、五个 UI 组件与全部脚本**）·
+`log-chapter.md`（**10 日志整章总编排：固定六段顺序、分析链路、五个 UI 组件与全部脚本**）·
 `log-timeline.md`（日志竖向时序图）· `log-catalog.md`（日志类型目录与注释规则）·
-`conversion-sandbox.md`（日志→模型消息转换沙盒）· `event-catalog.md`（3.11 事件名录表固定 3 列与触发时机人话规则）·
-`plugin-chapter.md`（**3.1 插件章固定编排：能力表、真实接口结构块、分组联动示例与三个生成脚本**）·
+`conversion-sandbox.md`（日志→模型消息转换沙盒）· `event-catalog.md`（13 事件名录表固定 3 列与触发时机人话规则）·
+`plugin-chapter.md`（**3 插件章固定编排：能力表、真实接口结构块、分组联动示例与三个生成脚本**）·
 `sandbox.md`（可跑示例）· `scene-walkthrough.md`（场景推演）· `sx-chain.md`（源码链）·
 `trace-spine.md`（**第 1 维 1.2 整体链路：简化版主线 + 支线页签 `.spine`**）·
 `explorer.md`（**左选右看查看器 `.explorer`：分组线索 + 提示词块槽位标注**）。
@@ -41,23 +41,23 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 
 ## 十一维：harness 的固定分析角度
 
-分析 harness 时，这十一维就是页面骨架。**缺一维视为未完成**；每一维都要有「一句话结论 + 一张图 + 一块源码 + 源码入口」；**3.7 subagent 例外：不发源码卡 / 代码片段，保留一句话结论 + 时序图 + 源码入口 + 大白话表层控制表（依据列全部用 `a.srclink` 源码链接）**；**3.10 回退例外：不展示源码卡、源码入口，也不画任何图（流程条 / 时序图 / SVG 都不要），必须先用大白话交代回退策略与快照存储方式，再用列表回答各边界情况（回到哪个快照版本 / 用户改过 / 用户删过 / 新增文件）**。
+分析 harness 时，这十一维就是页面骨架。**缺一维视为未完成**；每一维都要有「一句话结论 + 一张图 + 一块源码 + 源码入口」；**7 压缩例外：只用一张 8 判断点表格写表层现象，不画图、不做可视化、不堆内部 API，提示词中文译文常驻表后**；**9 subagent 例外：不发源码卡 / 代码片段，保留一句话结论 + 时序图 + 源码入口 + 大白话表层控制表（依据列全部用 `a.srclink` 源码链接）**；**12 回退例外：不展示源码卡、源码入口，也不画任何图（流程条 / 时序图 / SVG 都不要），必须先用大白话交代回退策略与快照存储方式，再用列表回答各边界情况（回到哪个快照版本 / 用户改过 / 用户删过 / 新增文件）**。
 
 | # | 维度 | 必答的核心问题 |
 |---|---|---|
 | 1 | 整体执行链路 | 几层循环？**每一环对应哪个函数**？**一轮的终止条件有哪些**、各对应哪个 reason？走一遍时数据结构怎么变？ |
 | 2 | 数据结构 | 有哪几个核心结构、各活多久、谁持有谁、谁是真相谁是投影 |
-| 3.1 | 插件 | 插件代码长什么样（默认导出什么、参数是谁）、能往宿主里加什么、插件和宿主靠什么接口联动（**真实接口结构块 + 分组最短示例，不写假 `ctx`**）、怎么注册、在 loop 哪几个点生效（**每个点对应 loop 源码行 + 此阶段能改什么**）、怎么卸载；**固定编排、模板与脚本见 `references/plugin-chapter.md`** |
-| 3.2 | 工具和权限 | 内置工具分几类、共几个、默认开哪几个？支持 code mode / PTC 吗？几层审批？规则还是模型审批？ |
-| 3.3 | 沙箱 | 管哪些工具和操作、越权后果、平台差异 |
-| 3.4 | 提示词 | 缓存策略、system 怎么拼、工具怎么进、AGENTS.md 与个性化怎么注入、有哪些消息类型、拼出来一次长什么样、**插件能控制哪些 section（字段 → 哪段 → 示例代码）** |
-| 3.5 | 上下文压缩 | 界限、是否另起模型摘要、压缩提示词、对各类消息怎么处理 |
-| 3.6 | fork | 实现原理、切点、日志继承与补收尾 |
-| 3.7 | subagent | **默认跑在主进程内还是新开子进程**（默认值 + 另一种怎么触发 + 源码判据）、能派哪些代理、并发上限、模型/工具/沙箱继承、最大深度、消息回传、权限、续聊、取消、自我认知；**不贴源码卡/代码片段**，用 12 行「维度 / 子代理怎么来 / 依据」大白话表解释表层控制策略，依据列全部源码链接 |
-| 3.8 | 日志 | **整章必须按 `references/log-chapter.md` 的固定顺序与五个组件生成**：一、日志组成部分（SQLite + JSONL 各是什么、没有哪层明确说没有）→ 二、同步还是异步写日志（开头交代混合 + 两类时机竖排列表）→ 竖向时序图 `.logtl` → 全部落盘类型目录 `.logcat`（逐类型通俗说明 + 变种 Tab + 竖排有序列表）→ 写入时机源码卡 → 重启恢复：选区窗口 `.lgw` → 转换总览 `.lmap` → 转换沙盒 `.csb`；先入库还是先投影、崩溃怎么恢复 |
-| 3.9 | 并发资源锁 | 多 agent 抢同一资源的手段、粒度、失败行为 |
-| 3.10 | 回退 | **先说回退策略与快照存储方式**（隐藏 Git 仓库还是文件副本、存在哪、何时拍、拍什么）；再用列表回答：回到哪个快照版本、用户改过、用户删过、新增文件各怎么处理。**不给源码卡、源码入口，也不画任何图（只要策略说明 + 情况列表）** |
-| 3.11 | 事件时机 | **事件 / 钩子名录：固定 3 列——事件名（源码链接放名称下面）— 什么时候触发（大白话，如请求大模型前 / 工具执行前 / 工具执行后 / 一轮对话开始时 / 结束时）— 作用（能不能改 / 拦 / 只通知）**；按「能改能拦」和「只读通知」分组，不展示核心代码、不单独设依据列；**用 `scripts/render_events.py` 从 JSON 生成，规范见 `references/event-catalog.md`** |
+| 3 | 插件 | 插件代码长什么样（默认导出什么、参数是谁）、能往宿主里加什么、插件和宿主靠什么接口联动（**真实接口结构块 + 分组最短示例，不写假 `ctx`**）、怎么注册、在 loop 哪几个点生效（**每个点对应 loop 源码行 + 此阶段能改什么**）、怎么卸载；**固定编排、模板与脚本见 `references/plugin-chapter.md`** |
+| 4 | 工具和权限 | 内置工具分几类、共几个、默认开哪几个？支持 code mode / PTC 吗？几层审批？规则还是模型审批？ |
+| 5 | 沙箱 | 管哪些工具和操作、越权后果、平台差异 |
+| 6 | 提示词 | 缓存策略、system 怎么拼、工具怎么进、AGENTS.md 与个性化怎么注入、有哪些消息类型、拼出来一次长什么样、**插件能控制哪些 section（字段 → 哪段 → 示例代码）** |
+| 7 | 上下文压缩 | **只用一张 8 判断点表**（触发 / 切分 / 已有摘要 / 执行 / 模型 / 提示词 / 产物 / 消费）：每点只写表层现象 + 关键数值，不画图、不做可视化、不堆内部 API；提示词中文译文常驻表后，运行时拼接处用黄色槽位 + 编号说明 |
+| 8 | fork | 实现原理、切点、日志继承与补收尾 |
+| 9 | subagent | **默认跑在主进程内还是新开子进程**（默认值 + 另一种怎么触发 + 源码判据）、能派哪些代理、并发上限、模型/工具/沙箱继承、最大深度、消息回传、权限、续聊、取消、自我认知；**不贴源码卡/代码片段**，用 12 行「维度 / 子代理怎么来 / 依据」大白话表解释表层控制策略，依据列全部源码链接 |
+| 10 | 日志 | **整章必须按 `references/log-chapter.md` 的固定顺序与五个组件生成**：一、日志组成部分（SQLite + JSONL 各是什么、没有哪层明确说没有）→ 二、同步还是异步写日志（开头交代混合 + 两类时机竖排列表）→ 竖向时序图 `.logtl` → 全部落盘类型目录 `.logcat`（逐类型通俗说明 + 变种 Tab + 竖排有序列表）→ 写入时机源码卡 → 重启恢复：选区窗口 `.lgw` → 转换总览 `.lmap` → 转换沙盒 `.csb`；先入库还是先投影、崩溃怎么恢复 |
+| 11 | 并发资源锁 | 多 agent 抢同一资源的手段、粒度、失败行为 |
+| 12 | 回退 | **先说回退策略与快照存储方式**（隐藏 Git 仓库还是文件副本、存在哪、何时拍、拍什么）；再用列表回答：回到哪个快照版本、用户改过、用户删过、新增文件各怎么处理。**不给源码卡、源码入口，也不画任何图（只要策略说明 + 情况列表）** |
+| 13 | 事件时机 | **事件 / 钩子名录：固定 3 列——事件名（源码链接放名称下面）— 什么时候触发（大白话，如请求大模型前 / 工具执行前 / 工具执行后 / 一轮对话开始时 / 结束时）— 作用（能不能改 / 拦 / 只通知）**；按「能改能拦」和「只读通知」分组，不展示核心代码、不单独设依据列；**用 `scripts/render_events.py` 从 JSON 生成，规范见 `references/event-catalog.md`** |
 
 每一维的取证清单、产物要求和常见坑，在 `references/harness-lenses.md`。**不要凭记忆填表**：
 写「没有这个能力」也要给出「查了哪里、为什么判断没有」。
@@ -100,28 +100,28 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 5. **大图必须能放大、能拖动、能全屏、能退出全屏**（按钮 + Esc）。统一用 `.viewer[data-zoom]`，
    `scripts/build_page.py` 注入的 `atlas.js` 会自动补控件，**不要手写按钮**。默认按图宽高比贴满卡片
    完整显示；放大不封顶，拖动不设边界、不回弹。
-6. **工具章（3.2）必须有一张 `.tinv` 工具清单卡**（默认折叠的两张卡：注册工具 + 模式），
+6. **工具章（4）必须有一张 `.tinv` 工具清单卡**（默认折叠的两张卡：注册工具 + 模式），
    用 `scripts/render_tools.py` 生成：注册工具卡按分类、**每个工具一行并配一句中文说明**（`descs`，
    去掉单独的来源列，`from` 仍保留在 JSON 供复核）；模式卡写清「模型直接看到 / 怎么来的」，
    通俗直白，入口数固定时才加 `count` 列。个数与合计由脚本按工具名个数算出，不手写。
    **「一切即插件」的 harness 按官方默认装配逐行数**，默认关的行、按模式开的行放进 `modes`；
    内建工具集型的 harness 按源码常量或全部注册点数，默认集合与开关分开。规范见
    `references/tool-inventory.md`。
-7. **3.8 日志的写入时机可视化必须用 `scripts/render_log_timeline.py` 生成 `figure.dia.logtl`**：
+7. **10 日志的写入时机可视化必须用 `scripts/render_log_timeline.py` 生成 `figure.dia.logtl`**：
    中间一列动作框、向下箭头、箭头左侧引线标注同步写库（暖色）与异步广播（蓝字、不落库），
    不要右侧说明栏；不得用横版 `.seq`、`.flw` 或源码链路代替；节首先说明日志是同步、异步还是混合及各自时机。
    规范见 `references/log-timeline.md`。
-8. **3.8 日志必须包含日志类型目录交互区 `div.logcat`**（由 `scripts/render_log_catalog.py` 生成）：
+8. **10 日志必须包含日志类型目录交互区 `div.logcat`**（由 `scripts/render_log_catalog.py` 生成）：
    左侧列出全部落盘日志类型（如 `session_message` 11 种 + `session_part` 3 种），右侧代码块展示 `type` 与 `data`
    字段结构，并在代码上方给一段大白话说明「这是什么、什么时候出现、转成什么」，多项场景用竖排有序列表；
    同一类型有字段变种时（如 compaction 3 状态、tool 4 状态）在右侧顶部用 Tab 切换；
    整体高度以右侧代码块为准、左侧类型列表独立滚动；不得用静态单块或一两个样例行代替。
    规范见 `references/log-catalog.md`。
-9. **3.8 里讲「重启后日志怎么恢复、怎么转成模型消息」时，必须用 `scripts/render_conversion_sandbox.py` 的转换沙盒 `div.csb`**：
+9. **10 里讲「重启后日志怎么恢复、怎么转成模型消息」时，必须用 `scripts/render_conversion_sandbox.py` 的转换沙盒 `div.csb`**：
    顶部步骤条 + 三栏——左栏是当前日志流（进入后处理阶段自动切为已截取出的模型消息）、
    中栏是当前处理策略（竖排有序列表 + 类型标签）、右栏是当前最新处理后的数据结构；
    不得用静态大表格或长段文字替代。样式与编写规范见 `references/conversion-sandbox.md`。
-10. **3.8 日志整章按 `references/log-chapter.md` 固定编排，五个专用 UI 必须由脚本生成**：
+10. **10 日志整章按 `references/log-chapter.md` 固定编排，五个专用 UI 必须由脚本生成**：
    `.logtl`（`render_log_timeline.py`）、`.logcat`（`render_log_catalog.py`）、
    `.lgw`（`render_log_window.py`）、`.lmap`（`render_log_conversion_map.py`）、
    `.csb`（`render_conversion_sandbox.py`）；禁止手写重复的 CSS/JS 拷贝，也禁止只写文字段落代替组件。
@@ -132,7 +132,7 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    可以精简、删冗余边界条件，但**函数名 / 变量名 / 事件名 / hook 名逐字同源码**，整条链路与全部 hook（`★`）/
    事件（`◆`）不得少。禁止把大函数内联成长卷。样式与交互在 `assets/spine.css` / `assets/spine.js`（脚本内联），
    不要手写拷贝。规范、19 条支线参照清单与验收见 `references/trace-spine.md`。
-12. **3.4 提示词的「类型 → 细分来源」与「逐节提示词」必须用 `scripts/render_explorer.py` 生成 `div.explorer`**：
+12. **6 提示词的「类型 → 细分来源」与「逐节提示词」必须用 `scripts/render_explorer.py` 生成 `div.explorer`**：
    左栏 266px 按组列出条目（`intro` 总览可省），右栏只显示选中项：`k` 归属 → `h` 标题 → `sum` 一句话 →
    `warn` → `rows` 字段表 → `code` 结构代码块 → `ol` 竖排有序清单 → `blocks` 提示词块 → `src` 出处；
    上方场景按钮演示「发生什么 → 多出哪一条」。提示词块必须用 `tpl` + `slots` + `notes`：
@@ -250,8 +250,8 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
    python scripts/render_explorer.py --in explorer.json --out explorer.html # 左选右看查看器：分组线索 + 提示词槽位标注
    python scripts/render_struct.py   --in struct.json --out struct.html # 字段注释卡
    python scripts/render_tools.py    --in tools.json  --out tools.html  # 工具清单卡
-   python scripts/render_events.py   --in events.json --out events.html # 3.11 事件名录表
-   python scripts/render_plugin_caps.py --in plugin_caps.json --out plugin_caps.html # 3.1 插件能力表（固定 3 列）
+   python scripts/render_events.py   --in events.json --out events.html # 13 事件名录表
+   python scripts/render_plugin_caps.py --in plugin_caps.json --out plugin_caps.html # 3 插件能力表（固定 3 列）
    python scripts/render_fields_block.py --in fields.json --out fields.html         # 真实接口字段块（逐字段上方注释 + 高亮）
    python scripts/render_code_block.py --in code.json --out code.html               # 手写示例代码块（TS / JS / JSON 语法高亮）
    python scripts/render_log_timeline.py --in log_timeline.json --out log_timeline.html # 竖向日志时序图
@@ -356,7 +356,7 @@ git push origin main
 - **`.spine` 缺 `#spine-style` / `#spine-js`、点开过支线后点「主要流程」切不回、关别的页签被踢回主线 → 未完成。**
   只能由 `scripts/render_spine.py` 生成完整片段（样式与交互见 `assets/spine.css` / `assets/spine.js`），
   页签点击走 `.spine-bar` 事件委托，`closeTab` 只在关的是激活页签时回落 `main`。规范见 `references/trace-spine.md`。
-- **3.4 提示词只有上下堆叠的卡片 / 表格，没有 `div.explorer` 左选右看；或指令快照没有逐节提示词块 + 黄色槽位与同编号说明 → 未完成。**
+- **6 提示词只有上下堆叠的卡片 / 表格，没有 `div.explorer` 左选右看；或指令快照没有逐节提示词块 + 黄色槽位与同编号说明 → 未完成。**
   必须用 `scripts/render_explorer.py` 生成：左栏按组列条目（`intro` 总览可选），右栏按固定顺序渲染
   `k → h → sum → warn → rows → code → ol → blocks → src`；场景按钮切换「发生什么 → 多出哪一条」。
   提示词块用 `tpl` + `slots` + `notes`，每个 `[[n]]` 有对应值的黄色槽位和同编号说明；
@@ -372,10 +372,10 @@ git push origin main
   要给出默认值（哪个配置或哪一行判断决定）、另一种模式怎么触发、判据在源码哪一行
   （同进程 `createAgentSession` / `agents.create`，新进程 `spawn()`）；只写「同进程或独立进程都行」不算回答。
   权限、续聊、取消是固定回答项，必须写出子代理按什么规则审批、怎么续上同一个子会话、父会话中断时会不会被一起取消。
-  **3.7 固定不展示源码**：不贴源码卡或代码片段，用 12 行表（进程模型、能派哪些代理、深度上限、模型、工具与代理、权限、
+  **9 固定不展示源码**：不贴源码卡或代码片段，用 12 行表（进程模型、能派哪些代理、深度上限、模型、工具与代理、权限、
   工作位置、并发、结果回传、续聊、取消、自我认知）的大白话说明表层控制策略；禁止用「点名」「后台自动用」这类比喻，
   主代理 / 隐藏代理要写清是什么、各自做什么。
-- **3.1 插件章没有「插件能加什么」能力表、真实接口结构块或分组联动示例 → 未完成。**
+- **3 插件章没有「插件能加什么」能力表、真实接口结构块或分组联动示例 → 未完成。**
   能力表固定 3 列：能加什么（名称下面附源码链接，不单独设依据列）/ 怎么加 / 效果与边界，用 `render_plugin_caps.py` 生成；
   接口结构块必须是 harness 真实类型（如 `Plugin.Context`），按源码顺序列全顶层字段，每个字段上方一行中文注释（同缩进），
   用 `render_fields_block.py` 生成，禁止拿自己编的 `ctx` 对象当接口结构；
@@ -384,14 +384,14 @@ git push origin main
 - **插件介入点不落到 loop 源码行 → 未完成。** 每个介入点要写出 `文件:行区间`、当时在干什么、此阶段能改什么（改参数 / 拦下 / 换结果 / 只能看），只写「工具执行前后」「请求之前」这种阶段名不算。
 - **日志章节没有「格式 + 一条真实记录」或写入时机没落到 loop 源码行 → 未完成。** 要写清 header 字段、每行 entry 的字段与 `type` 取值、贴一条合法样例行（标明来源）；每个写入时机给出 `文件:行区间 → 函数 → 写出哪种 entry`，只写「模型回复后落盘」不算；**写入时机必须用代码块呈现**——贴核心几行真实源码（多函数用 `// 1.` `// 2.` 拼在同一张卡，行号各自回原文件），写出的 entry 用 JSON 对象代码块，不要写成文字表格。
 - **提示词章节没写「插件能控制哪些 section」→ 未完成。** 至少列出 `promptSnippet`（→ `<tools>`）、`promptGuidelines`（→ `<rules>`），以及整份覆盖 `systemPrompt` / 自定义消息等入口（按源码），配一段真实插件的完整示例代码（注册工具/命令并带提示词字段），并指出写出的文字落在哪一段。
-- **每一维没有「源码入口」块 → 未完成**（3.10 回退除外：按 3.10 专项，不展示源码与任何图，只要策略说明 + 情况列表）。
+- **每一维没有「源码入口」块 → 未完成**（12 回退除外：按 12 专项，不展示源码与任何图，只要策略说明 + 情况列表）。
   在节首放 `<p class="src-entry">`：1–5 条 `符号名 — 路径:行号`
   （能带仓库链接就带）。整体链路给核心循环函数，fork / subagent 给对应函数；日志这类分散的维度，
   必须同时给出「写日志的函数」和「日志记录类 / 结构」两处位置。只写文件名、不写行号，或只写一句「见源码」不算。
 - **回退章节没先交代策略、贴了源码卡 / 源码片段、或画了图（流程条 / 时序图 / SVG）→ 未完成。** 必须先说明回退策略与快照存储（独立 Git 仓库 /
   影子仓库 / 文件副本 / 版本库？存在哪、何时拍、拍什么），再用列表逐条回答「回到哪个快照版本 / 用户中途改过 /
   用户已删除 / 新增文件」；不展示源码卡、源码入口和代码片段，也不画任何图——这一节只要策略说明 + 情况列表。
-- **没有 3.11「事件时机」→ 未完成。** 逐条列出全部扩展事件：**事件名（源码链接放名称下面）+ 什么时候触发（必须说人话）+ 作用**
+- **没有 13「事件时机」→ 未完成。** 逐条列出全部扩展事件：**事件名（源码链接放名称下面）+ 什么时候触发（必须说人话）+ 作用**
   （能不能改值 / 拦下 / 只是通知）。触发时机写成「请求大模型前」「工具执行前」「工具执行后」「一轮对话开始时 / 结束时」这种
   一眼能懂的表述，禁止写「入口准入后」「边界判空」「开流前」「规则求值后」这类内部步骤名。按「能改能拦」与「只读通知」分组，
   放一张 `table.evt-table`；**固定 3 列，不展示核心代码 / 代码片段，也不单独设依据列**，源码链接用 `a.srclink` 放在事件名下面；
@@ -422,13 +422,13 @@ git push origin main
   每个字段独占一行、上方必须有中文注释（同缩进）；所有代码块必须有语法高亮（`.k` / `.s` / `.c` / `.n` / `.f` / `.p`）
   与 2 空格层级缩进；**解释性注释一律单独写在代码上方**；行尾 `//` 只允许出现在变量 / 赋值行上写值（枚举 / 范围 / 示例值），
   语句行上的解释、原因、事件 / 钩子说明挂在行尾同样算未完成。
-- **3.8 日志没有「日志类型目录」交互区（`div.logcat`）或只贴一两个样例行 → 未完成。**
+- **10 日志没有「日志类型目录」交互区（`div.logcat`）或只贴一两个样例行 → 未完成。**
   左侧全部落盘类型、右侧字段结构与变种 Tab，按 `references/log-catalog.md` 生成；每个类型必须用大白话说明是什么、
   何时出现、转成什么，多项场景用竖排有序列表。
-- **3.8 讲重启恢复 / 日志转模型消息却没有转换沙盒（`div.csb`）→ 未完成。**
+- **10 讲重启恢复 / 日志转模型消息却没有转换沙盒（`div.csb`）→ 未完成。**
   必须用 `scripts/render_conversion_sandbox.py` 生成三栏沙盒：左栏日志流（阶段二切为模型消息）、
   中栏当前处理策略、右栏最新数据结构；按 `references/conversion-sandbox.md` 编写。
-- **3.8 没有按 `references/log-chapter.md` 的固定顺序与五个 UI 组件生成，或手写了组件的 CSS/JS 拷贝 → 未完成。**
+- **10 没有按 `references/log-chapter.md` 的固定顺序与五个 UI 组件生成，或手写了组件的 CSS/JS 拷贝 → 未完成。**
   固定结构：一、日志组成部分 → 二、同步还是异步写日志 → `.logtl` → `.logcat` → 写入时机源码卡 →
   重启恢复三段（`.lgw` 选区窗口 → `.lmap` 转换总览 → `.csb` 转换沙盒）；全部由脚本生成，用 include 拼装。
 - **把 3 项以上的并列内容用顿号 / 逗号塞进一句话，或专业术语未解释就使用 → 未完成。**
@@ -483,21 +483,21 @@ git push origin main
 | `references/sx-chain.md` | **把源码串成链路时**：环号规则、切片方式、验收五问 |
 | `references/trace-spine.md` · `scripts/render_spine.py` | **第 1 维 1.2 整体链路（动笔前先读）**：简化版主线 + 支线页签 `.spine`：三段主线、19 条支线参照清单、简化与保真规则（名字同源码 / hook `★` / emit `◆`）、UI 结构与交互、验收清单与常见错误 |
 | `assets/spine.css` · `assets/spine.js` · `assets/spine-example.json` | `.spine` 的样式与交互框架（由 `render_spine.py` 内联进片段，页面不手写）；最小示例 JSON 可用来试跑 |
-| `references/explorer.md` · `scripts/render_explorer.py` | **左选右看查看器（写 3.4 提示词前先读）**：`div.explorer` 的分组目录 + 右栏详情（字段表 / 结构代码 / 有序清单 / 提示词块 / 出处）、场景切换、`tpl + slots + notes` 槽位标注规则、中文译文规则、3.4 的两种固定用法、验收与常见错误 |
+| `references/explorer.md` · `scripts/render_explorer.py` | **左选右看查看器（写 6 提示词前先读）**：`div.explorer` 的分组目录 + 右栏详情（字段表 / 结构代码 / 有序清单 / 提示词块 / 出处）、场景切换、`tpl + slots + notes` 槽位标注规则、中文译文规则、6 的两种固定用法、验收与常见错误 |
 | `assets/explorer.css` · `assets/explorer.js` · `assets/explorer-example.json` | `.explorer` 的样式与交互框架（由 `render_explorer.py` 内联进片段，页面不手写）；最小示例 JSON 含总览 / 两组条目 / 场景 / 槽位提示词块，可用来试跑 |
 | `assets/scene-template.html` · `scripts/build_scene.py` | 场景推演的模板与生成器（数据驱动，不手写 HTML） |
 | `scripts/render_struct.py` | **字段注释卡**：给结构切片、逐字段压注释，产出 `figure.sxf` |
-| `references/log-chapter.md` | **3.8 日志整章总编排（写 3.8 前先读）**：固定六段顺序、源码取证链路、五个 UI 组件与脚本清单、术语/枚举规则、完成判据与坑 |
-| `references/log-timeline.md` · `scripts/render_log_timeline.py` | **3.8 日志写入时机**：竖向日志时序图 `.dia.logtl`（中间动作框 + 向下箭头 + 左侧同步/异步标注） |
-| `references/log-catalog.md` · `scripts/render_log_catalog.py` | **3.8 日志类型目录**：左侧选类型、右侧字段结构与通俗说明（`explain` / `note`）、变种 Tab 的交互区 `div.logcat`，并写明全局字段注释规则 |
-| `scripts/render_log_window.py` | **3.8 日志选区窗口 `.lgw`**：三种选区场景切换 + 分段条 + keepID 说明 + 规则卡片（数据规范见 `log-chapter.md`） |
-| `scripts/render_log_conversion_map.py` | **3.8 日志转换总览 `.lmap`**：2×2 目标消息卡片 + 卡片内竖排有序日志清单 + 点击规则栏（数据规范见 `log-chapter.md`） |
-| `references/conversion-sandbox.md` · `scripts/render_conversion_sandbox.py` | **3.8 日志→模型消息转换**：三栏转换沙盒 `div.csb`（左日志/模型消息、中策略、右最新结构），含 JSON 字段与样式规范 |
+| `references/log-chapter.md` | **10 日志整章总编排（写 10 前先读）**：固定六段顺序、源码取证链路、五个 UI 组件与脚本清单、术语/枚举规则、完成判据与坑 |
+| `references/log-timeline.md` · `scripts/render_log_timeline.py` | **10 日志写入时机**：竖向日志时序图 `.dia.logtl`（中间动作框 + 向下箭头 + 左侧同步/异步标注） |
+| `references/log-catalog.md` · `scripts/render_log_catalog.py` | **10 日志类型目录**：左侧选类型、右侧字段结构与通俗说明（`explain` / `note`）、变种 Tab 的交互区 `div.logcat`，并写明全局字段注释规则 |
+| `scripts/render_log_window.py` | **10 日志选区窗口 `.lgw`**：三种选区场景切换 + 分段条 + keepID 说明 + 规则卡片（数据规范见 `log-chapter.md`） |
+| `scripts/render_log_conversion_map.py` | **10 日志转换总览 `.lmap`**：2×2 目标消息卡片 + 卡片内竖排有序日志清单 + 点击规则栏（数据规范见 `log-chapter.md`） |
+| `references/conversion-sandbox.md` · `scripts/render_conversion_sandbox.py` | **10 日志→模型消息转换**：三栏转换沙盒 `div.csb`（左日志/模型消息、中策略、右最新结构），含 JSON 字段与样式规范 |
 | `references/tool-inventory.md` | **写工具章时**：内置工具分类及其数目的口径、JSON 字段、验收四问、反例 |
 | `scripts/render_tools.py` | **工具清单卡**：默认折叠的注册工具卡（分类 / 工具 / 一句话说明）+ 模式卡，产出 `figure.tinv` |
-| `references/event-catalog.md` · `scripts/render_events.py` | **3.11 事件名录表**：固定 3 列（事件名 + 名称下面附源码链接 / 大白话什么时候触发 / 作用），不展示代码、不单独设依据列；JSON 字段、人话规则与校验见文档 |
-| `references/plugin-chapter.md` | **写 3.1 插件章前先读**：固定编排、能力表 / 真实接口结构块 / 分组联动示例模板，三个生成脚本与 JSON 字段、反例与验收 |
-| `scripts/render_plugin_caps.py` | **3.1 插件能力表**：固定 3 列（能加什么 + 名称下面附源码链接 / 怎么加 / 效果与边界），不设依据列 |
+| `references/event-catalog.md` · `scripts/render_events.py` | **13 事件名录表**：固定 3 列（事件名 + 名称下面附源码链接 / 大白话什么时候触发 / 作用），不展示代码、不单独设依据列；JSON 字段、人话规则与校验见文档 |
+| `references/plugin-chapter.md` | **写 3 插件章前先读**：固定编排、能力表 / 真实接口结构块 / 分组联动示例模板，三个生成脚本与 JSON 字段、反例与验收 |
+| `scripts/render_plugin_caps.py` | **3 插件能力表**：固定 3 列（能加什么 + 名称下面附源码链接 / 怎么加 / 效果与边界），不设依据列 |
 | `scripts/render_fields_block.py` | **真实接口结构块**：`Type { ... }` 逐字段上方中文注释 + 高亮，禁止拿自己编的 `ctx` 当接口结构 |
 | `scripts/render_code_block.py` | **手写代码块高亮**：TS / JS / JSON → 带 `.k/.s/.c/.n/.f/.p` 的 `pre.code`，保留缩进并校验 2 空格层级 |
 | `references/deep-dive.md` | **仅当读者卡住、要求举例/讲透时**：专题骨架与素材分工 |
@@ -540,7 +540,7 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 | `scene-back` | 推演页没有回图集的按钮、按钮 href 是 `#`、或指向的页面不存在 |
 | `scene-kinds` | 推演页场景 < 3，或缺 turn / tool / compact 三种之一：读者看不到循环的分支 |
 | `harness-struct` | 数据结构章没有 `.sxf` 字段注释卡：树和表都不回答「谁写这个字段」 |
-| `tools-inventory` | 工具章（3.2）没有 `.tinv` 工具清单卡；分类 rowspan 与个数不符、工具行缺中文说明、合计与实际行数不一致、模式列数不对或入口数（有该列时）不是数字 |
+| `tools-inventory` | 工具章（4）没有 `.tinv` 工具清单卡；分类 rowspan 与个数不符、工具行缺中文说明、合计与实际行数不一致、模式列数不对或入口数（有该列时）不是数字 |
 | `struct-density` | 字段卡注释少于代码行的 35%：只注一半，读者仍要自己读代码 |
 | `struct-size` | 字段卡切了 60 行以上源码：该用 `skip` 只留关键字段 |
 | `sxf-cn` | 字段卡注释或图注里夹着英文单词：注释要中文直译，字段名下一行就有 |
@@ -564,20 +564,20 @@ python scripts/shoot.py --page /tmp/probe/probe_<篇>.html --out /tmp/p.png --he
 | `explorer-src` | 某个条目没有 `.ex-srcs` 出处（warn）：读者回查不到 `文件:行号` |
 | `css-font` | 样式里字号 < 11px（`kf-tag` 折叠控件除外） |
 | `svg-font` | 折算到页面宽后等效字号 < 11px，一张图报一次，不逐条报 |
-| `src-entry` | 某一维（1、2、3.1–3.11）没有 `.src-entry` 源码入口块：读者不知道该从哪个函数读起 |
+| `src-entry` | 某一维（1、2、3–13）没有 `.src-entry` 源码入口块：读者不知道该从哪个函数读起 |
 | `src-ref` | 正文 / 表格依据 / 图注里的 `文件:行号` 没有包成 `a.srclink` 源码链接（`<pre>` 代码块内注释除外） |
-| `subagent-plain` | 3.7 subagent 贴了源码卡 / 源码片段，或表层控制表缺少固定维度（进程模型、能派哪些代理、深度上限、模型、工具与代理、权限、工作位置、并发、结果回传、续聊、取消、自我认知） |
-| `event-catalog` | 3.11 事件时机没有 `table.evt-table` 事件名录（固定 3 列：事件名+名称下面的源码链接 / 什么时候触发 / 作用） |
-| `event-plain` | 3.11 事件表还展示了核心代码、单独设了依据列、事件名下面缺源码链接，或触发时机写成内部步骤名而不是大白话 |
-| `log-format` | 3.8 日志没有贴出日志样例行（`<pre>` 里一条含 `"type"` 与 `"timestamp"` 的记录）：读者不知道每行存的是什么 |
-| `log-timeline` | 3.8 日志没有 `figure.dia.logtl` 竖向日志时序图，或 3.8 里出现了横版 `.seq`：必须用 `scripts/render_log_timeline.py` 生成 |
-| `log-catalog` | 3.8 日志没有日志类型目录交互区 `div.logcat`（含 `.lc-item` / `.lc-pane`）：必须用 `scripts/render_log_catalog.py` 生成，左侧选全部落盘类型、右侧看字段结构、变种用 Tab |
-| `log-timing-code` | 3.8 写入时机没有拼合代码块（`// 1.` `// 2.` …）或没把写出 entry 贴成 JSON 对象代码块（warn） |
-| `plugin-caps` | 3.1 缺少「插件能加什么」3 列能力表、还带着依据列，或源码链接没放在第一列名称下面（`span.evt-src`） |
-| `plugin-fields` | 3.1 缺少真实接口结构块（`Type { ... }`），或字段上方缺中文注释 / 字段未用 `.p` 高亮 |
-| `plugin-examples` | 3.1 缺少按用途分组的最短联动示例（有序列表内至少 3 个 li 含高亮代码块），或示例代码块没有语法高亮 |
-| `plugin-loop` | 3.1 插件没有给出 loop 的 `文件:行号`：介入点没落到具体代码行（warn） |
-| `prompt-plugin` | 3.4 提示词没写「插件能控制哪些 section」（warn） |
+| `subagent-plain` | 9 subagent 贴了源码卡 / 源码片段，或表层控制表缺少固定维度（进程模型、能派哪些代理、深度上限、模型、工具与代理、权限、工作位置、并发、结果回传、续聊、取消、自我认知） |
+| `event-catalog` | 13 事件时机没有 `table.evt-table` 事件名录（固定 3 列：事件名+名称下面的源码链接 / 什么时候触发 / 作用） |
+| `event-plain` | 13 事件表还展示了核心代码、单独设了依据列、事件名下面缺源码链接，或触发时机写成内部步骤名而不是大白话 |
+| `log-format` | 10 日志没有贴出日志样例行（`<pre>` 里一条含 `"type"` 与 `"timestamp"` 的记录）：读者不知道每行存的是什么 |
+| `log-timeline` | 10 日志没有 `figure.dia.logtl` 竖向日志时序图，或 10 里出现了横版 `.seq`：必须用 `scripts/render_log_timeline.py` 生成 |
+| `log-catalog` | 10 日志没有日志类型目录交互区 `div.logcat`（含 `.lc-item` / `.lc-pane`）：必须用 `scripts/render_log_catalog.py` 生成，左侧选全部落盘类型、右侧看字段结构、变种用 Tab |
+| `log-timing-code` | 10 写入时机没有拼合代码块（`// 1.` `// 2.` …）或没把写出 entry 贴成 JSON 对象代码块（warn） |
+| `plugin-caps` | 3 缺少「插件能加什么」3 列能力表、还带着依据列，或源码链接没放在第一列名称下面（`span.evt-src`） |
+| `plugin-fields` | 3 缺少真实接口结构块（`Type { ... }`），或字段上方缺中文注释 / 字段未用 `.p` 高亮 |
+| `plugin-examples` | 3 缺少按用途分组的最短联动示例（有序列表内至少 3 个 li 含高亮代码块），或示例代码块没有语法高亮 |
+| `plugin-loop` | 3 插件没有给出 loop 的 `文件:行号`：介入点没落到具体代码行（warn） |
+| `prompt-plugin` | 6 提示词没写「插件能控制哪些 section」（warn） |
 
 路线 B 用：
 

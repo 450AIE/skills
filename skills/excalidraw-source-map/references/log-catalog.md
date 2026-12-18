@@ -1,6 +1,6 @@
 # 日志类型目录（`div.logcat`）
 
-3.8 日志章节**必须**包含「日志类型目录」交互区，展示所有落盘日志类型的数据结构；由
+10 日志章节**必须**包含「日志类型目录」交互区，展示所有落盘日志类型的数据结构；由
 `scripts/render_log_catalog.py` 从 JSON 生成，效果固定为「左侧选类型、右侧看代码、变种用 Tab」。
 
 ## 必须有
@@ -81,6 +81,6 @@
 python scripts/render_log_catalog.py --in ana/log_types.json --out ana/log_types.html
 ```
 
-把生成的 `div.logcat` 整段放在 3.8 里（或用 `<!--@@inc:log_types.html@@-->` 引入）；上方配一句说明：
+把生成的 `div.logcat` 整段放在 10 里（或用 `<!--@@inc:log_types.html@@-->` 引入）；上方配一句说明：
 「磁盘上真正留档的是哪些表/类型、外层公共列是什么、左侧选类型右侧看结构、变种用 Tab 切换」。
-`lint_atlas.py --harness` 会检查 3.8 必须有 `.logcat`（含 `.lc-item` / `.lc-pane`）。
+`lint_atlas.py --harness` 会检查 10 必须有 `.logcat`（含 `.lc-item` / `.lc-pane`）。

@@ -1,6 +1,6 @@
-# 3.1 插件章：能力表、真实接口结构块与联动示例
+# 3 插件章：能力表、真实接口结构块与联动示例
 
-> 3.1 只回答四件事：**插件长什么样、能往宿主里加什么、插件和宿主靠什么接口联动、在循环哪几个点生效**。
+> 3 只回答四件事：**插件长什么样、能往宿主里加什么、插件和宿主靠什么接口联动、在循环哪几个点生效**。
 > 固定编排按本文件走；能力表、接口结构块、手写示例代码块分别用
 > `scripts/render_plugin_caps.py`、`scripts/render_fields_block.py`、`scripts/render_code_block.py` 生成，不手拼 HTML。
 
@@ -31,7 +31,7 @@
 结构块外壳：
 
 ```html
-<h4 class="mini" id="a31-ctx">插件和宿主靠什么联动：Plugin.Context 真实结构</h4>
+<h4 class="mini" id="a3-ctx">插件和宿主靠什么联动：Plugin.Context 真实结构</h4>
 <p>插件效果函数收到的参数叫 <code>ctx</code>，类型是 <code>Plugin.Context</code>（<a class="srclink" href="src/opencode/packages/core/src/plugin/host.ts">plugin/host.ts:157–161</a>）。宿主加载每个插件时，先放好公共字段，再按插件 ID 补上 <code>event</code> 和 <code>storage</code>（<a class="srclink" href="src/opencode/packages/core/src/plugin/host.ts">plugin/host.ts:705–726</a>）；插件在独立作用域里运行，卸载或重载时关闭这个作用域（<a class="srclink" href="src/opencode/packages/core/src/plugin.ts">plugin.ts:62–95</a>）。顶层字段固定为下面这些键：</p>
 <div class="cap">Plugin.Context 顶层字段（按 plugin/host.ts 源码顺序；前 N 个来自 baseContext，其余按插件 ID 单独附加）<span class="role"><a class="srclink" href="src/opencode/packages/core/src/plugin/host.ts">plugin/host.ts:157–161, 705–726</a></span></div>
 <!--@@inc:plugin_ctx.html@@-->
@@ -205,10 +205,10 @@ python scripts/render_code_block.py --in code.json --check
 
 ## 6. 验收
 
-- [ ] 3.1 有能力表：固定 3 列，无依据列，首列每行名称下面都有 `a.srclink` 源码链接；
-- [ ] 3.1 有真实接口结构块：类型名来自 harness 真实类型，字段按源码顺序列全，每个字段上方有中文注释且字段高亮；
-- [ ] 3.1 有按用途分组的最短联动示例：有序列表至少 3 组，每组一段高亮代码，写清 `yield*` 上下文与做不到的边界；
-- [ ] 3.1 有真实插件源码卡、钩子权限表（3 列，每行有循环位置源码链接与能改 / 能拦 / 只通知说明）；
+- [ ] 3 有能力表：固定 3 列，无依据列，首列每行名称下面都有 `a.srclink` 源码链接；
+- [ ] 3 有真实接口结构块：类型名来自 harness 真实类型，字段按源码顺序列全，每个字段上方有中文注释且字段高亮；
+- [ ] 3 有按用途分组的最短联动示例：有序列表至少 3 组，每组一段高亮代码，写清 `yield*` 上下文与做不到的边界；
+- [ ] 3 有真实插件源码卡、钩子权限表（3 列，每行有循环位置源码链接与能改 / 能拦 / 只通知说明）；
 - [ ] 所有示例代码块有语法高亮且缩进为 2 空格层级，无长行溢出。
 
 `lint_atlas.py --harness` 兜底：
@@ -218,4 +218,4 @@ python scripts/render_code_block.py --in code.json --check
 | `plugin-caps` | 缺能力表、表头不是固定 3 列 / 带依据列、每行不是 3 格、首列名称下面缺源码链接 |
 | `plugin-fields` | 缺真实接口结构块（`Type { ... }`），或结构块字段上方缺中文注释 / 字段未用 `.p` 高亮 |
 | `plugin-examples` | 缺分组联动示例（有序列表内至少 3 段高亮代码），或示例代码块没有语法高亮 |
-| `plugin-loop` | 3.1 没有任何 `文件:行号`（原有 warn 检查） |
+| `plugin-loop` | 3 没有任何 `文件:行号`（原有 warn 检查） |

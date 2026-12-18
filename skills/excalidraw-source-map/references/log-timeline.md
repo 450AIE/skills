@@ -1,6 +1,6 @@
 # 日志写入时序图（`figure.dia.logtl`）
 
-3.8 日志章节的「写入时机」可视化**必须**用这张竖向时序图表示，由 `scripts/render_log_timeline.py`
+10 日志章节的「写入时机」可视化**必须**用这张竖向时序图表示，由 `scripts/render_log_timeline.py`
 从 JSON 生成。不要用横版 `.seq` 时序图、`.flw` 流程条、源码调用链或截图代替。
 
 ## 必须回答的两件事
@@ -61,5 +61,5 @@
 python scripts/render_log_timeline.py --in ana/log_timeline.json --out ana/log_timeline.html
 ```
 
-把生成的 `figure.dia.logtl` 整段内联进 3.8 节（或像图集那样用 `<!--@@inc:log_timeline.html@@-->` 引入）。
-`lint_atlas.py --harness` 会检查 3.8 必须有 `.logtl`，且不得出现横版 `.seq`。
+把生成的 `figure.dia.logtl` 整段内联进 10 节（或像图集那样用 `<!--@@inc:log_timeline.html@@-->` 引入）。
+`lint_atlas.py --harness` 会检查 10 必须有 `.logtl`，且不得出现横版 `.seq`。

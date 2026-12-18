@@ -14,7 +14,7 @@ UI 框架：`assets/explorer.css` · `assets/explorer.js`（脚本内联进片�
 
 | 组件 | 用来做什么 | 不要拿它做什么 |
 |---|---|---|
-| `div.logcat` | 3.8 全部落盘日志类型目录：类型 → 字段结构，变种用 Tab | 不要拿来做跨类型拼装图或提示词块槽位标注 |
+| `div.logcat` | 10 全部落盘日志类型目录：类型 → 字段结构，变种用 Tab | 不要拿来做跨类型拼装图或提示词块槽位标注 |
 | `div.explorer` | 任意「分组条目 → 一条细节」的证据浏览器：字段 / 结构代码块 / 有序清单 / 提示词块（槽位 + 编号）/ 出处，可带场景切换 | 不是全屏查看器（`pre.code` 只换行不缩放）；不是事件名录（用 `.evt-table`） |
 
 ---
@@ -78,7 +78,7 @@ UI 框架：`assets/explorer.css` · `assets/explorer.js`（脚本内联进片�
 
 ```json
 {
-  "aria_label": "3.4 提示词：模型收到哪几类",
+  "aria_label": "6 提示词：模型收到哪几类",
   "intro": {
     "label": "总览 · 怎么读", "sub": "六类提示词，谁写历史、谁不写",
     "k": "总览", "h": "这页怎么读", "sum": "…", "rows": [["包含", "…"], ["谁不写历史", "…"]]
@@ -193,7 +193,7 @@ UI 框架：`assets/explorer.css` · `assets/explorer.js`（脚本内联进片�
 
 ## 五、提示词译文规则（中文读者优先）
 
-`.explorer` 的提示词块面向中文读者时（参照 `opencode-harness-atlas.html` 3.4）：
+`.explorer` 的提示词块面向中文读者时（参照 `opencode-harness-atlas.html` 6）：
 
 - **固定散文译成中文**：标题（`# 代码模式（Code Mode）`）、引导句、字段说明（`工作目录：…`）、
   `Instructions from:` 这类模板前缀也译（如「以下文件的指令：」），但要在 `rows` / `notes` 里保留源码英文原字面量
@@ -206,7 +206,7 @@ UI 框架：`assets/explorer.css` · `assets/explorer.js`（脚本内联进片�
 
 ---
 
-## 六、3.4 提示词的两个固定用法
+## 六、6 提示词的两个固定用法
 
 ### 1. 模型收到的提示词类型 → 细分来源（拼装图）
 
@@ -346,4 +346,4 @@ python scripts/render_explorer.py --in explorer.json --out explorer.html
 | 把 `tools` 字段或 `AGENTS.md` 归进 user 消息 | 凭印象分类 | 按「请求顶层 system 字段 / messages role / tools 字段」三处回源码核对；`warn` 写清同名陷阱 |
 | 提示词块里还是整段英文 | 直接抄了源码原文没译 | 按第五节译固定散文；标签 / 变量 / 签名保持原样；引导句标注「中文译文」 |
 | 12 个来源合并成一条 / 只列了 3 条 | 把「12 个入参」当成不用逐条看 | `groups` 按 `combine` 顺序列 12 条，`flat()` 展开（builtins 3 节、entries 每条一节）写进 `sum` |
-| 列出「怎么进」这种内部步骤 | 把存储机制搬到提示词章节 | `.explorer` 的 `rows` 只写「包含 / 何时产生 / 位置」；持久化留给 3.8 日志 |
+| 列出「怎么进」这种内部步骤 | 把存储机制搬到提示词章节 | `.explorer` 的 `rows` 只写「包含 / 何时产生 / 位置」；持久化留给 10 日志 |

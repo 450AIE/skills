@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """日志类型目录：左侧选日志类型，右侧看字段结构，变种用 Tab 切换。
 
-3.8 日志章节必须包含这个交互区（`div.logcat`），用来展示所有落盘日志类型，
+10 日志章节必须包含这个交互区（`div.logcat`），用来展示所有落盘日志类型，
 例如 `session_message` 的 11 种消息与 `session_part` 的 3 种分片。样式要求：
 * 整体高度由右侧代码块决定；左侧类型列表独立滚动（`.lc-side-inner` 绝对定位填满并按需滚动）。
 * 右侧每个字段独占一行；解释字段含义的注释写在该字段上一行（同缩进），
@@ -177,7 +177,7 @@ def render(doc: dict) -> str:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="生成 3.8 日志类型目录交互区（div.logcat）")
+    ap = argparse.ArgumentParser(description="生成 10 日志类型目录交互区（div.logcat）")
     ap.add_argument("--in", dest="inp", required=True, help="输入 JSON")
     ap.add_argument("--out", dest="out", help="输出 HTML 片段；省略则打印到标准输出")
     args = ap.parse_args()

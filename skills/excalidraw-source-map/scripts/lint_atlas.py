@@ -290,10 +290,10 @@ def check_harness(text: str, rep: Report) -> None:
     这些不是风格问题：缺一条流程条，读者就得先啃源码；缺一棵嵌套树，
     数据结构那一章就只剩字段表。查看器没有 data-zoom 则全屏/拖动全失效。
     """
-    dims = ["3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8", "3.9", "3.10", "3.11"]
+    dims = ["3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"]
     for d in dims:
         if not re.search(r'<span class="n"[^>]*>\s*%s\s*</span>' % re.escape(d), text):
-            rep.add("error", 0, "harness-dim", "缺 3.%s 这一维" % d.split(".")[1])
+            rep.add("error", 0, "harness-dim", "缺 %s 这一维" % d)
 
     def section(start_id: str) -> str:
         m = re.search(r'<h3[^>]*\bid="%s"' % re.escape(start_id), text)
@@ -304,7 +304,7 @@ def check_harness(text: str, rep: Report) -> None:
         return rest[:nxt.start() + 10] if nxt else rest
 
     # 执行链路：全文要有流程条，且第 1 维那一节里要有。
-    # 按维度锚点（a31）定位，不按章节名（trace）：同一条链路在不同页面里
+    # 按维度锚点（a3）定位，不按章节名（trace）：同一条链路在不同页面里
     # 可能被放成「总览」「链路」「专题」，写死锚点就会把合规页面判成缺图。
     def has_flw(seg: str) -> bool:
         return 'class="flw' in seg
@@ -312,9 +312,9 @@ def check_harness(text: str, rep: Report) -> None:
     if not has_flw(text):
         rep.add("error", 0, "harness-flow", "全文没有一条 .flw 流程条：读者只能先啃源码")
     else:
-        first = section("a31") or section("trace")
+        first = section("a3") or section("trace")
         if first and not has_flw(first):
-            rep.add("error", line_of(text, text.find('id="a31"') if 'id="a31"' in text else 0),
+            rep.add("error", line_of(text, text.find('id="a3"') if 'id="a3"' in text else 0),
                     "harness-flow", "第 1 维（整体执行链路）没有 .flw 流程条")
 
     # 数据结构章：必须有一棵嵌套树，且至少一张字段注释卡
@@ -331,11 +331,10 @@ def check_harness(text: str, rep: Report) -> None:
                     "数据结构章没有字段注释卡（figure.sxf）："
                     "关键结构要切真源码、逐字段注「谁写 / 谁读」，用 render_struct.py 生成")
 
-    # 3.1–3.11 每一维（3.10 回退除外）：至少有一条流程条或一张时序图
-    for i in range(31, 312):
-        sid = "a%d" % i
-        if sid == "a310":
-            continue  # 3.10 回退：按规范只给策略说明 + 情况列表，不画任何图
+    # 3–13 每一维（12 回退除外）：至少有一条流程条或一张时序图
+    for sid in ["a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "a13"]:
+        if sid in ("a7", "a12"):
+            continue  # 7 压缩：只给 8 判断点表格；12 回退：只给策略说明 + 情况列表，都不画任何图
         seg = section(sid)
         if not seg:
             continue
@@ -346,24 +345,24 @@ def check_harness(text: str, rep: Report) -> None:
             rep.add("error", line, "harness-visual",
                     "%s 这一维没有任何图：纯文字读者只能先啃源码，补一条流程条或一张时序图" % sid)
 
-    # 3.10 回退是固定例外：只要策略说明 + 情况列表，不贴源码、不画任何图
-    seg310 = section("a310")
+    # 12 回退是固定例外：只要策略说明 + 情况列表，不贴源码、不画任何图
+    seg310 = section("a12")
     if seg310 and re.search(
         r'class="(?:flw|seq|tl)|<svg\b|<figure\b|class="[^"]*\bsrc-entry\b|class="[^"]*\bsx\b|class="[^"]*\bshot\b',
         seg310,
     ):
-        rep.add("error", line_of(text, text.find('id="a310"')), "revert-plain",
-                "3.10 回退不展示源码卡 / 源码入口 / 代码片段，也不画任何图（流程条 / 时序图 / SVG）："
+        rep.add("error", line_of(text, text.find('id="a12"')), "revert-plain",
+                "12 回退不展示源码卡 / 源码入口 / 代码片段，也不画任何图（流程条 / 时序图 / SVG）："
                 "只要策略说明 + 情况列表")
 
-    # 3.7 subagent 固定标准：不发源码卡 / 源码片段，用大白话表层控制表解释，
+    # 9 subagent 固定标准：不发源码卡 / 源码片段，用大白话表层控制表解释，
     # 表格固定覆盖 12 个维度（进程模型 → 自我认知），依据列用 a.srclink 源码链接。
-    seg37 = section("a37")
+    seg37 = section("a9")
     if seg37:
-        a37_line = line_of(text, text.find('id="a37"'))
+        a37_line = line_of(text, text.find('id="a9"'))
         if re.search(r'class="[^"]*\bshot\b|class="[^"]*\bsx\b|<pre[^>]*\bsx\b', seg37):
             rep.add("error", a37_line, "subagent-plain",
-                    "3.7 subagent 不发源码卡（.shot / pre.sx）也不贴源码片段："
+                    "9 subagent 不发源码卡（.shot / pre.sx）也不贴源码片段："
                     "直接用大白话在「维度 / 子代理怎么来 / 依据」表里解释表层控制策略")
         tb = re.search(r"<tbody>(.*?)</tbody>", seg37, re.S)
         first_cells = re.findall(r"<tr[^>]*>\s*<td[^>]*>(.*?)</td>", tb.group(1) if tb else "", re.S)
@@ -385,12 +384,12 @@ def check_harness(text: str, rep: Report) -> None:
         missing = [name for name, pat in required if not re.search(pat, labels)]
         if missing:
             rep.add("error", a37_line, "subagent-plain",
-                    "3.7 subagent 表层控制表缺固定行：%s（固定覆盖 进程模型、能派哪些代理、深度上限、模型、"
+                    "9 subagent 表层控制表缺固定行：%s（固定覆盖 进程模型、能派哪些代理、深度上限、模型、"
                     "工具与代理、权限、工作位置、并发、结果回传、续聊、取消、自我认知）" % "、".join(missing))
 
-    # 源码入口：每一维（1、2、3.1–3.11）开头都要有 .src-entry 块，列 1–5 条「符号 — 路径:行号」。
+    # 源码入口：每一维（1、2、3–13）开头都要有 .src-entry 块，列 1–5 条「符号 — 路径:行号」。
     # 光有源码切片不够：切片说明「这段怎么跑」，入口回答「这一维从哪个函数读起」。
-    # 例外：3.10 回退按规范只给「策略说明 + 情况列表」，不展示源码卡、源码入口与任何图。
+    # 例外：12 回退按规范只给「策略说明 + 情况列表」，不展示源码卡、源码入口与任何图。
     def _article(id_: str) -> str:
         m = re.search(r'<article[^>]*\bid="%s"' % re.escape(id_), text)
         if not m:
@@ -408,29 +407,28 @@ def check_harness(text: str, rep: Report) -> None:
     if 'id="data"' in text and not _has_src_entry(_article("data")):
         rep.add("error", line_of(text, text.find('id="data"')), "src-entry",
                 "第 2 维（数据结构）没有「源码入口」（.src-entry）：列关键类 / 结构 / 投影函数的位置")
-    for i in range(31, 312):
-        sid = "a%d" % i
-        if sid == "a310":
-            continue  # 3.10 回退：不展示源码，改为策略说明 + 情况列表
+    for sid in ["a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "a13"]:
+        if sid == "a12":
+            continue  # 12 回退：不展示源码，改为策略说明 + 情况列表
         seg = section(sid)
         if seg and not _has_src_entry(seg):
             rep.add("error", line_of(text, text.find('id="%s"' % sid)), "src-entry",
                     "%s 这一维没有「源码入口」（.src-entry）：节首列 1–5 条「符号 — 路径:行号」；"
                     "日志这类分散的维度要分开列写日志的函数与日志记录类 / 结构" % sid)
 
-    # 3.11 事件时机：必须有一张事件名录表（table.evt-table），逐条列 事件名 / 什么时候触发 / 依据 / 作用；
+    # 13 事件时机：必须有一张事件名录表（table.evt-table），逐条列 事件名 / 什么时候触发 / 依据 / 作用；
     # 不展示核心代码；触发时机必须说人话，不写内部步骤名。
-    seg311 = section("a311")
+    seg311 = section("a13")
     if seg311:
-        a311_line = line_of(text, text.find('id="a311"'))
+        a311_line = line_of(text, text.find('id="a13"'))
         if 'evt-table' not in seg311:
             rep.add("error", a311_line, "event-catalog",
-                    "3.11 事件时机没有事件名录表（table.evt-table）：固定 3 列——事件 / 钩子（名称下面附源码链接）/ "
+                    "13 事件时机没有事件名录表（table.evt-table）：固定 3 列——事件 / 钩子（名称下面附源码链接）/ "
                     "什么时候触发（大白话）/ 作用（能改 / 能拦 / 只通知）")
         else:
             if 'evt-code' in seg311 or '核心代码' in seg311:
                 rep.add("error", a311_line, "event-plain",
-                        "3.11 事件表不展示核心代码：删掉 pre.evt-code / 「核心代码」列")
+                        "13 事件表不展示核心代码：删掉 pre.evt-code / 「核心代码」列")
             tm = re.search(r'<table[^>]*\bevt-table\b.*?</table>', seg311, re.S)
             bad_terms = [
                 "准入后", "边界判空", "开流前", "流式结算", "中断结算", "规则求值后",
@@ -444,7 +442,7 @@ def check_harness(text: str, rep: Report) -> None:
                        re.findall(r'<th[^>]*>(.*?)</th>', head.group(1) if head else '', re.S)]
                 if len(ths) != 3 or any(('依据' in x) or ('代码' in x) for x in ths):
                     rep.add("error", a311_line, "event-plain",
-                            "3.11 事件表固定 3 列：事件 / 钩子（名称下面附源码链接）、什么时候触发、作用；"
+                            "13 事件表固定 3 列：事件 / 钩子（名称下面附源码链接）、什么时候触发、作用；"
                             "不要单独设依据列 / 核心代码列")
                 data_rows = re.findall(r'<tr[^>]*>(.*?)</tr>', table_html, re.S)[1:]
                 if any(
@@ -453,7 +451,7 @@ def check_harness(text: str, rep: Report) -> None:
                     if re.findall(r'<td[^>]*>(.*?)</td>', r, re.S)
                 ):
                     rep.add("error", a311_line, "event-plain",
-                            "3.11 事件表要在事件名下面附源码依据链接（a.srclink），不要只写事件名")
+                            "13 事件表要在事件名下面附源码依据链接（a.srclink），不要只写事件名")
                 for r in data_rows:
                     cells = re.findall(r'<td[^>]*>(.*?)</td>', r, re.S)
                     if len(cells) >= 2:
@@ -461,48 +459,48 @@ def check_harness(text: str, rep: Report) -> None:
                         hit = [w for w in bad_terms if w in timing]
                         if hit:
                             rep.add("error", a311_line, "event-plain",
-                                    "3.11 触发时机要写大白话（如 请求大模型前 / 工具执行前 / 工具执行后 / "
+                                    "13 触发时机要写大白话（如 请求大模型前 / 工具执行前 / 工具执行后 / "
                                     "一轮对话开始时 / 结束时），不要写内部步骤名：%s" % "、".join(hit))
                             break
 
-    # 3.8 日志：必须贴出日志格式的一条真实记录（<pre> 里含 "type" 与 "timestamp"）。
+    # 10 日志：必须贴出日志格式的一条真实记录（<pre> 里含 "type" 与 "timestamp"）。
     # 只说「JSONL / append-only」不够：读者要知道每行到底存的是消息、事件还是带父指针的树节点。
-    seg38 = section("a38")
+    seg38 = section("a10")
     if seg38:
         if not re.search(r'<pre[^>]*>(?:(?!</pre>).)*"type"\s*:(?:(?!</pre>).)*"timestamp"\s*:', seg38, re.S):
-            rep.add("error", line_of(text, text.find('id="a38"')), "log-format",
-                    "3.8 日志没有贴出日志样例：<pre> 里要有一条含 \"type\" 与 \"timestamp\" 的真实记录"
+            rep.add("error", line_of(text, text.find('id="a10"')), "log-format",
+                    "10 日志没有贴出日志样例：<pre> 里要有一条含 \"type\" 与 \"timestamp\" 的真实记录"
                     "（header 一行、entry 一行），并写清字段含义与 entry 的 type 取值")
         # 写入时机：必须用拼合的源码代码块（// 1. // 2. …）+ 写出 entry 的 JSON 对象代码块，不能只给文字表
         if "写入时机" in seg38:
             if "// 1." not in seg38:
-                rep.add("warn", line_of(text, text.find('id="a38"')), "log-timing-code",
-                        "3.8 的写入时机没有拼合代码块（// 1. … // 2. …）：贴核心几行真实源码，多段函数拼在同一张代码卡里，不要用文字表格")
+                rep.add("warn", line_of(text, text.find('id="a10"')), "log-timing-code",
+                        "10 的写入时机没有拼合代码块（// 1. … // 2. …）：贴核心几行真实源码，多段函数拼在同一张代码卡里，不要用文字表格")
             if not re.search(r'<pre class="code[^"]*">\s*\{', seg38, re.S):
-                rep.add("warn", line_of(text, text.find('id="a38"')), "log-timing-code",
-                        "3.8 没把写出的 entry 贴成 JSON 对象代码块（<pre class=\"code\"> 里以 { 开头）：不要写成 type:\"message\" 这种散文")
-        # 日志写入时序图：3.8 必须用 render_log_timeline.py 的竖向日志时序图（figure.dia.logtl）
+                rep.add("warn", line_of(text, text.find('id="a10"')), "log-timing-code",
+                        "10 没把写出的 entry 贴成 JSON 对象代码块（<pre class=\"code\"> 里以 { 开头）：不要写成 type:\"message\" 这种散文")
+        # 日志写入时序图：10 必须用 render_log_timeline.py 的竖向日志时序图（figure.dia.logtl）
         if not re.search(r'<figure[^>]*class="[^"]*\blogtl\b', seg38):
-            rep.add("error", line_of(text, text.find('id="a38"')), "log-timeline",
-                    "3.8 日志没有竖向日志时序图（figure.dia.logtl）：必须用 scripts/render_log_timeline.py 生成，"
+            rep.add("error", line_of(text, text.find('id="a10"')), "log-timeline",
+                    "10 日志没有竖向日志时序图（figure.dia.logtl）：必须用 scripts/render_log_timeline.py 生成，"
                     "中间动作框 + 向下箭头 + 左侧同步/异步写库标注（规范见 references/log-timeline.md）")
         if re.search(r'class="[^"]*\bseq\b', seg38):
-            rep.add("error", line_of(text, text.find('id="a38"')), "log-timeline",
-                    "3.8 日志不得用横版时序图（.seq）：改用 render_log_timeline.py 的竖向日志时序图（figure.dia.logtl）")
-        # 日志类型目录：3.8 必须有 render_log_catalog.py 生成的交互区
+            rep.add("error", line_of(text, text.find('id="a10"')), "log-timeline",
+                    "10 日志不得用横版时序图（.seq）：改用 render_log_timeline.py 的竖向日志时序图（figure.dia.logtl）")
+        # 日志类型目录：10 必须有 render_log_catalog.py 生成的交互区
         if not re.search(r'<div[^>]*class="[^"]*\blogcat\b', seg38) or "lc-item" not in seg38 or "lc-pane" not in seg38:
-            rep.add("error", line_of(text, text.find('id="a38"')), "log-catalog",
-                    "3.8 日志缺少日志类型目录交互区（div.logcat，含 lc-item / lc-pane）："
+            rep.add("error", line_of(text, text.find('id="a10"')), "log-catalog",
+                    "10 日志缺少日志类型目录交互区（div.logcat，含 lc-item / lc-pane）："
                     "必须用 scripts/render_log_catalog.py 生成，左侧选全部落盘类型、右侧字段结构、变种用 Tab")
 
-    # 3.1 插件：能力表 3 列（名称下面附源码链接）、真实接口结构块（逐字段上方注释 + 高亮）、
+    # 3 插件：能力表 3 列（名称下面附源码链接）、真实接口结构块（逐字段上方注释 + 高亮）、
     # 按用途分组的最短联动示例；介入点还必须落到 loop 源码行（文件:行号）。
-    seg31 = section("a31")
+    seg31 = section("a3")
     if seg31:
-        a31_line = line_of(text, text.find('id="a31"'))
+        a31_line = line_of(text, text.find('id="a3"'))
         if not re.search(r'[\w./-]+\.(?:ts|tsx|js|mjs|py|go|rs):\d+', seg31):
             rep.add("warn", a31_line, "plugin-loop",
-                    "3.1 插件没有给出 loop 的 `文件:行号`：每个介入点要写出 loop 跑到哪几行时插件被调用、此阶段能改什么")
+                    "3 插件没有给出 loop 的 `文件:行号`：每个介入点要写出 loop 跑到哪几行时插件被调用、此阶段能改什么")
 
         # 能力表：能加什么（名称下面附源码链接）/ 怎么加 / 效果与边界，不单独设依据列
         caps = None
@@ -514,7 +512,7 @@ def check_harness(text: str, rep: Report) -> None:
                 break
         if caps is None:
             rep.add("error", a31_line, "plugin-caps",
-                    "3.1 插件没有「插件能加什么」能力表：固定 3 列——能加什么（名称下面附源码链接）/ 怎么加 / 效果与边界；"
+                    "3 插件没有「插件能加什么」能力表：固定 3 列——能加什么（名称下面附源码链接）/ 怎么加 / 效果与边界；"
                     "用 scripts/render_plugin_caps.py 生成，规范见 references/plugin-chapter.md")
         else:
             head = re.search(r"<thead>(.*?)</thead>", caps, re.S)
@@ -522,19 +520,19 @@ def check_harness(text: str, rep: Report) -> None:
                    re.findall(r"<th[^>]*>(.*?)</th>", head.group(1) if head else "", re.S)]
             if len(ths) != 3 or any(("依据" in x) or ("代码" in x) for x in ths):
                 rep.add("error", a31_line, "plugin-caps",
-                        "3.1 插件能力表固定 3 列：能加什么（名称下面附源码链接）、怎么加、效果与边界；不要单独设依据列 / 核心代码列")
+                        "3 插件能力表固定 3 列：能加什么（名称下面附源码链接）、怎么加、效果与边界；不要单独设依据列 / 核心代码列")
             data_rows = re.findall(r"<tr[^>]*>(.*?)</tr>", caps, re.S)[1:]
             if not data_rows:
-                rep.add("error", a31_line, "plugin-caps", "3.1 插件能力表没有数据行")
+                rep.add("error", a31_line, "plugin-caps", "3 插件能力表没有数据行")
             for r in data_rows:
                 cells = re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)
                 if len(cells) != 3:
                     rep.add("error", a31_line, "plugin-caps",
-                            "3.1 插件能力表每行固定 3 个单元格：能加什么、怎么加、效果与边界")
+                            "3 插件能力表每行固定 3 个单元格：能加什么、怎么加、效果与边界")
                     continue
                 if "evt-src" not in cells[0] or 'class="srclink"' not in cells[0]:
                     rep.add("error", a31_line, "plugin-caps",
-                            "3.1 插件能力表要把源码链接（a.srclink）放在第一列名称下面（span.evt-src），不要只写能力名")
+                            "3 插件能力表要把源码链接（a.srclink）放在第一列名称下面（span.evt-src），不要只写能力名")
 
         # 真实接口结构块：形如 `Type { 字段... }` 的 pre.code；每个字段上方必须有中文注释且字段高亮
         field_blocks = 0
@@ -571,11 +569,11 @@ def check_harness(text: str, rep: Report) -> None:
                         break
             if not ok:
                 rep.add("error", a31_line, "plugin-fields",
-                        "3.1 真实接口结构块要逐字段写中文注释并用高亮：每个字段上一行同缩进的 "
+                        "3 真实接口结构块要逐字段写中文注释并用高亮：每个字段上一行同缩进的 "
                         '<span class="c">// 注释</span>，字段名包 <span class="p">；用 scripts/render_fields_block.py 生成')
         if field_blocks == 0:
             rep.add("error", a31_line, "plugin-fields",
-                    "3.1 缺真实接口结构块（如 Plugin.Context { ... }）：按 harness 真实类型逐字段列出并注释，"
+                    "3 缺真实接口结构块（如 Plugin.Context { ... }）：按 harness 真实类型逐字段列出并注释，"
                     "不要拿自己编的 ctx 对象当接口结构；用 scripts/render_fields_block.py 生成")
 
         # 按用途分组的最短联动示例：有序列表内至少 3 个 li 各含一段高亮代码块
@@ -590,17 +588,17 @@ def check_harness(text: str, rep: Report) -> None:
                     )
         if not example_pres:
             rep.add("error", a31_line, "plugin-examples",
-                    "3.1 缺按用途分组的最短联动示例：用有序列表分组（会话与执行 / 注册表编辑 / 事件与数据 / 权限 / 界面交互），"
+                    "3 缺按用途分组的最短联动示例：用有序列表分组（会话与执行 / 注册表编辑 / 事件与数据 / 权限 / 界面交互），"
                     "每组一段最短代码示例，至少 3 组；代码用 scripts/render_code_block.py 生成高亮")
         elif any(not re.search(r'<span class="(?:k|s|c|n|f|p)">', inner) for inner in example_pres):
             rep.add("error", a31_line, "plugin-examples",
-                    "3.1 联动示例代码块没有语法高亮：用 scripts/render_code_block.py 生成带 .k/.s/.c/.n/.f/.p 的 pre.code")
+                    "3 联动示例代码块没有语法高亮：用 scripts/render_code_block.py 生成带 .k/.s/.c/.n/.f/.p 的 pre.code")
 
-    # 3.4 提示词：必须写「插件能控制哪些 section」（至少出现插件/extension 字样）
-    seg34 = section("a34")
+    # 6 提示词：必须写「插件能控制哪些 section」（至少出现插件/extension 字样）
+    seg34 = section("a6")
     if seg34 and not re.search(r'插件|extension|plugin', seg34, re.I):
-        rep.add("warn", line_of(text, text.find('id="a34"')), "prompt-plugin",
-                "3.4 提示词没写「插件能控制哪些 section」：至少列出 promptSnippet → <tools>、promptGuidelines → <rules> 等入口并配示例代码")
+        rep.add("warn", line_of(text, text.find('id="a6"')), "prompt-plugin",
+                "6 提示词没写「插件能控制哪些 section」：至少列出 promptSnippet → <tools>、promptGuidelines → <rules> 等入口并配示例代码")
 
     # 查看器：必须带 data-zoom，否则 atlas.js 不接管
     for m in re.finditer(r'<div class="viewer"([^>]*)>', text):
@@ -638,7 +636,7 @@ def check_harness(text: str, rep: Report) -> None:
                 "要么把字号提到 11px 以上，要么整图交给查看器放大看"
                 % (vbw, min(small), eff))
 
-    # ── 以下是 3.1 新增：密度与「现场」的检查 ─────────────────────
+    # ── 以下是 3 新增：密度与「现场」的检查 ─────────────────────
     # 这些不是风格偏好。两格流程条读者读不出过程；没有注释的源码卡只是摘录；
     # 没有场景推演，第 1 维就只剩「动作」而没有「那一刻的结构」。
 
@@ -951,7 +949,7 @@ def check_tools_inventory(text: str, rep: Report) -> None:
     也重算一遍个数：行内个数必须等于该行列出的工具名个数，合计必须等于各行之和——
     手改列表忘了改数字，是这类卡片最常见的错。
     """
-    m = re.search(r'<h3[^>]*\bid="a32"', text)
+    m = re.search(r'<h3[^>]*\bid="a4"', text)
     if not m:
         # 锚点被改过名时，退回到「工具」二字的标题上，别把合规页面放过
         for cand in re.finditer(r"<h3[^>]*>.*?</h3>", text, re.S):

@@ -16,7 +16,7 @@
 
 | 路线 | 产物 | 用途 |
 |---|---|---|
-| **A · harness 十维页（默认）** | 一个 HTML：00 总览 + 十维正文 + 五类图 + 源码卡，外加一页场景推演 | 被分析的是 agent harness / 框架 |
+| **A · harness 十维页（默认）** | 一个 HTML：0 总览 + 十维正文 + 五类图 + 源码卡，外加一页场景推演 | 被分析的是 agent harness / 框架 |
 | **A′ · 通用图集页** | 同上，按链路清单组织 | 渲染引擎、编译器、网络库等 |
 | **B · Excalidraw 画布** | `.excalidraw` + PNG/SVG | 明确要白板/手绘风，或只要一张全景图 |
 
@@ -73,7 +73,7 @@
 7. **样式只有一个来源**：`assets/atlas.css`，靠 `build_page.py` 注入。页面里另起 style 块重定义
    `.flw-*` / `.ns-*` / `.viewer` 会覆盖它，同一组件在两个页面里就长得不一样。图被裁是 fit 的 bug，
    改 `atlas.js`，不要写 `max-width` 补丁。
-8. **工具章（3.2）必须有一张 `.tinv` 工具清单卡**：分类 → 工具 → 个数 → 装配来源，合计由脚本按
+8. **工具章（4）必须有一张 `.tinv` 工具清单卡**：分类 → 工具 → 个数 → 装配来源，合计由脚本按
    工具名个数算，不手写。插件型 harness（一切即插件）按官方默认装配逐行数，来源列写插件行 id；
    默认关的、按模式开的行（标准 / PTC / Team / 预设）放进第二张模式表，写清「模型直接看到 /
    入口数 / 怎么来的」——PTC 的入口数是 1，不是绑定数。
@@ -82,7 +82,7 @@
    `advanceToStep` 这些大块只写带下划线的名字，**Ctrl + 点击 / Ctrl + 右键**在顶部开页签看支线，
    支线里继续下钻。可以精简、删冗余边界条件，但函数名 / 变量名 / 事件名 / hook 名逐字同源码，
    整条链路与全部 hook（`★`）/ 事件（`◆`）不得少。样式与交互在 `assets/spine.css` / `spine.js`。
-10. **3.4 提示词的「类型 → 细分来源」与「逐节提示词」用 `div.explorer`（`render_explorer.py`）**：
+10. **6 提示词的「类型 → 细分来源」与「逐节提示词」用 `div.explorer`（`render_explorer.py`）**：
    左栏按组选条目、右栏看选中项的字段表 / 结构代码 / 提示词块 / 出处；提示词块的动态值写成 `[[n]]` 槽位
    （黄色高亮 + 上标编号），下面用同编号说明它取自哪里；面向中文读者时固定散文译成中文，标签 / 变量 / 签名原样。
    场景按钮切换「发生什么 → 多出哪一条」。规范见 `references/explorer.md`。
@@ -126,7 +126,7 @@ references/
   trace-spine.md              执行链路 1.2：简化版主线 + 支线页签 .spine（内容清单 / UI 框架 / 验收）
   explorer.md                 左选右看查看器 .explorer：分组目录 + 右详情 + 提示词槽位标注 / 场景（UI 框架 / 验收）
   deep-dive.md                按需专题：触发信号、6 节骨架、素材分工、验收
-  plugin-chapter.md           3.1 插件章固定编排：能力表、真实接口结构块、分组联动示例与生成脚本
+  plugin-chapter.md           3 插件章固定编排：能力表、真实接口结构块、分组联动示例与生成脚本
   design-tokens.md            画布路线的色值/字号/留白
   layout-patterns.md          画布路线：排布、走位、卡片数量
   scene-format.md             .excalidraw JSON 字段、图片挂载、双向绑定
@@ -139,8 +139,8 @@ scripts/
   render_sequence.py          JSON → 内联 SVG 时序图（自带可缩放全屏查看器）
   render_spine.py             JSON → 执行链路 1.2：简化版主线 + 支线页签（div.spine）
   render_explorer.py          JSON → 左选右看查看器（div.explorer：分组目录 + 右详情 + 提示词槽位标注）
-  render_events.py            JSON → 3.11 事件名录表（固定 3 列、源码链接在名称下）
-  render_plugin_caps.py       JSON → 3.1 插件能力表（固定 3 列、源码链接在名称下）
+  render_events.py            JSON → 13 事件名录表（固定 3 列、源码链接在名称下）
+  render_plugin_caps.py       JSON → 3 插件能力表（固定 3 列、源码链接在名称下）
   render_fields_block.py      JSON → 真实接口字段结构块（逐字段上方中文注释 + 高亮）
   render_code_block.py        JSON → 手写示例代码块（TS / JS / JSON 语法高亮，保留缩进）
   slice_source.py             按 文件:行号 切片 → 直接产出 pre.sx（自动转义/着色/行号/gap）

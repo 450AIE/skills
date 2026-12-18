@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""3.11「事件时机」名录表：产出固定 3 列的 table.evt-table 片段。
+"""13「事件时机」名录表：产出固定 3 列的 table.evt-table 片段。
 
 为什么单独有这个脚本
 --------------------
@@ -151,7 +151,7 @@ def check(data: dict) -> list[str]:
             if "<" in stripped or ">" in stripped:
                 errs.append(f"{where} effect 只允许 <b> / <code> 行内标签")
             if "evt-code" in effect:
-                errs.append(f"{where} effect 不要放核心代码：3.11 不展示源码")
+                errs.append(f"{where} effect 不要放核心代码：13 不展示源码")
     return errs
 
 
@@ -186,7 +186,7 @@ def render(data: dict) -> str:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="渲染 3.11 事件名录表（table.evt-table）")
+    ap = argparse.ArgumentParser(description="渲染 13 事件名录表（table.evt-table）")
     ap.add_argument("--in", dest="inp", required=True, help="输入 JSON（rows 数组）")
     ap.add_argument("--out", help="输出 HTML 片段路径")
     ap.add_argument("--check", action="store_true", help="只校验 JSON，不写文件")
@@ -200,7 +200,7 @@ def main() -> int:
 
     errs = check(data)
     if errs:
-        print(f"ERR  {len(errs)} 处不符合 3.11 事件表规范：")
+        print(f"ERR  {len(errs)} 处不符合 13 事件表规范：")
         for e in errs:
             print(f"  - {e}")
         return 1

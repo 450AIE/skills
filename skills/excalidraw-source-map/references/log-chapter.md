@@ -1,10 +1,10 @@
-# 3.8 日志章节标准：从分析链路到全部 UI 组件
+# 10 日志章节标准：从分析链路到全部 UI 组件
 
-> 这是 3.8「日志」维度的总编排规范。写 3.8 前先读本文件。
+> 这是 10「日志」维度的总编排规范。写 10 前先读本文件。
 > 结论：日志章节不是一堆散装代码块，而是**固定六段顺序 + 五个专用 UI 组件**；
 > 每个组件都有生成脚本与 JSON 数据，禁止在正文里手写一份样式/脚本的拷贝。
 
-当前完整样板：`opencode-harness-atlas.html` 的 3.8 节（open / 恢复逻辑 / 转换沙盒）。
+当前完整样板：`opencode-harness-atlas.html` 的 10 节（open / 恢复逻辑 / 转换沙盒）。
 
 ---
 
@@ -123,7 +123,7 @@ python scripts/render_conversion_sandbox.py --in ana/conversion_sandbox.json --o
 
 ### 页面拼装
 
-- 3.8 正文只保留固定顺序的标题、两段说明、`.rc` / `.rc-stage` 骨架、非消息库表条、折叠源码定位；
+- 10 正文只保留固定顺序的标题、两段说明、`.rc` / `.rc-stage` 骨架、非消息库表条、折叠源码定位；
 - 各 UI 用 `<!--@@inc:xxx.html@@-->` 引入生成片段；
 - `ana/assemble_atlas.py` 需支持多层 include（当前实现循环展开最多 3 层），
   这样 `atlas.tpl.html → recovery_funnel.html → log_window.html / log_conversion_map.html / conversion_sandbox.html` 一次装配完成。
@@ -151,7 +151,7 @@ python scripts/render_conversion_sandbox.py --in ana/conversion_sandbox.json --o
 
 ## 四、完成判据（逐条检查）
 
-- [ ] 3.8 一、二两节标题明显分开（`h4.mini`：“一、日志组成部分”“二、同步还是异步写日志”）。
+- [ ] 10 一、二两节标题明显分开（`h4.mini`：“一、日志组成部分”“二、同步还是异步写日志”）。
 - [ ] 日志组成部分说清 SQLite / JSONL 各是什么、起什么作用、本仓库没有的层明确说没有。
 - [ ] 同步/异步写在最前面，且同步项与异步项分别竖排列出；后面紧接竖向 `.logtl` 图（位置在左、不放在右侧）。
 - [ ] `.logcat` 覆盖全部落盘类型，每类型有通俗 `explain`、多项场景竖排有序列表、变种 Tab、每字段一行。

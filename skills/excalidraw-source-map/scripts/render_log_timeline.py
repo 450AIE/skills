@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """日志写入时序图：把「动作 → 同步/异步写什么日志」画成竖向链路。
 
-这是 3.8 日志章节「写入时机」可视化的唯一指定样式，输出 `figure.dia.logtl`：
+这是 10 日志章节「写入时机」可视化的唯一指定样式，输出 `figure.dia.logtl`：
 中间一列圆角动作框自上而下排开，框间用向下箭头连接；箭头左侧用引线标注
 该步之后发生的日志写入（暖色＝同步写库、蓝字＝异步广播且不落库），右侧不放说明栏。
 开头必须先有一句话与短语说明「日志是同步、异步还是混合，以及分别出现在什么时候」。
@@ -214,7 +214,7 @@ def render(doc: dict) -> str:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="生成 3.8 日志写入时序图（figure.dia.logtl）")
+    ap = argparse.ArgumentParser(description="生成 10 日志写入时序图（figure.dia.logtl）")
     ap.add_argument("--in", dest="inp", required=True, help="输入 JSON 路径")
     ap.add_argument("--out", dest="out", help="输出 HTML 片段路径；省略则打印到标准输出")
     args = ap.parse_args()
