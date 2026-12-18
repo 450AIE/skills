@@ -114,6 +114,7 @@ npx skills add 450AIE/skills --skill excalidraw-source-map -g
 SKILL.md                      主干：三条路线 / 十维 / 四类图 / 9 步工作流 / 红线 / 三关验收
 references/
   harness-lenses.md           harness 十维：必答问题、取证清单、产物要求、常见坑（必读）
+  mechanism-chain.md          通用机制分析链路：七问顺序、分析卡模板、横向校验、压缩示例问题表
   visual-system.md            技术栈与视觉系统：组件选择、字号下限、查看器行为、反模式
   analysis-playbook.md        取证切口、链路清单、节点粒度、分层拆图、复述测试
   atlas.md                    图集页：骨架、章节形状、组件选择、长页面三个坑

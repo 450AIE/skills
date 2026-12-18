@@ -1,7 +1,7 @@
 ---
 name: excalidraw-source-map
 description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十一维（执行链路、数据结构、插件、工具和权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退、事件时机）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.17.0
+version: 3.18.0
 ---
 
 # 源码图集
@@ -12,7 +12,8 @@ version: 3.17.0
 
 > **质量 90% 由分析决定，不是由排版决定。**
 > 漏了一个分支，做得再精细也只是把错误摆得更好看。
-> 动笔前必须先读 `references/analysis-playbook.md`；分析的是 harness 时，先读 `references/harness-lenses.md`。
+> 动笔前必须先读 `references/analysis-playbook.md`；分析的是 harness 时，先读 `references/harness-lenses.md`；
+> **每写一维之前，先用 `references/mechanism-chain.md` 的七问填完分析卡**（是什么 → 何时发生 → 动哪一段 → 怎么做 → 写到哪 → 谁读它 → 不成立时）。
 
 ---
 
@@ -223,7 +224,8 @@ B 的规范：`references/design-tokens.md` · `layout-patterns.md` · `scene-fo
 
 1. **建十一维表** — 用 `references/harness-lenses.md` 的十项，每维先填：有/无、主文件、一句话结论。
    填不出的维度标 `?`，不许猜；猜出来的结论最后一定会被源码打脸。
-2. **逐维取证** — 按每一维的「取证清单」找符号，记 `文件:行号`。四类切口：注册/装配点、公共 API、
+2. **逐维取证** — 每维动笔前，先用 `references/mechanism-chain.md` 的七问填完分析卡（通用思考链路，
+   不绑定项目；填不出的那一步就是后面要返工的地方）。然后按每一维的「取证清单」找符号，记 `文件:行号`。四类切口：注册/装配点、公共 API、
    框架回调、状态变更。异步处标断点（`await` 前后是两段）。判断「没有这个能力」也要留下查过的位置。
 3. **定图的形状** — 每维先想「读者要看的是流程、包含、还是顺序」：
    流程 → `.flw`；包含 → `.ns`；跨角色顺序 → `.seq`；真实代码 → `.shot`；
@@ -471,6 +473,7 @@ git push origin main
 
 | 文件 | 什么时候读 |
 |---|---|
+| `references/mechanism-chain.md` | **写任何一维之前**：通用机制分析链路（七问：是什么 / 何时发生 / 动哪一段 / 怎么做 / 写到哪 / 谁读它 / 不成立时）+ 分析卡模板 + 三条横向校验 + 压缩示例问题表 |
 | `references/harness-lenses.md` | **分析 harness 的第一件事**：十一维的必答问题、取证清单、产物要求、常见坑 |
 | `references/visual-system.md` | 选组件、定字号、查查看器行为、避免反模式 |
 | `references/analysis-playbook.md` | 非 harness 项目的第一件事：取证切口、链路清单、节点粒度、分层拆图 |
