@@ -60,7 +60,7 @@ import re
 import sys
 from pathlib import Path
 
-NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.*-]*$")
+NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_./*-]*$")
 REF_RE = re.compile(
     r"[A-Za-z0-9_.][A-Za-z0-9_./-]*\.(?:ts|tsx|txt|md|json|sql|yml|yaml):\d+"
 )
@@ -121,8 +121,8 @@ def check(data: dict) -> list[str]:
                 if href is not None:
                     href = str(href).strip()
                     links += 1
-                    if not href.startswith("src/opencode/") or any(c in href for c in '"<>'):
-                        errs.append(f"{where} basis 第 {j} 项 href 必须指向 src/opencode/… 快照文件")
+                    if not re.match(r"^src/[A-Za-z0-9_.-]+/", href) or any(c in href for c in '"<>'):
+                        errs.append(f"{where} basis 第 {j} 项 href 必须指向 src/<快照>/… 文件")
                     if not REF_RE.search(text):
                         errs.append(f"{where} basis 第 {j} 项链接文字要写「文件:行号」，现在是「{text}」")
                 elif REF_RE.search(text):

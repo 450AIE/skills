@@ -50,6 +50,9 @@ CSS = """  <style>
   .lgw-cap{display:none;font-size:12.5px;line-height:1.65;color:#3d4650;margin-top:6px}
   .lgw-cap.is-on{display:block}
   .lgw-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin-top:10px}
+  .lgw-rules.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media (max-width:900px){.lgw-rules.six{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:560px){.lgw-rules.six{grid-template-columns:minmax(0,1fr)}}
   .lgw-rule{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12.5px;line-height:1.65;background:#fbfcfd}
   .lgw-rule b{display:block;color:#1d5580;font-size:12.5px;margin-bottom:2px}
   </style>"""
@@ -93,7 +96,8 @@ def render(doc: dict) -> str:
         out.append(f'  <div class="{cls}" data-s="{esc(sc)}">{esc(cap.get("text", ""))}</div>')
     rules = doc.get("rules") or []
     if rules:
-        out.append('  <div class="lgw-rules">')
+        grid = "lgw-rules six" if len(rules) == 6 else "lgw-rules"
+        out.append(f'  <div class="{grid}">')
         for r in rules:
             out.append(f'    <div class="lgw-rule"><b>{esc(r.get("title", ""))}</b>{r.get("text_html", "")}</div>')
         out.append("  </div>")

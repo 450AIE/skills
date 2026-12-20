@@ -467,7 +467,7 @@ def check_harness(text: str, rep: Report) -> None:
     # 只说「JSONL / append-only」不够：读者要知道每行到底存的是消息、事件还是带父指针的树节点。
     seg38 = section("a10")
     if seg38:
-        if not re.search(r'<pre[^>]*>(?:(?!</pre>).)*"type"\s*:(?:(?!</pre>).)*"timestamp"\s*:', seg38, re.S):
+        if not re.search(r'<pre[^>]*>(?:(?!</pre>).)*"type"\s*:(?:(?!</pre>).)*(?:"timestamp"|"time")\s*:', seg38, re.S):
             rep.add("error", line_of(text, text.find('id="a10"')), "log-format",
                     "10 日志没有贴出日志样例：<pre> 里要有一条含 \"type\" 与 \"timestamp\" 的真实记录"
                     "（header 一行、entry 一行），并写清字段含义与 entry 的 type 取值")
