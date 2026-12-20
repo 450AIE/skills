@@ -206,6 +206,7 @@ loop 里 `await config.beforeToolCall(...)` / `afterToolCall(...)` / `transformC
   并单列各模式（标准 / PTC / Team / 预设）下模型**直接看到**的入口数；
   内建工具集型按源码常量数，默认集合与预设集合分开写。
 - 是否支持 code mode / PTC（程序化工具调用）？工具是 JSON schema 调用还是代码里调用？
+- **工具说明和参数 schema 走哪条通道**：请求顶层 `tools` 字段，还是系统提示词正文（或两处都有）？标准模式与 PTC 模式各是什么、提示词里另外还有没有工具的短提示段？（细见第 6 维）
 - 审批有几层：工具自身、策略、用户确认、沙箱？
 - **默认策略是什么**：什么规则都不配置时，每个动作默认允许、询问还是拒绝？内置代理各自追加了哪些例外？
   权限钩子默认有没有、谁注册、能放宽还是只能收紧？用户拒绝与无人值守时怎么处理？
@@ -266,7 +267,10 @@ loop 里 `await config.beforeToolCall(...)` / `afterToolCall(...)` / `transformC
   （注册工具或命令时带上 `promptSnippet` / `promptGuidelines` 的完整最小示例，含 `parameters`、`execute`），
   指出这段代码写出的文字在拼装结果里出现在哪一段，不能只列字段名。
 - 缓存策略：哪些部分稳定、哪些每次变？有没有按前缀命中缓存的约束？
-- 工具怎么进提示词：全量 schema、按需检索、还是代码模式？
+- **工具说明和参数 schema 走哪条路**（必须单独写清，不能一句「全量 schema」带过）：
+  - 工具的 `name`、`description`、参数 schema 最终由哪条通道交给模型：**请求顶层的 `tools` 字段**、**系统提示词正文**、还是两处都有？请求的 `tools` 字段里放的是全量、按需检索，还是只有代码模式入口（如 `run_code`）？
+  - 提示词正文里如果出现工具相关内容，写清是哪一种：完整 schema / 自动生成的 SDK 声明（代码模式）/ 只有工具主动注册的短提示段（guidance、rules 等）/ 完全没有；并说明它和 `tools` 字段各管什么。不要看到提示词里有工具名，就当成 schema 进了提示词。
+  - 标准（JSON schema 直接调工具）与代码模式（PTC / code mode）分开写；给判据：请求由哪段代码填充 `tools` 字段、提示词里哪段（或没有）承载工具说明。
 - 压缩机制：提示词自己会不会被压缩？压缩后怎么回来？
 - `AGENTS.md` / 项目约定怎么注入：system、developer 还是 user？
 - agent 个性化（preset / 角色）怎么注入，覆盖哪一段？
@@ -275,7 +279,9 @@ loop 里 `await config.beforeToolCall(...)` / `afterToolCall(...)` / `transformC
 **取证**
 
 `SECTION_ORDERS`、`section()`、`assemble()`、`renderPrompt()`、变量注册表、`systemUpdates()`、
-消息类型联合、`AGENTS.md` 读取点。
+消息类型联合、`AGENTS.md` 读取点；
+**工具 schema 的两条去向**：请求构造函数里 `tools` 字段的填充处（如 `buildRequest` / `GenerateOptions.tools`）、
+工具 schema 提供者的注册点、工具主动注册的提示段（guidance / rules / SDK 段）。
 
 **产物**
 
@@ -295,6 +301,9 @@ loop 里 `await config.beforeToolCall(...)` / `afterToolCall(...)` / `transformC
 - 漏掉缓存边界：同一段文字换个位置就命中不了缓存。
 - 只列宿主自己拼的 section（preamble / tools / rules …），不写**插件能往哪些 section 写东西**：
   读者写插件时不知道哪个字段会出现在提示词里、出现在哪一段。
+- 把「工具怎么进提示词」写成一句「全量 schema」就完事：不区分**请求 `tools` 字段**和**提示词正文**。
+  标准模式下工具说明通常只在请求的 `tools` 字段里，提示词里顶多有一段工具主动注册的短提示（guidance / rules）；
+  代码模式（PTC）才会把整份工具说明改写成系统提示词里的 SDK。两种模式都要写清哪条通道带什么、各自出现多少。
 - 只列字段名不给示例代码、也不给这段文字最终落在哪一段：等于没说。
 - 只有顺序图和拼装代码、没有一次真实返回：读者无法判断「`<tools>` 里到底写了什么」「AGENTS.md 是怎么包进去的」。
 
