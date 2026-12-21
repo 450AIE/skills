@@ -1,0 +1,2860 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dsh 运行时沙盘</title>
+<!--
+  场景推演模板：同一份数据结构，在 N 个时刻各拍一张照。
+  页面由 scripts/build_scene.py 从 JSON 生成，不要手改下面的 SCENARIOS。
+
+  版式固定三栏，左中右各答一问：
+    左「产品视角」  读者/用户此刻看到什么（窗口、气泡、工具卡）
+    中「源码与阐述」这一步真正执行的那几行 + 它为什么这么写
+    右「数据结构」  同一棵树跨步只改字段，黄底 = 本步变了
+
+  顶栏在最上面（sticky 由整页不滚动保证），控制条紧随其后。
+  这一步要有回头路：顶栏常驻「← 返回图集」，最后一帧底栏再给一次。
+  href 与文字来自 JSON 根上的 back.href / back.label。
+-->
+<style>
+  :root{
+    --red:#e03131; --blue:#1971c2; --ink:#1f2329; --body:#3b4048; --muted:#646a73;
+    --line:#e5e6eb; --bg:#f7f8fa; --soft:#fbfcfd;
+    --green:#0b7a4b; --amber:#b8821a;
+    --chg:#FFF3CC; --chg-b:#d9a94e; --add:#E3F3E8; --add-b:#4c9a6a; --del:#FBE9E9; --del-b:#c05252;
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+       display:flex;flex-direction:column;height:100vh;overflow:hidden;font-size:13px}
+
+  /* ── 顶栏：整页第一块，永远在最上面 ── */
+  .scn-top{flex:none;background:#fff;border-bottom:1px solid var(--line);padding:10px 18px 8px}
+  .scn-top .tl{display:flex;align-items:baseline;gap:11px;flex-wrap:wrap}
+  .scn-top .k{font-size:11.5px;font-weight:800;color:var(--red);letter-spacing:1.6px}
+  .scn-top h1{margin:0;font-size:16.5px;font-weight:700;letter-spacing:.2px}
+  .scn-top .sd{margin:5px 0 0;font-size:12.4px;color:#4b5158;line-height:1.7;max-width:1240px}
+  .scn-top .sd b{color:var(--ink)}
+  /* 回图集：顶栏常驻，读者任何时候都退得出去 */
+  .scn-back{margin-left:auto;display:inline-flex;align-items:center;gap:5px;flex:none;
+            font-size:12px;padding:4px 10px;border-radius:6px;text-decoration:none;
+            color:var(--body);border:1px solid var(--line);background:#fff}
+  .scn-back:hover{border-color:#c3d6ee;color:var(--blue);background:#f7fbff}
+  .scn-back .ar{color:var(--blue);font-weight:700}
+
+  /* ── 控制条 ── */
+  .hud{flex:none;display:flex;flex-direction:column;gap:7px;padding:8px 18px 7px;
+       background:#fff;border-bottom:1px solid var(--line)}
+  .scens{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .scens .lb{font-size:10.6px;letter-spacing:1.2px;color:#a3abb5;font-weight:700;margin-right:2px}
+  .sc{font-family:var(--sans);font-size:12px;padding:4px 12px;border-radius:20px;cursor:pointer;
+      border:1px solid #dfe3e8;background:#fff;color:#4a5058;display:inline-flex;align-items:center;gap:5px}
+  .sc:hover{border-color:#c3d6ee;color:var(--blue)}
+  .sc.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+  .sc .n{font-family:var(--mono);font-size:10px;opacity:.55}
+  .sc.on .n{opacity:.8}
+  .hud2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .ctl{display:flex;gap:6px}
+  .ctl button{font-family:var(--sans);font-size:12px;padding:4px 10px;border-radius:7px;cursor:pointer;
+              border:1px solid #dfe3e8;background:#fff;color:#2b3038}
+  .ctl button:hover{background:#f2f6fb;border-color:#c3d6ee;color:var(--blue)}
+  .ctl button:disabled{opacity:.4;cursor:not-allowed}
+  .ctl button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+  .ctl button.pri:hover{background:#1560a8;color:#fff}
+  .rail{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+  .rail i{width:21px;height:19px;border-radius:5px;border:1px solid #dfe3e8;background:#fff;
+          font:10.5px/19px var(--mono);text-align:center;color:#98a0aa;cursor:pointer;font-style:normal}
+  .rail i.done{background:#eef4fb;border-color:#cadcef;color:#5c86b3}
+  .rail i.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;
+             box-shadow:0 0 0 3px rgba(25,113,194,.14)}
+  .now{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+
+  /* ── 三栏 ── */
+  .scn-grid{flex:1;min-height:0;display:grid;grid-template-columns:300px 424px minmax(0,1fr);
+            gap:12px;padding:12px 16px 14px;align-items:stretch}
+  .pane{background:#fff;border:1px solid var(--line);border-radius:11px;display:flex;flex-direction:column;
+        min-height:0;overflow:hidden;box-shadow:0 1px 2px rgba(20,30,50,.03)}
+  .pane-h{flex:none;padding:8px 12px;border-bottom:1px solid var(--line);display:flex;
+          align-items:baseline;gap:8px;background:var(--soft);flex-wrap:wrap}
+  .pane-h b{font-size:12.2px}
+  .pane-h span{font-size:11.2px;color:var(--muted)}
+  .pane-b{flex:1;min-height:0;overflow:auto;padding:11px 12px 13px}
+  .pane-f{flex:none;padding:7px 12px;border-top:1px solid var(--line);font-size:11.2px;
+          color:#7b838d;line-height:1.6;background:var(--soft)}
+  .pane-f b{color:#4a5058}
+  .pane-f code{font-family:var(--mono);font-size:10.8px;background:#eef1f5;padding:1px 4px;border-radius:3px}
+
+  /* ── 左：界面 ── */
+  .win{display:flex;flex-direction:column;height:100%;min-height:0}
+  .win-bar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;background:#f4f6f9;
+           border-bottom:1px solid var(--line);font-size:11.3px;color:#4a5058}
+  .dot{width:7px;height:7px;border-radius:50%;background:#d7dbe0;flex:none}
+  .dot.g{background:#4caf6d}
+  .win-bar .sid{margin-left:auto;font-family:var(--mono);font-size:10.2px;color:#9aa2ac}
+  .win-body{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;
+            background:#fbfcfd}
+  .bub{max-width:94%;padding:7px 10px;border-radius:9px;font-size:12.2px;line-height:1.7;
+       word-break:break-word}
+  .bub.u{align-self:flex-end;background:#dceafc;color:#12365e;border-bottom-right-radius:3px}
+  .bub.a{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px}
+  .bub .who{display:block;font-size:10.2px;color:#a3abb5;margin-bottom:2px;letter-spacing:.3px}
+  .caret{display:inline-block;width:6px;height:12px;background:#4a5058;vertical-align:-2px;
+         animation:bl .9s steps(1) infinite}
+  @keyframes bl{50%{opacity:0}}
+  .tcard{align-self:stretch;border:1px solid #dde4ec;border-radius:8px;background:#fff;overflow:hidden;
+         font-family:var(--mono);font-size:11px}
+  .tcard .th{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#f3f7fb;
+             border-bottom:1px solid #e4ebf3;font-size:10.8px;color:#3d566f}
+  .tcard .th .st{margin-left:auto;font-size:10.2px;color:#8b939d}
+  .tcard .th .st.run{color:#b8821a}
+  .tcard .th .st.ok{color:#3f8b5f}
+  .tcard .th .st.err{color:#b04b4b}
+  .tcard .cmd{padding:5px 8px;color:#2b3038;white-space:pre-wrap;word-break:break-all}
+  .tcard .out{padding:5px 8px;border-top:1px dashed #e4ebf3;color:#3f6b4f;white-space:pre-wrap}
+  .empty-chat{margin:auto;text-align:center;font-size:11.8px;line-height:1.85;color:#b3b9c2;
+              border:1px dashed #e0e5ea;border-radius:9px;padding:16px 12px;max-width:230px}
+  .win-in{flex:none;border-top:1px solid var(--line);padding:8px 9px;display:flex;gap:6px;
+          align-items:flex-end;background:#fff}
+  .in-box{flex:1;min-height:32px;border:1px solid #dfe3e8;border-radius:8px;padding:7px 9px;
+          font-size:12.1px;color:#2b3038;line-height:1.5;background:#fcfcfd}
+  .in-box.ph{color:#b3b9c2}
+  .sbtn{width:30px;height:32px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);
+        color:#fff;font-size:13px;flex:none;display:grid;place-items:center}
+  .sbtn.off{background:#e9edf2;border-color:#e0e5ea;color:#b3b9c2}
+  .win-stat{flex:none;display:flex;gap:10px;padding:5px 10px;border-top:1px solid var(--line);
+            font-family:var(--mono);font-size:10.4px;color:#8b939d;background:#fafbfc;flex-wrap:wrap}
+  .win-stat b{font-weight:600;color:#4a5058}
+  .win-stat b.run{color:#b8821a}
+  .win-stat b.idle{color:#8b939d}
+  .win-stat b.ok{color:#3f8b5f}
+
+  /* ── 中：源码与阐述 ── */
+  .sp-head{display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap}
+  .sp-head .n{width:21px;height:21px;border-radius:5px;background:var(--blue);color:#fff;font-size:11px;
+              font-weight:700;display:grid;place-items:center;font-family:var(--mono);flex:none}
+  .sp-head .ttl{font-size:11.8px;font-weight:600;color:#22262c}
+  .sp-head .src{margin-left:auto;font-family:var(--mono);font-size:10.4px;color:#9aa2ac}
+  .step-pane h3{margin:0 0 8px;font-size:14.2px;font-weight:700;line-height:1.5;letter-spacing:.1px}
+  .sec-t{font-size:10.4px;letter-spacing:1.2px;color:#a3abb5;font-weight:700;margin:12px 0 5px;
+         display:flex;align-items:baseline;gap:6px}
+  .sec-t em{font-style:normal;letter-spacing:0;font-weight:400;color:#c2c8d0;font-size:10.2px}
+  pre.scn-code{margin:0;background:#282c34;border-radius:8px;overflow:auto;
+               counter-reset:cln 0;padding:2px 0}
+  pre.scn-code .cl{display:block;counter-increment:cln;padding:1px 12px 1px 40px;position:relative;
+                   font:11.9px/1.75 var(--mono);color:#abb2bf;white-space:pre-wrap;word-break:break-word}
+  pre.scn-code .cl::before{content:counter(cln);position:absolute;left:0;width:29px;text-align:right;
+                           color:#4d5461;font-size:10.2px}
+  pre.scn-code .cl.cm{color:#6a9955}
+  pre.scn-code .cl.hl{background:rgba(97,175,239,.13);box-shadow:inset 2px 0 0 #61afef}
+  .step-pane p.body{margin:0;font-size:12.4px;line-height:1.85;color:var(--body)}
+  .step-pane p.body b{color:var(--ink)}
+  .step-pane p.body code{font-family:var(--mono);font-size:11.4px;background:#f2f4f7;
+                         padding:1px 4px;border-radius:3px}
+  .flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:11.2px}
+  .fl{font-family:var(--mono);font-size:10.9px;padding:2px 7px;border-radius:5px;background:#eef4fb;
+      border:1px solid #d3e2f3;color:#1b5288;white-space:nowrap}
+  .fl.ui{background:#fdf2e6;border-color:#f0dcc0;color:#8a5a1b}
+  .fl.ar{border:0;background:none;color:#b3b9c2;padding:0 1px;font-family:var(--sans)}
+  .chips{display:flex;flex-direction:column;gap:3px}
+  .chip{font-family:var(--mono);font-size:10.9px;padding:3px 7px;border-radius:5px;
+        background:var(--chg);border:1px solid var(--chg-b);color:#6f5312;line-height:1.55}
+  .chip.add{background:var(--add);border-color:#bfe0cb;color:#2c6344}
+  .chip.del{background:var(--del);border-color:#eec4c4;color:#8a3b3b}
+  .chips .none{font-size:11.4px;color:#b3b9c2}
+  .watch{margin-top:11px;border-left:3px solid #cfe0f5;background:#f6f9fd;border-radius:0 7px 7px 0;
+         padding:8px 10px;font-size:11.9px;line-height:1.8;color:#33415a}
+  .watch .wl{display:block;font-size:10.3px;letter-spacing:1.1px;color:#5c86b3;margin-bottom:2px;
+             font-weight:600}
+  .watch code{font-family:var(--mono);font-size:11.2px;background:#e8f0fa;padding:1px 4px;border-radius:3px}
+  .watch b{color:#1b3a5c}
+  .scn-end{display:inline-flex;margin-top:10px;font-size:11.8px;padding:4px 10px;border-radius:6px;
+           background:#eef4fb;border:1px solid #cadcef;color:var(--blue);text-decoration:none}
+  .scn-end:hover{background:#e2edf9;border-color:#a8c6e6}
+
+  /* ── 右：数据结构 ── */
+  .tree-pane .pane-b{padding:5px 4px 10px}
+  .legend{display:flex;gap:10px;font-size:10.8px;color:var(--muted);align-items:center;margin-left:auto}
+  .lg{display:inline-flex;align-items:center;gap:4px}
+  .sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .tn{font-family:var(--mono);font-size:11.6px;line-height:1.62}
+  .tr{display:flex;align-items:baseline;gap:5px;padding:1px 6px 1px calc(4px + var(--d,0) * 14px);
+      border-radius:4px;position:relative}
+  .tr:hover{background:#f4f6f9}
+  .tr .tk{color:#22262c;white-space:nowrap;flex:none;max-width:52%;overflow:hidden;
+          text-overflow:ellipsis;margin-right:3px}
+  .tr .tv{color:#0b6b4f;overflow-wrap:anywhere;min-width:0}
+  .tr .tv.num{color:#185FA5}
+  .tr .tv.str{color:#7a4f8f}
+  .tr .tv.nil{color:#a3abb5}
+  .tr .td{margin-left:auto;font-size:10.3px;color:var(--red);white-space:nowrap;padding-left:5px}
+  .tr.chg{background:var(--chg);box-shadow:inset 2px 0 0 var(--chg-b)}
+  .tr.add{background:var(--add);box-shadow:inset 2px 0 0 var(--add-b)}
+  .tr.del{background:var(--del);box-shadow:inset 2px 0 0 var(--del-b);opacity:.8}
+  .tr.flash{animation:fl .8s ease-out}
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes fl{0%{background:#FFD84D}100%{}}
+  }
+
+  /* ── 窄屏：整页改为可滚，三栏堆叠 ── */
+  @media (max-width:1200px){
+    body{height:auto;overflow:auto}
+    .scn-grid{grid-template-columns:1fr;padding:10px}
+    .pane{max-height:76vh}
+    /* 堆叠后左栏别被输入框和状态条挤没：窗口至少要能看见两条气泡 */
+    .win-pane{min-height:380px}
+    .now{margin-left:0}
+  }
+</style>
+</head>
+<body>
+
+<header class="scn-top">
+  <div class="tl">
+    <span class="k">沙盘</span>
+    <h1 id="scn-h1">dsh 运行时沙盘</h1>
+    <a class="scn-back" id="scn-back" href="dsh-atlas.html#trace"><span class="ar">←</span><span class="lbl">返回 dsh 源码图集</span></a>
+  </div>
+  <p class="sd" id="scn-sd">三个场景：一条消息走完一轮、一次工具调用、一次上下文压缩。左栏是界面，中栏是真的跑的几行与解释，右栏是此刻的数据结构。</p>
+</header>
+
+<div class="hud">
+  <div class="scens" id="scn-tabs"></div>
+  <div class="hud2">
+    <div class="ctl">
+      <button type="button" data-go="-1">◀ 上一步</button>
+      <button type="button" class="pri" data-go="1">下一步 ▶</button>
+      <button type="button" data-go="play">▶ 播放</button>
+      <button type="button" data-go="reset">⟲ 重来</button>
+    </div>
+    <div class="rail" id="scn-rail"></div>
+    <div class="now" id="scn-now"></div>
+  </div>
+</div>
+
+<main class="scn-grid">
+
+  <!-- 左：产品视角 -->
+  <section class="pane win-pane">
+    <div class="pane-h"><b id="ui-title">界面</b><span>你看到的样子</span></div>
+    <div class="pane-b" style="padding:0">
+      <div class="win">
+        <div class="win-bar">
+          <span class="dot g"></span><span class="dot"></span><span class="dot"></span>
+          <span id="ui-app">运行时</span>
+          <span class="sid" id="ui-sid"></span>
+        </div>
+        <div class="win-body" id="chat"></div>
+        <div class="win-in">
+          <div class="in-box" id="draft"></div>
+          <div class="sbtn" id="send">↑</div>
+        </div>
+        <div class="win-stat" id="stat"></div>
+      </div>
+    </div>
+    <div class="pane-f" id="ui-note"></div>
+  </section>
+
+  <!-- 中：源码与阐述 -->
+  <section class="pane step-pane">
+    <div class="pane-h"><b>源码与阐述</b><span>这一步真正执行的那几行，以及为什么这么写</span></div>
+    <div class="pane-b">
+      <div class="sp-head">
+        <span class="n" id="sp-n">1</span>
+        <span class="ttl" id="sp-ttl"></span>
+        <span class="src" id="sp-src"></span>
+      </div>
+      <h3 id="sp-title"></h3>
+
+      <div class="sec-t">源码 <em id="sp-code-cmt"></em></div>
+      <pre class="scn-code" id="scn-code"></pre>
+
+      <div class="sec-t">这段在做什么</div>
+      <p class="body" id="sp-body"></p>
+
+      <div class="sec-t">谁 → 谁</div>
+      <div class="flow" id="sp-flow"></div>
+
+      <div class="sec-t">数据结构的变化</div>
+      <div class="chips" id="sp-delta"></div>
+
+      <div id="sp-watch"></div>
+    </div>
+  </section>
+
+  <!-- 右：数据结构 -->
+  <section class="pane tree-pane">
+    <div class="pane-h">
+      <b>数据结构</b><span>同一棵树 · 跨步只改字段</span>
+      <span class="legend">
+        <span class="lg"><i class="sw" style="background:var(--chg);border:1px solid var(--chg-b)"></i>变了</span>
+        <span class="lg"><i class="sw" style="background:var(--add);border:1px solid var(--add-b)"></i>新增</span>
+        <span class="lg"><i class="sw" style="background:#fff;border:1px solid #dfe3e8"></i>未变</span>
+      </span>
+    </div>
+    <div class="pane-b"><div class="tn" id="scn-tree"></div></div>
+    <div class="pane-f" id="scn-treenote"></div>
+  </section>
+
+</main>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   替换区：build_scene.py 会把下面这一行换成 JSON 数据
+   ═══════════════════════════════════════════════════════════════ */
+/* 真实数据至少三个场景（turn / tool / compact），每条链路一种 kind：
+   只讲一条消息，读者就看不到工具调用与上下文压缩这两个分支。 */
+const SCENARIOS = /* @scene:data */
+[
+  {
+    "id": "turn",
+    "kind": "turn",
+    "tab": "一条消息",
+    "name": "一条消息走完一轮",
+    "treeNote": "右树跨步只改字段：agent 阶段、inbox 计数、日志序号、surface 节点与消息数。",
+    "ui": {
+      "title": "dsh 窗口",
+      "app": "dsh",
+      "sid": "session-7f3a",
+      "note": "左栏是用户看到的样子：只显示气泡与输入框。",
+      "chat": [
+        {
+          "r": "u",
+          "t": "列出 README 的前 5 行"
+        },
+        {
+          "r": "a",
+          "t": "README 的前 5 行是：1… 2… 3… 4… 5…"
+        }
+      ],
+      "stat": [
+        [
+          "阶段",
+          "{agent.phase}"
+        ],
+        [
+          "轮 / 步",
+          "{agent.turn} / {agent.step}"
+        ],
+        [
+          "日志序号",
+          "{session.seq}"
+        ],
+        [
+          "surface 节点",
+          "{session.surfaceNodes}"
+        ]
+      ]
+    },
+    "steps": [
+      {
+        "t": "入队",
+        "title": "消息先写成持久事件，再进待办队列",
+        "src": "agent.ts:168–175",
+        "body": "`send()` 先把消息写进持久队列（**◆ agent/inbox/spliced**），队列不是内存数组而是日志上的投影；`wakeup` 为真才接着按门铃。",
+        "flow": [
+          "send()",
+          "inbox.splice()",
+          "session.append('agent/inbox/spliced')"
+        ],
+        "code": [
+          "this.inbox.splice(resolvedTarget, Infinity, 0, [message])",
+          "// 唤醒型消息才叫驱动",
+          "if (wakeup) this.wakeDriver(wakingAfterAbort)"
+        ],
+        "delta": [
+          [
+            "inbox.nextTurn",
+            0,
+            1
+          ],
+          [
+            "session.seq",
+            0,
+            1
+          ],
+          [
+            "lastEvent",
+            "无",
+            "agent/inbox/spliced"
+          ]
+        ],
+        "watch": "此时 `phase` 还是 idle，模型还没开始跑。",
+        "snap": {
+          "agent": {
+            "phase": "idle",
+            "turn": 0,
+            "step": 0
+          },
+          "inbox": {
+            "nextTurn": 1,
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "prompt": {
+            "sections": 0,
+            "toolSchemas": 0
+          },
+          "stream": {
+            "chunks": 0,
+            "settled": false
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 1,
+            "surfaceNodes": 0,
+            "messages": 0,
+            "turnEnd": null
+          },
+          "lastEvent": "agent/inbox/spliced"
+        },
+        "ui": {
+          "upTo": 1,
+          "typing": false
+        }
+      },
+      {
+        "t": "起驱动",
+        "title": "wakeDriver() 把 phase 切到 running 并开一轮",
+        "src": "agent.ts:244–253, 322–328",
+        "body": "队列里有消息且驱动空闲：新开一个 `AbortController`，把 `phase` 切成 running，在发起者作用域里调用 `kick()`；`turn()` 第一件事就是写 **◆ turn/start**。",
+        "flow": [
+          "wakeDriver()",
+          "setPhase(running)",
+          "kick()",
+          "turn()",
+          "session.append('turn/start')"
+        ],
+        "code": [
+          "this.setPhase({ kind: 'running', abort: new AbortController(), turn: this.phase.lastTurn, step: 0, wakeRequested: false })",
+          "// 开轮：先记边界",
+          "this.session.append('turn/start', { turn })"
+        ],
+        "delta": [
+          [
+            "agent.phase",
+            "idle",
+            "running"
+          ],
+          [
+            "agent.turn",
+            0,
+            1
+          ],
+          [
+            "session.seq",
+            1,
+            2
+          ],
+          [
+            "lastEvent",
+            "agent/inbox/spliced",
+            "turn/start"
+          ]
+        ],
+        "watch": "`turn` 从 0 变成 1；这一轮还没有 `step/start`。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 1,
+            "step": 0
+          },
+          "inbox": {
+            "nextTurn": 1,
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "prompt": {
+            "sections": 0,
+            "toolSchemas": 0
+          },
+          "stream": {
+            "chunks": 0,
+            "settled": false
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 2,
+            "surfaceNodes": 0,
+            "messages": 0,
+            "turnEnd": null
+          },
+          "lastEvent": "turn/start"
+        },
+        "ui": {
+          "upTo": 1,
+          "typing": false
+        }
+      },
+      {
+        "t": "领输入",
+        "title": "preStep() 把排队消息认领进本步",
+        "src": "agent.ts:286–291",
+        "body": "`claim()` 把 next-step 全部拿走，并在开轮时从 next-turn 多拿一条。移除同时写成 **◆ agent/inbox/spliced**，随后广播 `agent/inbox/claimed`。",
+        "flow": [
+          "preStep()",
+          "inbox.claim()",
+          "session.append('agent/inbox/spliced')"
+        ],
+        "code": [
+          "const claimed = this.inbox.claim(target, position.turn)",
+          "// next-turn 一条 + next-step 全部；返回给本步",
+          "return claimed"
+        ],
+        "delta": [
+          [
+            "inbox.nextTurn",
+            1,
+            0
+          ],
+          [
+            "inbox.claimed",
+            0,
+            1
+          ],
+          [
+            "session.seq",
+            2,
+            3
+          ],
+          [
+            "lastEvent",
+            "turn/start",
+            "agent/inbox/spliced"
+          ]
+        ],
+        "watch": "`claimed` 记为 1：这条消息正在本步手里，`step/start` 之前还挂在 claim 上。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 1,
+            "step": 0
+          },
+          "inbox": {
+            "nextTurn": 0,
+            "nextStep": 0,
+            "claimed": 1
+          },
+          "prompt": {
+            "sections": 0,
+            "toolSchemas": 0
+          },
+          "stream": {
+            "chunks": 0,
+            "settled": false
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 3,
+            "surfaceNodes": 0,
+            "messages": 0,
+            "turnEnd": null
+          },
+          "lastEvent": "agent/inbox/spliced"
+        },
+        "ui": {
+          "upTo": 1,
+          "typing": false
+        }
+      },
+      {
+        "t": "组提示词",
+        "title": "组装提示词并过 agent/pre-step 瀑布",
+        "src": "agent.ts:295–311",
+        "body": "本步用哪个模型、哪些工具冻结在这里；`assemble()` 把注册表拼成有序 section 列表，然后 **★ agent/pre-step** 的默认决定是 `enter`（认领的消息 + runtime-context）。",
+        "flow": [
+          "ToolStep.capture()",
+          "systemPrompt.assemble()",
+          "dispatch.waterfall('agent/pre-step')"
+        ],
+        "code": [
+          "const assembly = await this.loopCtx.systemPrompt.assemble({ ...assembleContextFor(this, signal), modelSelection: selection, toolStep })",
+          "// 默认 enter：claimed + 动态上下文",
+          "return Promise.resolve({ kind: 'enter', messages: context === undefined ? claimed : [...claimed, context] })"
+        ],
+        "delta": [
+          [
+            "prompt.sections",
+            0,
+            15
+          ],
+          [
+            "prompt.toolSchemas",
+            0,
+            12
+          ]
+        ],
+        "watch": "`prompt.sections` 从 0 变成 15：这就是这个快照里真实样例的 15 个 section。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 1,
+            "step": 0
+          },
+          "inbox": {
+            "nextTurn": 0,
+            "nextStep": 0,
+            "claimed": 1
+          },
+          "prompt": {
+            "sections": 15,
+            "toolSchemas": 12
+          },
+          "stream": {
+            "chunks": 0,
+            "settled": false
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 3,
+            "surfaceNodes": 0,
+            "messages": 0,
+            "turnEnd": null
+          },
+          "lastEvent": "agent/inbox/spliced"
+        },
+        "ui": {
+          "upTo": 1,
+          "typing": false
+        }
+      },
+      {
+        "t": "开步",
+        "title": "step/start 写边界，进入 step()",
+        "src": "agent.ts:332–357",
+        "body": "插件没有 reject、进入的消息非空，于是写 **◆ step/start**；投影据此把 `claimed` 清零、记录步号为 1。",
+        "flow": [
+          "turn() 内循环",
+          "session.append('step/start')",
+          "step()"
+        ],
+        "code": [
+          "this.session.append('step/start', { turn, step })",
+          "phase.step = step",
+          "const stepEnd = await this.step(decision)"
+        ],
+        "delta": [
+          [
+            "agent.step",
+            0,
+            1
+          ],
+          [
+            "inbox.claimed",
+            1,
+            0
+          ],
+          [
+            "session.seq",
+            3,
+            4
+          ],
+          [
+            "lastEvent",
+            "agent/inbox/spliced",
+            "step/start"
+          ]
+        ],
+        "watch": "`inbox.claimed` 清零：认领已被 step/start 结算；之后的输入只能来自 next-step 插话。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 1,
+            "step": 1
+          },
+          "inbox": {
+            "nextTurn": 0,
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "prompt": {
+            "sections": 15,
+            "toolSchemas": 12
+          },
+          "stream": {
+            "chunks": 0,
+            "settled": false
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 4,
+            "surfaceNodes": 0,
+            "messages": 0,
+            "turnEnd": null
+          },
+          "lastEvent": "step/start"
+        },
+        "ui": {
+          "upTo": 1,
+          "typing": false
+        }
+      },
+      {
+        "t": "写提示词",
+        "title": "systemUpdates 与进入消息落成 system / user 两条事件",
+        "src": "agent.ts:442–459",
+        "body": "空日志上的第一次准入会写一条 `system/message`（哪怕空文本也占住可见序列第 0 个位置），随后进入的消息逐条写 **◆ user/message**，带 `surfaceOp: 'append'`。",
+        "flow": [
+          "systemUpdates()",
+          "session.append('system/message')",
+          "session.append('user/message')"
+        ],
+        "code": [
+          "for (const { message, intent } of assembly.systemUpdates(!firstAttempt)) {",
+          "  this.session.append('system/message', { turn, step, message }, intent)",
+          "}",
+          "this.session.append('user/message', message, { surfaceOp: 'append' })"
+        ],
+        "delta": [
+          [
+            "session.seq",
+            4,
+            6
+          ],
+          [
+            "session.surfaceNodes",
+            0,
+            2
+          ],
+          [
+            "session.messages",
+            0,
+            2
+          ],
+          [
+            "lastEvent",
+            "step/start",
+            "user/message"
+          ]
+        ],
+        "watch": "`surface.nodes` 与 `messages` 都从 0 变成 2：一条 system、一条 user（runtime-context 是另一条 user）。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 1,
+            "step": 1
+          },
+          "inbox": {
+            "nextTurn": 0,
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "prompt": {
+            "sections": 15,
+            "toolSchemas": 12
+          },
+          "stream": {
+            "chunks": 0,
+            "settled": false
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 6,
+            "surfaceNodes": 2,
+            "messages": 2,
+            "turnEnd": null
+          },
+          "lastEvent": "user/message"
+        },
+        "ui": {
+          "upTo": 1,
+          "typing": false
+        }
+      },
+      {
+        "t": "落请求头",
+        "title": "buildRequest 写 request/header，并冻结从日志派生的历史",
+        "src": "agent.ts:648–673, 710–725",
+        "body": "第一次请求写 `reason: 'initial'` 的 **◆ request/header**（配置 + 适配器默认值 + 工具 schema）。随后 `deriveMessages()` 把 surface 投影成消息并 `deepFreeze`。",
+        "flow": [
+          "canonicalHeader()",
+          "session.append('request/header')",
+          "session.deriveMessages()"
+        ],
+        "code": [
+          "headerSeq = this.session.append('request/header', { header, reason: baseline === undefined ? 'initial' : 'resume', ...startsSeries ? { startsSeries: true } : {} }).seq",
+          "// 派生的历史冻结后交给适配器",
+          "const boundaryMessages = session.deriveMessages()"
+        ],
+        "delta": [
+          [
+            "session.seq",
+            6,
+            7
+          ],
+          [
+            "lastEvent",
+            "user/message",
+            "request/header"
+          ]
+        ],
+        "watch": "`request/header` 不进模型消息，只用来重建下一次请求的头。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 1,
+            "step": 1
+          },
+          "inbox": {
+            "nextTurn": 0,
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "prompt": {
+            "sections": 15,
+            "toolSchemas": 12
+          },
+          "stream": {
+            "chunks": 0,
+            "settled": false
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 7,
+            "surfaceNodes": 2,
+            "messages": 2,
+            "turnEnd": null
+          },
+          "lastEvent": "request/header"
+        },
+        "ui": {
+          "upTo": 1,
+          "typing": false
+        }
+      },
+      {
+        "t": "请求模型",
+        "title": "调用模型，流式分片只做瞬态广播",
+        "src": "agent.ts:472–479",
+        "body": "每个 chunk 经 `AssistantStreamAttempt` 记下，同时发 **◆ agent/assistant-stream** 瞬态帧；它不落盘，最终由结算事件携带完整 stream。",
+        "flow": [
+          "llm.stream(request)",
+          "live.push(chunk)",
+          "dispatch.emit('agent/assistant-stream')"
+        ],
+        "code": [
+          "for await (const chunk of stream) {",
+          "  signal.throwIfAborted()",
+          "  live.push(chunk)",
+          "}"
+        ],
+        "delta": [
+          [
+            "stream.chunks",
+            0,
+            3
+          ],
+          [
+            "lastEvent",
+            "request/header",
+            "agent/assistant-stream chunk"
+          ]
+        ],
+        "watch": "此时日志序号没变：流还在路上。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 1,
+            "step": 1
+          },
+          "inbox": {
+            "nextTurn": 0,
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "prompt": {
+            "sections": 15,
+            "toolSchemas": 12
+          },
+          "stream": {
+            "chunks": 3,
+            "settled": false
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 7,
+            "surfaceNodes": 2,
+            "messages": 2,
+            "turnEnd": null
+          },
+          "lastEvent": "agent/assistant-stream chunk"
+        },
+        "ui": {
+          "upTo": 1,
+          "typing": true
+        }
+      },
+      {
+        "t": "落回复",
+        "title": "assistant/message 结算；没有 tool-call 块，这一步判 completed",
+        "src": "agent.ts:548–569",
+        "body": "成功结算先把完整回复写成 **◆ assistant/message**（带 stream 与 usage），再看内容里有没有 `tool-call` 块：没有就返回 `completed`。判据是块的数量，不是文本长短。",
+        "flow": [
+          "live.settle()",
+          "session.append('assistant/message')",
+          "toolCalls.length === 0"
+        ],
+        "code": [
+          "live.settle('assistant/message', () => this.session.append('assistant/message', { turn, step, message, ...live.usage === undefined ? {} : { usage: live.usage }, stream: live.stream }, { surfaceOp: 'append' }).seq)",
+          "const toolCalls = message.content.filter(block => block.type === 'tool-call')",
+          "if (toolCalls.length === 0) return { kind: 'completed' }"
+        ],
+        "delta": [
+          [
+            "stream.settled",
+            false,
+            true
+          ],
+          [
+            "loop.turnEnds",
+            null,
+            "completed"
+          ],
+          [
+            "session.seq",
+            7,
+            8
+          ],
+          [
+            "session.surfaceNodes",
+            2,
+            3
+          ],
+          [
+            "session.messages",
+            2,
+            3
+          ],
+          [
+            "lastEvent",
+            "agent/assistant-stream chunk",
+            "assistant/message"
+          ]
+        ],
+        "watch": "`loop.turnEnds` 记下 completed；但 `turn/end` 还没写，`session.turnEnd` 仍是空。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 1,
+            "step": 1
+          },
+          "inbox": {
+            "nextTurn": 0,
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "prompt": {
+            "sections": 15,
+            "toolSchemas": 12
+          },
+          "stream": {
+            "chunks": 3,
+            "settled": true
+          },
+          "loop": {
+            "turnEnds": "completed"
+          },
+          "session": {
+            "seq": 8,
+            "surfaceNodes": 3,
+            "messages": 3,
+            "turnEnd": null
+          },
+          "lastEvent": "assistant/message"
+        },
+        "ui": {
+          "upTo": 2,
+          "typing": false
+        }
+      },
+      {
+        "t": "收步",
+        "title": "step/end 写入；停下前再问一次 agent/turn-stopping",
+        "src": "agent.ts:373–383",
+        "body": "无论成功失败，`finally` 都写 **◆ step/end**。因为已有结束理由且 `next-step` 为空，循环在真正 break 前发一次 **★ serial agent/turn-stopping**；返回值被忽略，想续步只能用 `agent.steer()` 写数据。",
+        "flow": [
+          "finally: session.append('step/end')",
+          "dispatch.serial('agent/turn-stopping')",
+          "nextStep 为空 → break"
+        ],
+        "code": [
+          "this.session.append('step/end', { turn, step })",
+          "if (turnEnds && this.inbox.nextStep.length === 0) await this.dispatch.serial('agent/turn-stopping', { turn, signal })",
+          "if (turnEnds && this.inbox.nextStep.length === 0) break"
+        ],
+        "delta": [
+          [
+            "session.seq",
+            8,
+            9
+          ],
+          [
+            "lastEvent",
+            "assistant/message",
+            "step/end"
+          ]
+        ],
+        "watch": "队列两条都为空：`nextTurn=0`、`nextStep=0`。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 1,
+            "step": 1
+          },
+          "inbox": {
+            "nextTurn": 0,
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "prompt": {
+            "sections": 15,
+            "toolSchemas": 12
+          },
+          "stream": {
+            "chunks": 3,
+            "settled": true
+          },
+          "loop": {
+            "turnEnds": "completed"
+          },
+          "session": {
+            "seq": 9,
+            "surfaceNodes": 3,
+            "messages": 3,
+            "turnEnd": null
+          },
+          "lastEvent": "step/end"
+        },
+        "ui": {
+          "upTo": 2,
+          "typing": false
+        }
+      },
+      {
+        "t": "收轮",
+        "title": "turn/end 写下 completed；队列为空返回 false",
+        "src": "agent.ts:407–420",
+        "body": "`finally` 写 **◆ turn/end { reason: completed }**，这是本轮对外的最终答案；随后判断队列，没有待处理输入就返回 `false`，告诉 `kick()` 不用再开下一轮。",
+        "flow": [
+          "finally: session.append('turn/end')",
+          "inbox.hasPending === false",
+          "return false"
+        ],
+        "code": [
+          "this.session.append('turn/end', { turn, reason: turnEnds! })",
+          "if (!this.inbox.hasPending) return false",
+          "phase.abort = new AbortController()"
+        ],
+        "delta": [
+          [
+            "session.seq",
+            9,
+            10
+          ],
+          [
+            "session.turnEnd",
+            null,
+            "completed"
+          ],
+          [
+            "lastEvent",
+            "step/end",
+            "turn/end"
+          ]
+        ],
+        "watch": "`session.turnEnd` 现在才是 `completed`，和 `loop.turnEnds` 一致。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 1,
+            "step": 1
+          },
+          "inbox": {
+            "nextTurn": 0,
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "prompt": {
+            "sections": 15,
+            "toolSchemas": 12
+          },
+          "stream": {
+            "chunks": 3,
+            "settled": true
+          },
+          "loop": {
+            "turnEnds": "completed"
+          },
+          "session": {
+            "seq": 10,
+            "surfaceNodes": 3,
+            "messages": 3,
+            "turnEnd": "completed"
+          },
+          "lastEvent": "turn/end"
+        },
+        "ui": {
+          "upTo": 2,
+          "typing": false
+        }
+      },
+      {
+        "t": "回空闲",
+        "title": "kick 的 finally 把 phase 切回 idle",
+        "src": "agent.ts:271–284",
+        "body": "`kick()` 退出后回到 idle，并广播 `agent/status`。日志停在 10 条事件、3 个 surface 节点、3 条模型消息；下一轮的 `turn/start` 会写 seq 11。",
+        "flow": [
+          "kick() finally",
+          "setPhase(idle)",
+          "emit('agent/status')"
+        ],
+        "code": [
+          "const { turn, wakeRequested } = this.phase",
+          "this.setPhase({ kind: 'idle', lastTurn: turn })",
+          "if (wakeRequested && this.inbox.hasPending) this.wakeDriver()"
+        ],
+        "delta": [
+          [
+            "agent.phase",
+            "running",
+            "idle"
+          ],
+          [
+            "lastEvent",
+            "turn/end",
+            "agent/status idle"
+          ]
+        ],
+        "watch": "本轮结束与「对话结束」不是一回事：队列里再有消息，`wakeDriver()` 会立刻开下一轮。",
+        "snap": {
+          "agent": {
+            "phase": "idle",
+            "turn": 1,
+            "step": 1
+          },
+          "inbox": {
+            "nextTurn": 0,
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "prompt": {
+            "sections": 15,
+            "toolSchemas": 12
+          },
+          "stream": {
+            "chunks": 3,
+            "settled": true
+          },
+          "loop": {
+            "turnEnds": "completed"
+          },
+          "session": {
+            "seq": 10,
+            "surfaceNodes": 3,
+            "messages": 3,
+            "turnEnd": "completed"
+          },
+          "lastEvent": "agent/status idle"
+        },
+        "ui": {
+          "upTo": 2,
+          "typing": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "tool",
+    "kind": "tool",
+    "tab": "一次工具调用",
+    "name": "一次工具调用：从 tool-call 到结果回灌",
+    "treeNote": "同一步里改的是批次阶段（batch.phase）与日志序号；工具结果落盘后，下一步的请求才带上它。",
+    "ui": {
+      "title": "dsh 窗口",
+      "app": "dsh",
+      "sid": "session-7f3a",
+      "note": "左栏是产品视角：模型先说要查目录，工具卡从运行中变成完成，最后才出现答案。",
+      "chat": [
+        {
+          "r": "u",
+          "t": "看看 docs 下有多少 md 文件"
+        },
+        {
+          "r": "a",
+          "t": "我查一下。"
+        },
+        {
+          "r": "tool",
+          "name": "glob",
+          "arg": "docs/**/*.md",
+          "out": "12 个文件"
+        },
+        {
+          "r": "a",
+          "t": "docs 下一共 12 个 Markdown 文件。"
+        }
+      ],
+      "stat": [
+        [
+          "阶段",
+          "{agent.phase}"
+        ],
+        [
+          "步",
+          "{agent.step}"
+        ],
+        [
+          "批次阶段",
+          "{batch.phase}"
+        ],
+        [
+          "日志序号",
+          "{session.seq}"
+        ]
+      ]
+    },
+    "steps": [
+      {
+        "t": "判工具",
+        "title": "assistant/message 落盘，里面带着一个 tool-call 块",
+        "src": "agent.ts:548–570",
+        "body": "模型这步的回复是「先说要查目录」+ 一个 `glob` 的 tool-call 块。`step()` 数出 1 个 tool-call，于是不返回 completed，而是进入工具分支。",
+        "flow": [
+          "live.settle('assistant/message')",
+          "filter(block.type === 'tool-call')",
+          "tools.execute() 之前"
+        ],
+        "code": [
+          "live.settle('assistant/message', () => this.session.append('assistant/message', { turn, step, message, stream: live.stream }, { surfaceOp: 'append' }).seq)",
+          "const toolCalls = message.content.filter(block => block.type === 'tool-call')"
+        ],
+        "delta": [
+          [
+            "session.seq",
+            6,
+            7
+          ],
+          [
+            "session.surfaceNodes",
+            2,
+            3
+          ],
+          [
+            "session.messages",
+            2,
+            3
+          ],
+          [
+            "lastEvent",
+            "request/header",
+            "assistant/message"
+          ]
+        ],
+        "watch": "左栏第 2 条气泡出现：模型说「我查一下」，但工具还没开始跑。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "step": 1
+          },
+          "batch": {
+            "mode": "idle",
+            "phase": "idle",
+            "started": 0,
+            "committed": 0
+          },
+          "inbox": {
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 7,
+            "surfaceNodes": 3,
+            "messages": 3,
+            "toolResults": 0
+          },
+          "lastEvent": "assistant/message"
+        },
+        "ui": {
+          "upTo": 2,
+          "typing": false
+        }
+      },
+      {
+        "t": "开批",
+        "title": "BatchSettlement.start 为每个调用记 tool/call",
+        "src": "agent.ts:570–575；tools/src/batch.ts:238–245",
+        "body": "工具批调度器接手：`glob` 声明了 `isConcurrencySafe: () => true`，所以是并行组；单个调用也照走同一套流程。开始执行前先写 **◆ tool/call** 作为配对账本。",
+        "flow": [
+          "ctx.tools.execute()",
+          "BatchSettlement.start()",
+          "session.append('tool/call')"
+        ],
+        "code": [
+          "const result = await this.loopCtx.tools.execute({ calls: toolCalls, signal, agent: this, log: { turn, step }, maxParallelToolCalls, toolStep: decision.toolStep })",
+          "// 批内：开始时记调用",
+          "agent.session.append('tool/call', { turn, step, callId, name, arguments })"
+        ],
+        "delta": [
+          [
+            "batch.mode",
+            "idle",
+            "parallel"
+          ],
+          [
+            "batch.phase",
+            "idle",
+            "started"
+          ],
+          [
+            "batch.started",
+            0,
+            1
+          ],
+          [
+            "session.seq",
+            7,
+            8
+          ],
+          [
+            "lastEvent",
+            "assistant/message",
+            "tool/call"
+          ]
+        ],
+        "watch": "`tool/call` 的 arguments 是模型给的原始字符串，还没解析。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "step": 1
+          },
+          "batch": {
+            "mode": "parallel",
+            "phase": "started",
+            "started": 1,
+            "committed": 0
+          },
+          "inbox": {
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 8,
+            "surfaceNodes": 3,
+            "messages": 3,
+            "toolResults": 0
+          },
+          "lastEvent": "tool/call"
+        },
+        "ui": {
+          "upTo": 3,
+          "tool": "run"
+        }
+      },
+      {
+        "t": "冻结入参",
+        "title": "createExecution 把参数深冻结：后面的策略只能看，不能改",
+        "src": "pipeline.ts:208–217, 253–257",
+        "body": "参数先做无损 JSON 快照再深冻结。这不是风格问题：`tools/pre-execute` 的契约明确规定不能改参数，冻结让违规直接现形。",
+        "flow": [
+          "createExecution()",
+          "snapshotJsonValue(args)",
+          "deepFreeze(args)"
+        ],
+        "code": [
+          "const args = snapshotJsonValue(input.args)",
+          "// 冻结后任何策略都改不了入参",
+          "deepFreeze(args)"
+        ],
+        "delta": [
+          [
+            "batch.phase",
+            "started",
+            "prepared"
+          ]
+        ],
+        "watch": "若参数不是合法 JSON，这里会直接产出一条错误结果，下面的关卡全部跳过。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "step": 1
+          },
+          "batch": {
+            "mode": "parallel",
+            "phase": "prepared",
+            "started": 1,
+            "committed": 0
+          },
+          "inbox": {
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 8,
+            "surfaceNodes": 3,
+            "messages": 3,
+            "toolResults": 0
+          },
+          "lastEvent": "tool/call"
+        },
+        "ui": {
+          "upTo": 3,
+          "tool": "run"
+        }
+      },
+      {
+        "t": "前置关",
+        "title": "tools/pre-execute 返回 allow，审批不触发，guards 没有拒绝",
+        "src": "pipeline.ts:313–329",
+        "body": "**★ waterfall tools/pre-execute** 默认返回 `allow`；不是 `ask` 就跳过审批；随后 `checkGuards` 按全局 → Agent 作用域链检查单调守卫，没有拒绝就进入派发。",
+        "flow": [
+          "waterfall('tools/pre-execute')",
+          "ask? serviceAsk()",
+          "checkGuards(exec)"
+        ],
+        "code": [
+          "const gate = await this.ctx.waterfall(carrier, 'tools/pre-execute', exec, () => Promise.resolve({ kind: 'allow' }))",
+          "const askResolution = gate.kind === 'ask' ? await this.serviceAsk(exec, gate) : { decision: gate, approvalCancelled: false }",
+          "const denial = decision.kind === 'allow' ? this.tools.checkGuards(exec) : decision"
+        ],
+        "delta": [
+          [
+            "batch.phase",
+            "prepared",
+            "allowed"
+          ]
+        ],
+        "watch": "deny 也会在这一步变成一条 isError 的 tool/result，而不是抛断整轮。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "step": 1
+          },
+          "batch": {
+            "mode": "parallel",
+            "phase": "allowed",
+            "started": 1,
+            "committed": 0
+          },
+          "inbox": {
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 8,
+            "surfaceNodes": 3,
+            "messages": 3,
+            "toolResults": 0
+          },
+          "lastEvent": "tool/call"
+        },
+        "ui": {
+          "upTo": 3,
+          "tool": "run"
+        }
+      },
+      {
+        "t": "包裹执行",
+        "title": "tools/execute 包住工具体，glob 返回 12 个文件",
+        "src": "pipeline.ts:425–428, 378–407",
+        "body": "**★ waterfall tools/execute** 默认直接调工具体（超时、重试等策略都在这一层包裹）。工具返回值先按 output schema 校验、再渲染成模型可见的内容块。",
+        "flow": [
+          "waterfall('tools/execute')",
+          "dispatchToolBody()",
+          "tool.execute(args, exec)",
+          "createSuccessResult()"
+        ],
+        "code": [
+          "const result = await this.ctx.waterfall(carrier, 'tools/execute', mutableExec, () => this.dispatchToolBody(mutableExec))",
+          "// 工具体：只有 ToolStep 声明过的入口才能跑到这里",
+          "return tool.execute(args, exec)"
+        ],
+        "delta": [
+          [
+            "batch.phase",
+            "allowed",
+            "executed"
+          ]
+        ],
+        "watch": "参数在 `dispatchToolBody` 里还会再核对一次定义仍是准备阶段捕获的那个，防止中途被换工具。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "step": 1
+          },
+          "batch": {
+            "mode": "parallel",
+            "phase": "executed",
+            "started": 1,
+            "committed": 0
+          },
+          "inbox": {
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 8,
+            "surfaceNodes": 3,
+            "messages": 3,
+            "toolResults": 0
+          },
+          "lastEvent": "tool/call"
+        },
+        "ui": {
+          "upTo": 3,
+          "tool": "run"
+        }
+      },
+      {
+        "t": "后置关",
+        "title": "tools/post-execute 返回 accept；finalizeContent 后结果定稿",
+        "src": "pipeline.ts:622–626, 509–532",
+        "body": "**★ waterfall tools/post-execute** 默认 `accept`：它可以换 content 或成功结果的 value，也可以 block 成错误反馈并追加 `additionalContexts`。之后 `finish()` 冻结最终结果并广播只读的 `tools/result`。",
+        "flow": [
+          "projectContent()",
+          "waterfall('tools/post-execute')",
+          "finalizeContent()",
+          "emit('tools/result')"
+        ],
+        "code": [
+          "const decision = await this.ctx.waterfall(scopeTarget(this.tools, exec.agent), 'tools/post-execute', exec, result, () => Promise.resolve({ kind: 'accept' }))",
+          "// finish 阶段：冻结结果并通知观察者",
+          "this.ctx.events.dispatch('emit', [scopeTarget(this.tools, exec.agent), 'tools/result', exec, result])"
+        ],
+        "delta": [
+          [
+            "batch.phase",
+            "executed",
+            "observed"
+          ]
+        ],
+        "watch": "此时模型还看不到结果：`tool/result` 事件还没写。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "step": 1
+          },
+          "batch": {
+            "mode": "parallel",
+            "phase": "observed",
+            "started": 1,
+            "committed": 0
+          },
+          "inbox": {
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 8,
+            "surfaceNodes": 3,
+            "messages": 3,
+            "toolResults": 0
+          },
+          "lastEvent": "tool/call"
+        },
+        "ui": {
+          "upTo": 3,
+          "tool": "run"
+        }
+      },
+      {
+        "t": "落结果",
+        "title": "BatchSettlement.commit 写 tool/result，左栏工具卡完成",
+        "src": "tools/src/batch.ts:247–264",
+        "body": "按模型给出的顺序提交：写 **◆ tool/result**，`surfaceOp: 'append'` 并带上 `sourceEventSeqs: [callSeq]` 指认它回答的是哪条 `tool/call`。",
+        "flow": [
+          "commit()",
+          "session.append('tool/result')",
+          "presentResult()"
+        ],
+        "code": [
+          "agent.session.append('tool/result', { turn, step, message, ...error === undefined ? {} : { error } }, { surfaceOp: 'append', sourceEventSeqs: [callSeq] })"
+        ],
+        "delta": [
+          [
+            "batch.phase",
+            "observed",
+            "committed"
+          ],
+          [
+            "batch.committed",
+            0,
+            1
+          ],
+          [
+            "session.seq",
+            8,
+            9
+          ],
+          [
+            "session.surfaceNodes",
+            3,
+            4
+          ],
+          [
+            "session.messages",
+            3,
+            4
+          ],
+          [
+            "session.toolResults",
+            0,
+            1
+          ],
+          [
+            "lastEvent",
+            "tool/call",
+            "tool/result"
+          ]
+        ],
+        "watch": "`surface.nodes` 与 `messages` 各加一：多出来的是一条 tool 角色的消息。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "step": 1
+          },
+          "batch": {
+            "mode": "parallel",
+            "phase": "committed",
+            "started": 1,
+            "committed": 1
+          },
+          "inbox": {
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 9,
+            "surfaceNodes": 4,
+            "messages": 4,
+            "toolResults": 1
+          },
+          "lastEvent": "tool/result"
+        },
+        "ui": {
+          "upTo": 3,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "回灌",
+        "title": "additionalContexts 排进 next-step；没有就返回 null 继续下一步",
+        "src": "agent.ts:576–579",
+        "body": "工具可以顺手塞几条额外上下文（提醒、文件变更通知），它们被排进 `next-step`。`result.concluded` 为假时 `step()` 返回 `null`，外层循环不收口，而是再走一步。",
+        "flow": [
+          "result.additionalContexts",
+          "inbox.splice('next-step')",
+          "result.concluded === false"
+        ],
+        "code": [
+          "for (const context of result.additionalContexts) this.inbox.splice('next-step', this.inbox.nextStep.length, 0, [context])",
+          "return result.concluded ? { kind: 'completed' } : null"
+        ],
+        "delta": [
+          [
+            "batch.mode",
+            "parallel",
+            "done"
+          ],
+          [
+            "batch.phase",
+            "committed",
+            "settled"
+          ]
+        ],
+        "watch": "本场景 `glob` 没有追加额外上下文，所以 `nextStep` 仍是 0。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "step": 1
+          },
+          "batch": {
+            "mode": "done",
+            "phase": "settled",
+            "started": 1,
+            "committed": 1
+          },
+          "inbox": {
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 9,
+            "surfaceNodes": 4,
+            "messages": 4,
+            "toolResults": 1
+          },
+          "lastEvent": "tool/result"
+        },
+        "ui": {
+          "upTo": 3,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "再开一步",
+        "title": "step/end → 循环回到 preStep → 第 2 步 step/start",
+        "src": "agent.ts:373–383, 348",
+        "body": "第 1 步在 `finally` 写 **◆ step/end** 后，`turnEnds` 还是空（`step()` 返回了 null），循环回到顶部：`preStep` 领不到新输入（`claimed` 为空也照常进入），写第 2 步的 **◆ step/start**。",
+        "flow": [
+          "finally: step/end",
+          "while 下一圈",
+          "preStep()",
+          "session.append('step/start')"
+        ],
+        "code": [
+          "this.session.append('step/end', { turn, step })",
+          "// 下一圈：目标切到 next-step，开始第 2 步",
+          "this.session.append('step/start', { turn, step })"
+        ],
+        "delta": [
+          [
+            "agent.step",
+            1,
+            2
+          ],
+          [
+            "session.seq",
+            9,
+            11
+          ],
+          [
+            "lastEvent",
+            "tool/result",
+            "step/start"
+          ]
+        ],
+        "watch": "第 2 步的模型请求会把 tool/result 一起带给模型——工具结果就是这样进入上下文的。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "step": 2
+          },
+          "batch": {
+            "mode": "done",
+            "phase": "settled",
+            "started": 1,
+            "committed": 1
+          },
+          "inbox": {
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "loop": {
+            "turnEnds": null
+          },
+          "session": {
+            "seq": 11,
+            "surfaceNodes": 4,
+            "messages": 4,
+            "toolResults": 1
+          },
+          "lastEvent": "step/start"
+        },
+        "ui": {
+          "upTo": 3,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "收轮",
+        "title": "第 2 步回复没有 tool-call → completed；step/end 与 turn/end 收口",
+        "src": "agent.ts:548–569, 407–420",
+        "body": "模型读到工具结果后给出最终文本，这一步没有 tool-call，返回 `completed`；`finally` 写 **◆ step/end**，`turn()` 的 `finally` 写 **◆ turn/end**，队列为空，驱动回到 idle。",
+        "flow": [
+          "assistant/message",
+          "toolCalls.length === 0",
+          "step/end",
+          "turn/end{completed}"
+        ],
+        "code": [
+          "if (toolCalls.length === 0) return { kind: 'completed' }",
+          "// 收步与收轮",
+          "this.session.append('step/end', { turn, step })",
+          "this.session.append('turn/end', { turn, reason: turnEnds! })"
+        ],
+        "delta": [
+          [
+            "agent.phase",
+            "running",
+            "idle"
+          ],
+          [
+            "loop.turnEnds",
+            null,
+            "completed"
+          ],
+          [
+            "session.seq",
+            11,
+            14
+          ],
+          [
+            "session.surfaceNodes",
+            4,
+            5
+          ],
+          [
+            "session.messages",
+            4,
+            5
+          ],
+          [
+            "lastEvent",
+            "step/start",
+            "turn/end"
+          ]
+        ],
+        "watch": "最终：14 条事件、5 个 surface 节点、5 条模型消息（其中 1 条 tool）。",
+        "snap": {
+          "agent": {
+            "phase": "idle",
+            "step": 2
+          },
+          "batch": {
+            "mode": "done",
+            "phase": "settled",
+            "started": 1,
+            "committed": 1
+          },
+          "inbox": {
+            "nextStep": 0,
+            "claimed": 0
+          },
+          "loop": {
+            "turnEnds": "completed"
+          },
+          "session": {
+            "seq": 14,
+            "surfaceNodes": 5,
+            "messages": 5,
+            "toolResults": 1
+          },
+          "lastEvent": "turn/end"
+        },
+        "ui": {
+          "upTo": 4,
+          "tool": "ok"
+        }
+      }
+    ]
+  },
+  {
+    "id": "compact",
+    "kind": "compact",
+    "tab": "一次上下文压缩",
+    "name": "一次上下文压缩：从撞阈值到检查点",
+    "treeNote": "压缩整段只动 context / selection / compaction 与日志序号；左栏界面始终没变。",
+    "ui": {
+      "title": "dsh 窗口",
+      "app": "dsh",
+      "sid": "session-7f3a",
+      "note": "压缩是后台发生的事：用户那头一个字都没变，变的只有日志与下一轮请求的输入。",
+      "chat": [
+        {
+          "r": "u",
+          "t": "把 src 下所有模块补上导出说明"
+        },
+        {
+          "r": "a",
+          "t": "我看一下目录结构。"
+        },
+        {
+          "r": "tool",
+          "name": "glob",
+          "arg": "src/**/*.ts",
+          "out": "18 个文件"
+        },
+        {
+          "r": "a",
+          "t": "接下来逐个文件补充说明。"
+        },
+        {
+          "r": "u",
+          "t": "继续"
+        },
+        {
+          "r": "a",
+          "t": "已完成 9 个文件，继续处理剩下 9 个。"
+        }
+      ],
+      "stat": [
+        [
+          "阶段",
+          "{agent.phase}"
+        ],
+        [
+          "上下文 token",
+          "{context.totalTokens}"
+        ],
+        [
+          "压缩阶段",
+          "{compaction.phase}"
+        ],
+        [
+          "日志序号",
+          "{session.seq}"
+        ]
+      ]
+    },
+    "steps": [
+      {
+        "t": "撞阈值",
+        "title": "agent/pre-step 量压：189,200 已越过 188,416 的阈值",
+        "src": "compaction-basic/src/index.ts:346–373",
+        "body": "`compaction-basic` 在 **★ agent/pre-step** 的外层先量最新 header 的整份输入：阈值 = `floor(min(窗口×0.8, 窗口 − 预留输出 − 65536))`。这里窗口 262,144、预留 8,192，阈值 188,416；量到 189,200，越线了。",
+        "flow": [
+          "agent/pre-step 监听",
+          "compactPressure()",
+          "measurement.totalTokens >= spec.thresholdTokens"
+        ],
+        "code": [
+          "const measurement = ctx.tokenMeter.measure(session, header)",
+          "// 阈值 = floor(min(262144 × 0.8, 262144 − 8192 − 65536))",
+          "if (measurement.totalTokens < spec.thresholdTokens) return null"
+        ],
+        "delta": [
+          [
+            "context.pressure",
+            "normal",
+            "over"
+          ],
+          [
+            "context.totalTokens",
+            0,
+            189200
+          ]
+        ],
+        "watch": "还没写任何日志事件：量压只读投影。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 2,
+            "step": 1
+          },
+          "context": {
+            "pressure": "over",
+            "totalTokens": 189200,
+            "thresholdTokens": 188416
+          },
+          "selection": {
+            "keepFrom": null,
+            "range": "无"
+          },
+          "compaction": {
+            "phase": "idle",
+            "shadowed": 0,
+            "result": "无"
+          },
+          "session": {
+            "seq": 128,
+            "surfaceNodes": 80,
+            "messages": 80
+          },
+          "lastEvent": "assistant/message"
+        },
+        "ui": {
+          "upTo": 6,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "算切点",
+        "title": "从最新节点往旧累计 token，凑够 retainTokens 就是保留尾部",
+        "src": "compaction-basic/src/region.ts:118–156",
+        "body": "保留量默认 `floor((窗口 − 预留输出) × 0.16)` = 40,632 token。从最新可见节点向旧累计，刚好凑够的位置就是尾部起点 `keepFromIdx`；system 头不参与压缩，从头之后的第一个节点是选区起点。",
+        "flow": [
+          "selectCompactableRange()",
+          "从最新向旧累计",
+          "keepFromIdx"
+        ],
+        "code": [
+          "// 从最新可见节点向旧累计 pricedNodes[i].tokens",
+          "while (accumulated < retainTokens) { ... }",
+          "// 选区 = [firstIdx .. keepFromIdx − 1]"
+        ],
+        "delta": [
+          [
+            "selection.keepFrom",
+            null,
+            42
+          ],
+          [
+            "selection.range",
+            "无",
+            "1..41"
+          ]
+        ],
+        "watch": "此时只是算出了一个候选区间：`keepFrom = 42` 意味着 1..41 号节点在选区里。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 2,
+            "step": 1
+          },
+          "context": {
+            "pressure": "over",
+            "totalTokens": 189200,
+            "thresholdTokens": 188416
+          },
+          "selection": {
+            "keepFrom": 42,
+            "range": "1..41"
+          },
+          "compaction": {
+            "phase": "idle",
+            "shadowed": 0,
+            "result": "无"
+          },
+          "session": {
+            "seq": 128,
+            "surfaceNodes": 80,
+            "messages": 80
+          },
+          "lastEvent": "assistant/message"
+        },
+        "ui": {
+          "upTo": 6,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "让路",
+        "title": "边界向后让路：工具调用与它的结果不能被切开",
+        "src": "compaction-basic/src/region.ts:144–149",
+        "body": "第 42 号节点前面若是一个 tool/result 而它的 tool-call 在 41 号，41 也要留在尾部。循环把 `keepFromIdx` 往回挪到 40，选区缩成 1..39。",
+        "flow": [
+          "toolPairingBalancedBefore()",
+          "keepFromIdx 递减",
+          "选区定为 1..39"
+        ],
+        "code": [
+          "while (!toolPairingBalancedBefore(session, surfaceNodes[keepFromIdx])) {",
+          "  keepFromIdx -= 1",
+          "}"
+        ],
+        "delta": [
+          [
+            "selection.keepFrom",
+            42,
+            40
+          ],
+          [
+            "selection.range",
+            "1..41",
+            "1..39"
+          ]
+        ],
+        "watch": "若一路退到 firstIdx 还没配对平衡，说明没有可压的区间，本次直接返回空。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 2,
+            "step": 1
+          },
+          "context": {
+            "pressure": "over",
+            "totalTokens": 189200,
+            "thresholdTokens": 188416
+          },
+          "selection": {
+            "keepFrom": 40,
+            "range": "1..39"
+          },
+          "compaction": {
+            "phase": "idle",
+            "shadowed": 0,
+            "result": "无"
+          },
+          "session": {
+            "seq": 128,
+            "surfaceNodes": 80,
+            "messages": 80
+          },
+          "lastEvent": "assistant/message"
+        },
+        "ui": {
+          "upTo": 6,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "开锁",
+        "title": "compaction/start 写入：同一时刻只允许一个压缩",
+        "src": "compaction-basic/src/region.ts:211",
+        "body": "压缩事务的第一条事件。从这条开始到 `compaction/end` 之间，第二次压缩尝试会得到 `busy` 错误；崩溃后恢复流程看到没有配对的 `compaction/end`，会把它当作一次失败的压缩忽略掉。",
+        "flow": [
+          "session.append('compaction/start')",
+          "持锁区间",
+          "直到 compaction/end"
+        ],
+        "code": [
+          "session.append('compaction/start', { compactionId, sourceCommandId, turn })"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "idle",
+            "running"
+          ],
+          [
+            "session.seq",
+            128,
+            129
+          ],
+          [
+            "lastEvent",
+            "assistant/message",
+            "compaction/start"
+          ]
+        ],
+        "watch": "自动压缩的 `turn` 是数字（必须处于打开的轮内）；空闲时手动 `/compact` 为 null。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 2,
+            "step": 1
+          },
+          "context": {
+            "pressure": "over",
+            "totalTokens": 189200,
+            "thresholdTokens": 188416
+          },
+          "selection": {
+            "keepFrom": 40,
+            "range": "1..39"
+          },
+          "compaction": {
+            "phase": "running",
+            "shadowed": 0,
+            "result": "无"
+          },
+          "session": {
+            "seq": 129,
+            "surfaceNodes": 80,
+            "messages": 80
+          },
+          "lastEvent": "compaction/start"
+        },
+        "ui": {
+          "upTo": 6,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "发摘要",
+        "title": "把系统提示词与被遮蔽区间原样重放，末尾追加压缩指令",
+        "src": "compaction-basic/src/region.ts:550–569；summarizer.ts:121–140",
+        "body": "摘要是一次独立的一次性模型调用：同一 provider / model，消息是「system 头 + 被遮蔽区间的消息 + 末尾一条固定指令的 user 消息」。不重排、不删减，因此它正好是上一次请求的前缀，能复用供应商的前缀缓存。",
+        "flow": [
+          "buildSummarizationInput()",
+          "ctx.llm.stream(purpose: 'compaction')",
+          "流式取回"
+        ],
+        "code": [
+          "const messages = [...systemHead, ...shadowedMessages, { role: 'user', content: [{ type: 'text', text: COMPACTION_INSTRUCTION }] }]",
+          "const stream = ctx.llm.stream({ provider, model, messages, maxTokens, sessionId, purpose: 'compaction', signal })"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "running",
+            "summarizing"
+          ]
+        ],
+        "watch": "压缩指令是最后一条 user 消息，不是另一套摘要系统提示词。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 2,
+            "step": 1
+          },
+          "context": {
+            "pressure": "over",
+            "totalTokens": 189200,
+            "thresholdTokens": 188416
+          },
+          "selection": {
+            "keepFrom": 40,
+            "range": "1..39"
+          },
+          "compaction": {
+            "phase": "summarizing",
+            "shadowed": 0,
+            "result": "无"
+          },
+          "session": {
+            "seq": 129,
+            "surfaceNodes": 80,
+            "messages": 80
+          },
+          "lastEvent": "compaction/start"
+        },
+        "ui": {
+          "upTo": 6,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "摘要回",
+        "title": "只保留摘要文本块，包进 <compacted-summary>",
+        "src": "compaction-basic/src/summarizer.ts:165–171, 173–198",
+        "body": "摘要请求的输出必须是纯文本：撞到输出上限、空文本、或出现图片块都按失败处理（fail-closed）。成功的文本块包上固定开场白与 `<compacted-summary>` 标签，组成一条 user 角色的 `checkpointMessage`。",
+        "flow": [
+          "过滤只留 text 块",
+          "frameSummary()",
+          "生成 checkpointMessage"
+        ],
+        "code": [
+          "return [",
+          "  { type: 'text', text: `${CHECKPOINT_PREAMBLE}\\n\\n${SUMMARY_OPEN_TAG}` },",
+          "  ...summaryBlocks,",
+          "  { type: 'text', text: SUMMARY_CLOSE_TAG },",
+          "]"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "summarizing",
+            "committing"
+          ]
+        ],
+        "watch": "摘要文本只是消息内容；真正让旧历史从模型眼前消失的是下一步的 surface 替换。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 2,
+            "step": 1
+          },
+          "context": {
+            "pressure": "over",
+            "totalTokens": 189200,
+            "thresholdTokens": 188416
+          },
+          "selection": {
+            "keepFrom": 40,
+            "range": "1..39"
+          },
+          "compaction": {
+            "phase": "committing",
+            "shadowed": 0,
+            "result": "无"
+          },
+          "session": {
+            "seq": 129,
+            "surfaceNodes": 80,
+            "messages": 80
+          },
+          "lastEvent": "compaction/start"
+        },
+        "ui": {
+          "upTo": 6,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "写替换",
+        "title": "先写 compaction/summary，再把替换 user/message 写进 surface",
+        "src": "compaction-basic/src/region.ts:497–515",
+        "body": "两条事件紧挨着写：**◆ compaction/summary** 是只进日志的账（被遮蔽的 seq 与 token 估价），紧接着的 **◆ user/message** 才是模型可见的替换：`surfaceOp: { op: 'replace', startSeq: 1, endSeq: 39 }`，`sourceEventSeqs` 列出全部被遮蔽节点。",
+        "flow": [
+          "session.append('compaction/summary')",
+          "session.append('user/message', …)",
+          "surfaceOp: replace 1..39"
+        ],
+        "code": [
+          "session.append('compaction/summary', { compactionId, summary, shadowedRange: { start: 1, end: 39 }, shadowedSeqs, shadowedTokenCount, provider, model })",
+          "session.append('user/message', checkpointMessage, { surfaceOp: { op: 'replace', startSeq: 1, endSeq: 39 }, sourceEventSeqs: [startEvent.seq, summaryEvent.seq, ...shadowedSeqs] })"
+        ],
+        "delta": [
+          [
+            "compaction.shadowed",
+            0,
+            39
+          ],
+          [
+            "session.seq",
+            129,
+            131
+          ],
+          [
+            "session.surfaceNodes",
+            80,
+            42
+          ],
+          [
+            "session.messages",
+            80,
+            42
+          ],
+          [
+            "lastEvent",
+            "compaction/start",
+            "user/message"
+          ]
+        ],
+        "watch": "80 个可见节点被 39 换 1：节点数变成 42，消息数同步变成 42。原文仍在只追加的日志里。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 2,
+            "step": 1
+          },
+          "context": {
+            "pressure": "over",
+            "totalTokens": 189200,
+            "thresholdTokens": 188416
+          },
+          "selection": {
+            "keepFrom": 40,
+            "range": "1..39"
+          },
+          "compaction": {
+            "phase": "committing",
+            "shadowed": 39,
+            "result": "无"
+          },
+          "session": {
+            "seq": 131,
+            "surfaceNodes": 42,
+            "messages": 42
+          },
+          "lastEvent": "user/message"
+        },
+        "ui": {
+          "upTo": 6,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "关锁",
+        "title": "compaction/end 写入且不带 error：这次压缩完成",
+        "src": "compaction-basic/src/region.ts:238",
+        "body": "正常收尾写 **◆ compaction/end { compactionId, turn }**；如果中途失败，`error` 字段会带上错误文本，这次压缩作废，surface 保持原样。",
+        "flow": [
+          "session.append('compaction/end')",
+          "释放压缩锁",
+          "flush（仅手动）"
+        ],
+        "code": [
+          "session.append('compaction/end', { compactionId, sourceCommandId, turn })"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "committing",
+            "completed"
+          ],
+          [
+            "compaction.result",
+            "无",
+            "completed"
+          ],
+          [
+            "session.seq",
+            131,
+            132
+          ],
+          [
+            "lastEvent",
+            "user/message",
+            "compaction/end"
+          ]
+        ],
+        "watch": "压缩锁释放；接下来回到正常的步骤流程。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 2,
+            "step": 1
+          },
+          "context": {
+            "pressure": "over",
+            "totalTokens": 189200,
+            "thresholdTokens": 188416
+          },
+          "selection": {
+            "keepFrom": 40,
+            "range": "1..39"
+          },
+          "compaction": {
+            "phase": "completed",
+            "shadowed": 39,
+            "result": "completed"
+          },
+          "session": {
+            "seq": 132,
+            "surfaceNodes": 42,
+            "messages": 42
+          },
+          "lastEvent": "compaction/end"
+        },
+        "ui": {
+          "upTo": 6,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "重建头",
+        "title": "下一个请求：needsRebuild 让 systemUpdates 整份重建，并开启新 series",
+        "src": "system-prompt/src/index.ts:850–863；agent-loop/src/agent.ts:653–663",
+        "body": "摘要事件把系统提示词投影的 `needsRebuild` 置真。下一轮首次尝试时 `systemUpdates` 以 `source.reset: true` 重写头节点（替换 seq 0），`surface.contentGeneration` 的变化又让 `buildRequest` 记一条带 `startsSeries: true` 的新 header。",
+        "flow": [
+          "compaction/summary → needsRebuild",
+          "system/message(reset: true)",
+          "request/header{startsSeries: true}"
+        ],
+        "code": [
+          "// 重建：替换第 0 个 surface 节点",
+          "session.append('system/message', { turn, step, message }, { surfaceOp: { op: 'replace', startSeq: 0, endSeq: 0 } })",
+          "// 可见内容变化 → 开新消息系列",
+          "headerSeq = this.session.append('request/header', { header, reason: 'change', startsSeries: true }).seq"
+        ],
+        "delta": [
+          [
+            "context.pressure",
+            "over",
+            "normal"
+          ],
+          [
+            "context.totalTokens",
+            189200,
+            31200
+          ],
+          [
+            "session.seq",
+            132,
+            134
+          ],
+          [
+            "lastEvent",
+            "compaction/end",
+            "request/header"
+          ]
+        ],
+        "watch": "`surfaceNodes` 仍是 42：头节点是被替换，不是新增。上下文估算从 189,200 掉到约 31,200。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 2,
+            "step": 1
+          },
+          "context": {
+            "pressure": "normal",
+            "totalTokens": 31200,
+            "thresholdTokens": 188416
+          },
+          "selection": {
+            "keepFrom": 40,
+            "range": "1..39"
+          },
+          "compaction": {
+            "phase": "completed",
+            "shadowed": 39,
+            "result": "completed"
+          },
+          "session": {
+            "seq": 134,
+            "surfaceNodes": 42,
+            "messages": 42
+          },
+          "lastEvent": "request/header"
+        },
+        "ui": {
+          "upTo": 6,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "续跑",
+        "title": "新请求照常发出，模型只看到检查点摘要与保留尾部",
+        "src": "agent-loop/src/agent.ts:472–479",
+        "body": "模型收到的历史是：重建后的 system 头、那一条 `<compacted-summary>` 检查点的 user 消息、保留的 40 个节点以及之后的新消息。摘要调用的指令与旧原文都不在请求里。",
+        "flow": [
+          "llm.stream(request)",
+          "assistant/message",
+          "后续步骤继续"
+        ],
+        "code": [
+          "const stream = preparedCall?.stream(request) ?? this.loopCtx.llm.stream(request)",
+          "// 结算后又多一条 assistant/message",
+          "live.settle('assistant/message', () => ...)"
+        ],
+        "delta": [
+          [
+            "context.totalTokens",
+            31200,
+            31600
+          ],
+          [
+            "session.seq",
+            134,
+            135
+          ],
+          [
+            "session.messages",
+            42,
+            43
+          ],
+          [
+            "lastEvent",
+            "request/header",
+            "assistant/message"
+          ]
+        ],
+        "watch": "与日志维的结论一致：压缩后 surface 42 个节点、messages 42 条；新回复再追加一条后是 43 条。",
+        "snap": {
+          "agent": {
+            "phase": "running",
+            "turn": 2,
+            "step": 1
+          },
+          "context": {
+            "pressure": "normal",
+            "totalTokens": 31600,
+            "thresholdTokens": 188416
+          },
+          "selection": {
+            "keepFrom": 40,
+            "range": "1..39"
+          },
+          "compaction": {
+            "phase": "completed",
+            "shadowed": 39,
+            "result": "completed"
+          },
+          "session": {
+            "seq": 135,
+            "surfaceNodes": 42,
+            "messages": 43
+          },
+          "lastEvent": "assistant/message"
+        },
+        "ui": {
+          "upTo": 6,
+          "tool": "ok"
+        }
+      }
+    ]
+  }
+];
+
+/* ═══════════════════════════════════════════════════════════════
+   渲染器：从这里往下不用改
+   ═══════════════════════════════════════════════════════════════ */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let si = 0, i = 0, timer = null;
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+
+  const cur = () => SCENARIOS[si];
+  const step = () => cur().steps[i];
+
+  function deltaMap() {
+    const m = new Map();
+    (step().delta || []).forEach((d) => { if (d && d.length === 3) m.set(d[0], { from: d[1], to: d[2] }); });
+    return m;
+  }
+
+  function valClass(v) {
+    if (v === null || v === undefined) return "nil";
+    if (typeof v === "number") return "num";
+    if (typeof v === "string") return "str";
+    return "";
+  }
+
+  function leaf(v) {
+    if (v === null) return "null";
+    if (v === undefined) return "—";
+    if (typeof v === "string") return '"' + v + '"';
+    if (Array.isArray(v)) return "[" + v.length + "]";
+    if (typeof v === "object") return "{…}";
+    return String(v);
+  }
+
+  /* 状态栏用：不加引号，数组给长度，对象给省略号 */
+  function raw(v) {
+    if (v === null || v === undefined) return "—";
+    if (Array.isArray(v)) return v.length + " 项";
+    if (typeof v === "object") return "{…}";
+    return String(v);
+  }
+
+  function getPath(obj, p) {
+    let cur = obj;
+    for (const t of String(p).split(".")) {
+      if (t === "length") return (cur && typeof cur === "object") ? (Array.isArray(cur) ? cur.length : Object.keys(cur).length) : undefined;
+      if (cur === null || cur === undefined || typeof cur !== "object") return undefined;
+      cur = Array.isArray(cur) && /^\d+$/.test(t) ? cur[Number(t)] : cur[t];
+    }
+    return cur;
+  }
+
+  /* 树：父行只标「这是个对象/数组」，子行逐项展开；delta 命中父行或它的 .length 都算命中 */
+  function walk(v, path, d, dm, out) {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      Object.keys(v).forEach((k) => {
+        const p = path ? path + "." + k : k;
+        const child = v[k];
+        const dp = dm.get(p) || dm.get(p + ".length");
+        const isObj = child && typeof child === "object";
+        out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+          + '<span class="tk">' + esc(k) + '</span>'
+          + '<span class="tv' + (Array.isArray(child) ? " num" : (isObj ? "" : " " + valClass(child))) + '">'
+          + esc(isObj ? (Array.isArray(child) ? "[" + child.length + "]" : "{…}") : leaf(child)) + '</span>'
+          + (dp ? '<span class="td">' + esc(leaf(dp.from)) + " → " + esc(leaf(dp.to)) + '</span>' : '')
+          + '</div>');
+        if (isObj) walk(child, p, d + 1, dm, out);
+      });
+      return;
+    }
+    if (Array.isArray(v)) {
+      // 头行已由父级打印，这里只展开元素——否则「[3]」和「3 项」会连着出现两次
+      v.forEach((item, k) => {
+        const p = path + "[" + k + "]";
+        const dp = dm.get(p);
+        if (item && typeof item === "object") {
+          out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+            + '<span class="tk">' + k + '</span><span class="tv">'
+            + (Array.isArray(item) ? "[" + item.length + "]" : "{…}") + '</span></div>');
+          walk(item, p, d + 1, dm, out);
+        } else {
+          out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+            + '<span class="tk">' + k + '</span>'
+            + '<span class="tv ' + valClass(item) + '">' + esc(leaf(item)) + '</span>'
+            + (dp ? '<span class="td">' + esc(leaf(dp.from)) + " → " + esc(leaf(dp.to)) + '</span>' : '')
+            + '</div>');
+        }
+      });
+      return;
+    }
+    out.push('<div class="tr" style="--d:' + d + '"><span class="tk">root</span>'
+      + '<span class="tv ' + valClass(v) + '">' + esc(leaf(v)) + '</span></div>');
+  }
+
+  function treeHtml(obj, dm) {
+    const out = [];
+    if (!obj || typeof obj !== "object") return '<div class="tr"><span class="tv nil">（本帧没有快照）</span></div>';
+    walk(obj, "", 0, dm, out);
+    return out.join("");
+  }
+
+  /* 左栏：聊天记录按 ui.upTo 渐进显隐；工具卡状态取 ui.tool */
+  function chatHtml() {
+    const s = cur(), st = step();
+    const ui = st.ui || {};
+    const all = (s.ui && s.ui.chat) || [];
+    const n = ui.upTo === undefined ? all.length : ui.upTo;
+    const shown = all.slice(0, n);
+    if (!shown.length) {
+      return '<div class="empty-chat">对话还是空的。<br>点「下一步」，看这句话怎么从输入框走到数据结构里。</div>';
+    }
+    return shown.map((m) => {
+      if (m.r === "tool") {
+        const status = ui.tool || "run";
+        const label = { run: "运行中", ok: "完成", err: "失败" }[status] || "运行中";
+        return '<div class="tcard"><div class="th"><span>' + esc(m.name || "tool") + '</span>'
+          + '<span class="st ' + esc(status) + '">' + label + '</span></div>'
+          + '<div class="cmd">' + esc(m.arg || "") + '</div>'
+          + (m.out && status !== "run" ? '<div class="out">' + esc(m.out) + '</div>' : "")
+          + '</div>';
+      }
+      const who = m.r === "u" ? "你" : "assistant";
+      const tail = (m.r === "a" && ui.typing) ? '<span class="caret"></span>' : "";
+      return '<div class="bub ' + esc(m.r) + '"><span class="who">' + who + '</span>'
+        + inline(m.t || "") + tail + '</div>';
+    }).join("");
+  }
+
+  /* 左栏状态条：场景声明 ui.stat = [[标签, "{快照路径}"], …]，值每帧从 snap 现取；
+     没声明就退回 agent.phase / turn / step（运行时常量结构用得上）。 */
+  function statHtml() {
+    const s = cur(), st = step();
+    const ui = s.ui || {}, snap = st.snap || {};
+    let defs = ui.stat;
+    if (!defs) {
+      const a = snap.agent;
+      if (!a) return "";
+      defs = [["phase", "{agent.phase}"], ["turn", "{agent.turn}"], ["step", "{agent.step}"]];
+    }
+    return defs.map((x) => {
+      const v = raw(getPath(snap, String(x[1]).replace(/[{}]/g, "")));
+      const cls = /^(run|running|stream|tool|ok|done|settled|projected)$/i.test(v) ? ' class="run"'
+        : /^(idle|—)$/.test(v) ? ' class="idle"' : "";
+      return '<span>' + esc(x[0]) + ' <b' + cls + '>' + esc(v) + '</b></span>';
+    }).join("");
+  }
+
+  function chipsHtml() {
+    const ds = step().delta || [];
+    if (!ds.length) return '<span class="none">这一步没有任何字段变化</span>';
+    return ds.map((d) => {
+      const from = d[1], to = d[2];
+      const kind = (from === undefined || from === null) ? "add"
+        : (to === undefined || to === null) ? "del" : "";
+      return '<span class="chip ' + kind + '">' + esc(d[0]) + " : " + esc(leaf(from)) + " → "
+        + esc(leaf(to)) + '</span>';
+    }).join("");
+  }
+
+  function render() {
+    const s = cur(), st = step();
+
+    $("scn-h1").textContent = s.name;
+    $("scn-tabs").innerHTML = SCENARIOS.map((x, k) =>
+      '<button type="button" class="sc' + (k === si ? " on" : "") + '" data-s="' + k + '">'
+      + esc(x.tab || x.name) + '<span class="n">' + x.steps.length + '</span></button>').join("");
+
+    $("scn-rail").innerHTML = s.steps.map((x, k) =>
+      '<i class="' + (k < i ? "done" : k === i ? "on" : "") + '" data-i="' + k + '">' + (k + 1) + '</i>').join("");
+    $("scn-now").textContent = "第 " + (i + 1) + " / " + s.steps.length + " 步";
+
+    const ui = s.ui || {};
+    $("ui-title").textContent = ui.title || "界面";
+    $("ui-app").textContent = ui.app || "运行时";
+    $("ui-sid").textContent = ui.sid || "";
+    $("ui-note").innerHTML = inline(ui.note || "");
+    $("chat").innerHTML = chatHtml();
+    // 新气泡追加在底部：跟着滚到底，读者才看得到「刚才多了一句」
+    const box = $("chat");
+    box.scrollTop = box.scrollHeight;
+    $("stat").innerHTML = statHtml();
+
+    const draft = st.ui && st.ui.draft !== undefined ? st.ui.draft : (ui.draft || "");
+    $("draft").textContent = draft || "点「下一步」，看这句话怎么从输入框走到数据结构里";
+    $("draft").className = "in-box" + (draft ? "" : " ph");
+    $("send").className = "sbtn" + (draft ? "" : " off");
+
+    $("sp-n").textContent = i + 1;
+    $("sp-ttl").textContent = st.t || "";
+    $("sp-src").textContent = st.src || "";
+    $("sp-title").textContent = st.title || "";
+    $("sp-body").innerHTML = inline(st.body || "");
+    $("sp-flow").innerHTML = (st.flow || []).map((x, k) =>
+      (k ? '<span class="fl ar">→</span>' : "") + '<span class="fl">' + inline(x) + '</span>').join("");
+    $("sp-delta").innerHTML = chipsHtml();
+    $("sp-watch").innerHTML = st.watch
+      ? '<div class="watch"><span class="wl">观察点</span>' + inline(st.watch) + '</div>' : "";
+
+    const code = st.code || [];
+    $("sp-code-cmt").textContent = code.length ? code.length + " 行" : "本步没有代码";
+    $("scn-code").innerHTML = code.length
+      ? code.map((ln) => {
+        const isCm = /^\s*(\/\/|#)/.test(ln);
+        const isHl = /\[\[hl\]\]/.test(ln);
+        const text = ln.replace(/\[\[hl\]\]/g, "");
+        return '<span class="cl' + (isCm ? " cm" : "") + (isHl ? " hl" : "") + '">' + esc(text) + '</span>';
+      }).join("")
+      : '<span class="cl cm">// 这一步没有可贴的源码行</span>';
+
+    $("scn-tree").innerHTML = treeHtml(st.snap, deltaMap());
+    $("scn-treenote").innerHTML = inline(s.treeNote || "");
+
+    const last = i === s.steps.length - 1;
+    const back = $("scn-back");
+    if (last) {
+      $("sp-delta").innerHTML += '<a class="scn-end" href="' + esc(back.getAttribute("href")) + '">'
+        + "看完了 · " + esc(back.querySelector(".lbl").textContent) + " →</a>";
+    }
+
+    document.querySelectorAll(".ctl button").forEach((b) => {
+      const g = b.dataset.go;
+      if (g === "-1") b.disabled = i === 0;
+      if (g === "1") b.disabled = last;
+    });
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    document.querySelectorAll(".ctl button").forEach((b) => { if (b.dataset.go === "play") b.textContent = "▶ 播放"; });
+  }
+
+  function go(d) {
+    const s = cur();
+    if (d === "reset") { stop(); i = 0; }
+    else if (d === "play") {
+      if (timer) { stop(); return; }
+      document.querySelectorAll(".ctl button").forEach((b) => { if (b.dataset.go === "play") b.textContent = "❚❚ 暂停"; });
+      timer = setInterval(() => {
+        if (i >= s.steps.length - 1) { stop(); return; }
+        i += 1; render();
+      }, 1600);
+      return;
+    } else i = Math.max(0, Math.min(s.steps.length - 1, i + Number(d)));
+    render();
+  }
+
+  document.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-s]");
+    if (tab) { stop(); si = Number(tab.dataset.s); i = 0; render(); return; }
+    const dot = e.target.closest("[data-i]");
+    if (dot) { stop(); i = Number(dot.dataset.i); render(); return; }
+    const btn = e.target.closest("[data-go]");
+    if (btn && !btn.disabled) go(btn.dataset.go);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); stop(); go(1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); stop(); go(-1); }
+    if (e.key === " ") { e.preventDefault(); go("play"); }
+  });
+
+  // 深链：#<场景 id>:<步序号(从 1 起)>
+  function fromHash() {
+    const h = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (!h) return;
+    const [sid, n] = h.split(":");
+    const k = SCENARIOS.findIndex((x) => x.id === sid);
+    if (k >= 0) { si = k; i = Math.max(0, Math.min(SCENARIOS[k].steps.length - 1, (Number(n) || 1) - 1)); }
+  }
+  window.addEventListener("hashchange", () => { stop(); fromHash(); render(); });
+
+  fromHash();
+  render();
+})();
+</script>
+</body>
+</html>

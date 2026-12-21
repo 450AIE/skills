@@ -3,78 +3,65 @@
 这里放**真正交付出来的成品**，不是模板也不是截图。每个子目录对应一个 skill 的一份完整案例，用来：
 
 - 直接看效果（页面都是自包含的，双击就能开）；
-- 对照 skill 的规范，看「十维」「四类图」「源码卡」实际长什么样；
+- 对照 skill 的规范，看「各维度」「各类图」「源码卡」实际长什么样；
 - 改 skill 之后回归：拿同一份案例比一比有没有退化。
 
 目录按 `demo/<skill 名>/<案例名>/` 组织，新增案例只加目录，不动已有内容。
+同一类分析对象（如 dsh、pi、opencode）各占一个目录，互不覆盖：`demo/excalidraw-source-map/<案例名>/`。
 
 ---
 
-## excalidraw-source-map / deepseek-harness
+## excalidraw-source-map / dsh（DeepSeek Harness）
 
-被分析的源码是 **deepseek-harness**（一个 agent harness，TypeScript / cordis 插件体系），案例是一份单页源码图集：8 篇文章、约 70 个章节、9 张可缩放源码图、3 张内联时序图、130 多块带真实行号的源码卡。
+被分析的源码是 **deepseek-harness**（提交 `9e7a095`，dsh `0.3.0-rc.4`，2026-12-17）——一个「一切即插件」的 Cordis agent harness（TypeScript）。
 
-### 覆盖的维度
+产物是一份单页源码图集 + 一页运行时沙盘 + 完整的源码快照：
 
-| 区块 | 内容 |
-|---|---|
-| 0 全貌 | 一条消息的一生、三个特点、分层、一张总装图 |
-| 1 整体执行链路 | 主线与支线、`preStep → step → tools.execute`、**一轮的 9 个出口**、模型「还在想」会不会被误判成结束、五家 harness 对照 |
-| 2 数据结构 | 六个核心结构、字段解释、嵌套关系树 |
-| 3.1 插件 | 怎么装、四类挂法、在循环里哪几个位置起作用 |
-| 3.2 工具与权限 | 管线三阶段、审批层数、规则审批 vs 模型审批 |
-| 3.3 沙箱 | 控制哪些工具和操作 |
-| 3.4 提示词 | 35 个 section 怎么拼、缓存、工具注入、developer 消息 |
-| 3.5 上下文压缩 | 阈值、选段、摘要输入、写回 |
-| 3.6 fork | 切点、seed 三段、日志继承、前缀缓存收益 |
-| 3.7 subagent | 同进程、8 个并发、模型与工具继承、深度、结果回传 |
-| 3.8 日志 | 内存 log 是唯一读源、200ms 写盘、投影成 Message、崩溃恢复与闭合 |
-| 3.9 快照回退 | 文件怎么回到某一轮 |
-| 3.10 并发资源锁 | 两个 agent 同时改同一个文件；版本号由哪五个元数据拼成 |
-| 专题 · 提示词全链路 | 从一句话到六段规则，四份真实 prompt |
-| 专题 · fork / subagent / ctx.effect / 日志 | 各一组可视化源码互动图 + 时序图 |
+- **0 总览 + 13 个维度**：执行链路、数据结构、插件、工具和权限、沙箱、提示词、上下文压缩、fork、subagent、日志、并发资源锁、回退、事件时机。
+- **296 处 `文件:行号` 链接**：全部可点击，回查 `src/dsh/` 里的源码快照。
+- **两张主线 + 支线代码卡**（`.spine`，点带下划线的名字开页签）：主循环与各分支；以及单独的一张「压缩插件主流程」。
+- **专题内容**：PTC（程序化工具调用）专节、压缩的「三个追问」与检查点示例、日志类型目录与转换沙盒、事件时机名录等。
+- **运行时沙盘**：一条消息、一次工具调用、一次上下文压缩三个场景，共 32 步，左中右三栏同步展示。
 
 ### 文件
 
 | 文件 | 说明 |
 |---|---|
-| `index.html` | 主页面，约 690 KB，样式、脚本、三张时序图的 SVG 全部内联 |
-| `g30.svg` | 执行链路图（2520×5672） |
-| `g31.svg` … `g38.svg` | 八个维度的源码图，共 91 张代码卡 / 82 条红箭头 |
-| `09-trace.svg` | 一条消息的全局流程图 |
-| `prompt-sandbox.html` | 提示词沙盒（能改输入看拼装结果） |
-| `runtime-sandbox.html` | 运行时沙盒 |
-| `aspect-graphs.json` | 各图尺寸与卡数记录，页面里的 `width/height` 与它对齐 |
-| `scripts/` | 两张图的生成器快照，见下方说明 |
+| `dsh-atlas.html` | 主图集（约 610 KB），样式与交互全部内联 |
+| `dsh-runtime-sandbox.html` | 运行时沙盘，3 个场景 32 步（约 95 KB） |
+| `src/dsh/` | 源码快照（1,243 个文件，约 12 MB）：`docs/`、`packages/`、`vendor/`、`snapshots/` 等 |
 
 ### 打开
 
-本地直接双击 `index.html` 即可（没有外链、没有 CDN、没有 fetch）。图都能用滚轮缩放、按住拖动；每张图有「全屏」按钮，全屏后右上角有「退出全屏 ✕」，Esc 同样能退。
+本地直接双击 `dsh-atlas.html` 即可，但**必须保留同目录的 `dsh-runtime-sandbox.html` 和 `src/dsh/`**：正文里的源码链接和沙盘入口都指向它们。
 
-**在 GitHub 上直接点 `index.html` 看到的是源码，不是页面**，这是正常的。想在线看，把本仓库开 GitHub Pages（Settings → Pages → Source 选 `main` / 根目录），然后访问：
+**在 GitHub 上直接点 HTML 看到的是源码，不是页面**，这是正常的。想在线看，把本仓库开 GitHub Pages（Settings → Pages → Source 选 `main` / 根目录），然后访问：
 
 ```
-https://450aie.github.io/skills/demo/excalidraw-source-map/deepseek-harness/
+https://450aie.github.io/skills/demo/excalidraw-source-map/dsh/dsh-atlas.html
 ```
 
 也可以从 `demo/index.html` 这个入口页点进去。
 
 ### 再生成
 
-页面和图都来自 deepseek-harness 仓库的 `docs/excalidraw/`。`scripts/` 里两个生成器是当时的快照：
-
-- `gen_aspect_graphs.py`：产出 `g31.svg`–`g38.svg`，并更新 `aspect-graphs.json`；
-- `gen_exec_chain.py`：产出 `g30.svg`，复用前者的着色与卡片函数。
-
-两个脚本里的 `REPO` / `OUT` 写死了当时的本地路径，直接跑会失败；照着实现在新环境里改两行常量即可。**通用**的生成器（流程条 / 嵌套树 / 时序图）不在这个目录，在 `skills/excalidraw-source-map/scripts/render_*.py`。
+主图集由 skill 的 `scripts/render_*.py`、`build_page.py`、`lint_atlas.py` 等生成，沙盘由 `build_scene.py` 生成；本案例的中间构建文件（`work/`）不在仓库里。要复现，按 `skills/excalidraw-source-map/SKILL.md` 的流程，从同一份 `deepseek-harness@9e7a095` 快照重新生成即可。
 
 ### 与 skill 的对应关系
 
 | skill 规范 | 案例里的体现 |
 |---|---|
-| 十维必答 | 3.1–3.10 一一对应，`references/harness-lenses.md` |
-| 每个要点前有表层流程 | 各节开头的 `.flw` 阶段条 |
-| 数据结构用嵌套树 | 第 2 节的 `.ns` 三层嵌套 |
-| 多角色 + 有先后用时序图 | 3.6 / 3.7 / 3.8 与日志专题的内联 SVG |
-| 大图可缩放全屏并可退出 | 12 个查看器（9 张源码图 + 3 张时序图） |
-| 零第三方依赖 | 单文件 + 同目录 SVG，Python 标准库生成 |
+| 各维度必答 | 13 个维度一一对应，细则在 `references/harness-lenses.md` |
+| 一句话结论 + 图 + 源码 + 源码入口 | 每维开头都有，源码入口带行号 |
+| 表层流程用 `.flw` 流程条 | 各节开头的阶段条 |
+| 多角色 / 有先后用时序图 | 工具调用、fork、日志等章节的 `.seq` |
+| 可折叠工具清单卡 | 第 4 维的 `.tinv` |
+| 主线 + 支线代码卡可 Tab 切换 | 第 1 维的 `.spine`（主循环 + 压缩插件） |
+| 提示词 / 压缩 / 日志专题 | 提示词中文译文、压缩三追问与检查点示例、日志类型目录 |
+| 源码快照可回查 | `src/dsh/` + 296 处 `a.srclink` |
+
+---
+
+## 后续案例
+
+- `demo/excalidraw-source-map/<案例名>/`：pi、opencode 等 harness 的图集后续按同样结构放进来。
