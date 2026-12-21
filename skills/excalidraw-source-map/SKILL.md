@@ -1,7 +1,7 @@
----
+﻿---
 name: excalidraw-source-map
 description: '把源码讲成一份能顺着读下去的图集：分析 agent harness / agent 框架时按固定的十一维（执行链路、数据结构、插件、工具和权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退、事件时机）逐维取证，再用带真实行号的源码卡、嵌套结构树、表层流程条、时序图和可缩放全屏的查看器组织成一页 HTML。适用于 harness/框架源码梳理、调用链、插件系统、fork/subagent、日志与并发等「逐段看代码 + 看关系 + 要能回查行号」的讲解。'
-version: 3.18.8
+version: 3.18.9
 ---
 
 # 源码图集

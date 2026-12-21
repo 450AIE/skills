@@ -1072,71 +1072,74 @@ def check_tools_inventory(text: str, rep: Report) -> None:
 
 
 def check_spine(text: str, rep: Report) -> None:
-    """div.spine（执行链路 1.2：简化版主线 + 支线页签）。
+    """div.spine（简化版主线 + 支线页签）。一页可以有多个 spine，各自用自己的 .spine-data 校验。
 
     只查「点一下就会坏」的四件事：静态「主要流程」页签与面板在不在；配套的样式 / 脚本在不在；
-    每个 a.xref 的 data-fn 能不能被 .spine-data 里的支链接住；有没有残留的 {{id}} 标记。
+    每个 a.xref 的 data-fn 能不能被本 spine 的 .spine-data 里的支链接住；有没有残留的 {{id}} 标记。
     """
-    pos = text.find('class="spine"')
-    if pos < 0:
+    positions = [m.start() for m in re.finditer(r'<div class="spine"', text)]
+    if not positions:
         return
-    line = line_of(text, pos)
     has_style = '<style id="spine-style">' in text or '<style id="spine-css">' in text
     has_js = '<script id="spine-js">' in text or (
         'spine-data' in text and 'addEventListener("contextmenu"' in text)
-    if not has_style or not has_js:
-        rep.add("error", line, "spine-assets",
-                "div.spine 缺配套的样式块（#spine-style / #spine-css）或交互脚本（#spine-js）："
-                "页签点不开 / 没有样式。用 scripts/render_spine.py 生成完整片段，不要只手写 div")
-    if 'class="spine-tab main' not in text or 'class="spine-pane active" data-pane="main"' not in text:
-        rep.add("error", line, "spine-shape",
-                "div.spine 缺静态的「主要流程」页签或它的面板"
-                "（.spine-tab.main / .spine-pane.active[data-pane=main]）：点开门支线后切不回去")
-    pane = re.search(
-        r'<section class="spine-pane active" data-pane="main"[^>]*>(.*?)</section>', text, re.S)
-    if pane:
-        if "{{" in pane.group(1) or "}}" in pane.group(1):
-            rep.add("error", line, "spine-xref",
-                    "主线里还有没替换的 {{…}} 标记：xref 用了不存在的 id，或手写漏了替换")
-        if not re.search(r'class="xref"[^>]*data-fn="', pane.group(1)):
-            rep.add("warn", line, "spine-links",
-                    "主线里一个跳转支线都没有：runStep / SessionStep.attempt / advanceToStep 这类大块"
-                    "应该只写带下划线的名字，点开看支线")
-    m = re.search(
-        r'<script type="application/json" (?:class="spine-data"|id="spine-data")>(.*?)</script>',
-        text, re.S)
-    if not m:
-        rep.add("error", line, "spine-data", "div.spine 缺 .spine-data 的 JSON：支线打不开")
-        return
-    try:
-        data = json.loads(m.group(1).replace("<\\/", "</"))
-    except Exception as exc:  # noqa: BLE001
-        rep.add("error", line_of(text, m.start()), "spine-data", "spine-data 不是合法 JSON：%s" % exc)
-        return
-    if not isinstance(data, dict) or not data:
-        rep.add("error", line_of(text, m.start()), "spine-data", "spine-data 里没有任何支线")
-        return
-    for bid, b in data.items():
-        miss = [f for f in ("title", "file", "range", "html") if not isinstance(b, dict) or not b.get(f)]
-        if miss:
-            rep.add("error", line_of(text, m.start()), "spine-meta",
-                    "支线 %s 缺字段 %s：每条支线都要有 title / file / range / rows" % (bid, "、".join(miss)))
+    for idx, pos in enumerate(positions):
+        end = positions[idx + 1] if idx + 1 < len(positions) else len(text)
+        chunk = text[pos:end]
+        line = line_of(text, pos)
+        if not has_style or not has_js:
+            rep.add("error", line, "spine-assets",
+                    "div.spine 缺配套的样式块（#spine-style / #spine-css）或交互脚本（#spine-js）："
+                    "页签点不开 / 没有样式。用 scripts/render_spine.py 生成完整片段，不要只手写 div")
+        if 'class="spine-tab main' not in chunk or 'class="spine-pane active" data-pane="main"' not in chunk:
+            rep.add("error", line, "spine-shape",
+                    "div.spine 缺静态的「主要流程」页签或它的面板"
+                    "（.spine-tab.main / .spine-pane.active[data-pane=main]）：点开门支线后切不回去")
+        pane = re.search(
+            r'<section class="spine-pane active" data-pane="main"[^>]*>(.*?)</section>', chunk, re.S)
+        if pane:
+            if "{{" in pane.group(1) or "}}" in pane.group(1):
+                rep.add("error", line, "spine-xref",
+                        "主线里还有没替换的 {{…}} 标记：xref 用了不存在的 id，或手写漏了替换")
+            if not re.search(r'class="xref"[^>]*data-fn="', pane.group(1)):
+                rep.add("warn", line, "spine-links",
+                        "主线里一个跳转支线都没有：runStep / SessionStep.attempt / advanceToStep 这类大块"
+                        "应该只写带下划线的名字，点开看支线")
+        m = re.search(
+            r'<script type="application/json" (?:class="spine-data"|id="spine-data")>(.*?)</script>',
+            chunk, re.S)
+        if not m:
+            rep.add("error", line, "spine-data", "div.spine 缺 .spine-data 的 JSON：支线打不开")
             continue
-        if 'class="fn-head"' not in b["html"]:
-            rep.add("error", line_of(text, m.start()), "spine-meta",
-                    "支线 %s 缺 .fn-head（函数名 + 真实文件 · 行区间）" % bid)
-        if "{{" in b["html"] or "}}" in b["html"]:
-            rep.add("error", line_of(text, m.start()), "spine-xref",
-                    "支线 %s 里还有没替换的 {{…}} 标记" % bid)
-    outside = re.sub(r"<script\b.*?</script>", "", text[:m.start()] + text[m.end():], flags=re.S)
-    xrefs = set(re.findall(r'class="xref"[^>]*data-fn="([^"]+)"', outside))
-    for b in data.values():
-        if isinstance(b, dict):
-            xrefs |= set(re.findall(r'class="xref"[^>]*data-fn="([^"]+)"', str(b.get("html", ""))))
-    missing = sorted(x for x in xrefs if x not in data)
-    if missing:
-        rep.add("error", line, "spine-xref",
-                "有跳转指向不存在的支线：%s（data-fn 与 branches 的 id 对不上）" % "、".join(missing[:8]))
+        try:
+            data = json.loads(m.group(1).replace("<\\/", "</"))
+        except Exception as exc:  # noqa: BLE001
+            rep.add("error", line_of(text, pos + m.start()), "spine-data", "spine-data 不是合法 JSON：%s" % exc)
+            continue
+        if not isinstance(data, dict) or not data:
+            rep.add("error", line_of(text, pos + m.start()), "spine-data", "spine-data 里没有任何支线")
+            continue
+        for bid, b in data.items():
+            miss = [f for f in ("title", "file", "range", "html") if not isinstance(b, dict) or not b.get(f)]
+            if miss:
+                rep.add("error", line_of(text, pos + m.start()), "spine-meta",
+                        "支线 %s 缺字段 %s：每条支线都要有 title / file / range / rows" % (bid, "、".join(miss)))
+                continue
+            if 'class="fn-head"' not in b["html"]:
+                rep.add("error", line_of(text, pos + m.start()), "spine-meta",
+                        "支线 %s 缺 .fn-head（函数名 + 真实文件 · 行区间）" % bid)
+            if "{{" in b["html"] or "}}" in b["html"]:
+                rep.add("error", line_of(text, pos + m.start()), "spine-xref",
+                        "支线 %s 里还有没替换的 {{…}} 标记" % bid)
+        outside = re.sub(r"<script\b.*?</script>", "", chunk[:m.start()] + chunk[m.end():], flags=re.S)
+        xrefs = set(re.findall(r'class="xref"[^>]*data-fn="([^"]+)"', outside))
+        for b in data.values():
+            if isinstance(b, dict):
+                xrefs |= set(re.findall(r'class="xref"[^>]*data-fn="([^"]+)"', str(b.get("html", ""))))
+        missing = sorted(x for x in xrefs if x not in data)
+        if missing:
+            rep.add("error", line, "spine-xref",
+                    "有跳转指向不存在的支线：%s（data-fn 与 branches 的 id 对不上）" % "、".join(missing[:8]))
 
 
 def _check_explorer_prompts(nid: str, html: str, add) -> None:
