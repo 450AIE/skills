@@ -18,6 +18,7 @@
   .card { display:block; text-decoration:none; color:inherit; background:#fff;
           border:1px solid var(--line); border-radius:12px; padding:20px 22px;
           box-shadow:0 1px 3px rgba(20,30,50,.04); transition:.16s ease; }
+  .card + .card { margin-top:12px; }
   .card:hover { border-color:#c9d3df; box-shadow:0 4px 16px rgba(20,30,50,.08); transform:translateY(-1px); }
   .card .path { font:12px/1.5 ui-monospace,Consolas,monospace; color:#9aa2ac; }
   .card h3 { font-size:17px; margin:6px 0 8px; }
@@ -45,6 +46,15 @@
     <div class="tags">
       <span class="k">0 总览 + 13 维</span><span>296 处源码回查</span><span>PTC 专节</span>
       <span>压缩三追问 + 示例</span><span>运行时沙盘 3 场景 32 步</span><span>离线可开</span>
+    </div>
+  </a>
+  <a class="card" href="excalidraw-source-map/pi/pi-atlas.html">
+    <div class="path">demo/excalidraw-source-map/pi/</div>
+    <h3>pi（pi coding agent harness）源码图集</h3>
+    <p>一个 TypeScript coding agent harness 的全景：0 总览 + 13 个维度，从主循环、工具权限、Code Mode、提示词与压缩，到 fork、subagent、日志、并发锁、回退和事件时机，配可点回源码快照的源码卡与流程条。</p>
+    <div class="tags">
+      <span class="k">0 总览 + 13 维</span><span>177 处源码回查</span><span>Code Mode 专节</span>
+      <span>压缩表层表 + 提示词</span><span>运行时沙盘 3 场景 27 步</span><span>离线可开</span>
     </div>
   </a>
 

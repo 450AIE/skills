@@ -62,6 +62,55 @@ https://450aie.github.io/skills/demo/excalidraw-source-map/dsh/dsh-atlas.html
 
 ---
 
+## excalidraw-source-map / pi（pi coding agent harness）
+
+被分析的源码是 **earendil-works/pi**（提交 `b807b284b354aaff3b7a8b618d44007cc74d7a50`）——一个 TypeScript 编写的 coding agent harness，包含 agent loop、会话与压缩、插件扩展、subagent 示例和完整的会话日志系统。
+
+产物是一份单页源码图集 + 一页运行时沙盘 + 源码快照：
+
+- **0 总览 + 13 个维度**：执行链路、数据结构、插件、工具和权限、沙箱（含 Code Mode）、提示词、上下文压缩、fork、subagent、日志、并发资源锁、回退、事件时机。
+- **177 处 `文件:行号` 链接**：全部可点击，回查 `src/pi/` 里的源码快照。
+- **主线 + 支线代码卡**（`.spine`）：把 `runLoop` 外层/内层循环、`prepareNextTurn`、`prepareRequest`、工具执行等分支拆成可点开的页签；源码块注释统一写在对应行上方。
+- **专题内容**：工具 schema 与 `tools` 字段分工、压缩「8 判断点表 + 三个常见问题 + 首次/再次压缩提示词」、`firstKeptEntryId` 连续压缩示意图、日志类型目录与转换沙盒、Code Mode 脚本与工具声明说明。
+- **运行时沙盘**：一条消息、一次工具调用、一次上下文压缩三个场景，共 27 步，左中右三栏同步展示。
+
+### 文件
+
+| 文件 | 说明 |
+|---|---|
+| `pi-atlas.html` | 主图集（约 398 KB），样式与交互全部内联 |
+| `pi-runtime-sandbox.html` | 运行时沙盘，3 个场景 27 步（约 84 KB） |
+| `src/pi/` | 源码快照（345 个文件，约 3.9 MB）：`packages/agent`、`packages/coding-agent`（含 `docs/`、`examples/`） |
+
+### 打开
+
+本地直接双击 `pi-atlas.html` 即可，但**必须保留同目录的 `pi-runtime-sandbox.html` 和 `src/pi/`**：正文里的源码链接和沙盘入口都指向它们。
+
+想在线看，可访问：
+
+```
+https://450aie.github.io/skills/demo/excalidraw-source-map/pi/pi-atlas.html
+```
+
+也可以从 `demo/index.html` 这个入口页点进去。
+
+### 再生成
+
+主图集与沙盘由 skill 的 `scripts/render_*.py`、`build_page.py`、`lint_atlas.py`、`build_scene.py` 等生成；本案例的中间构建文件不在仓库里。要复现，按 `skills/excalidraw-source-map/SKILL.md` 的流程，从同一份 `earendil-works/pi@b807b284` 快照重新生成即可。
+
+### 与 skill 的对应关系
+
+| skill 规范 | 案例里的体现 |
+|---|---|
+| 各维度必答 | 13 个维度一一对应，第 7 维压缩只用表层判断表与提示词译文 |
+| 一句话结论 + 图 + 源码 + 源码入口 | 每维开头都有，源码入口带行号 |
+| 表层流程用 `.flw` / 多角色时序用 `.seq` | 各节开头的阶段条、工具调用与事件时序图 |
+| 主线 + 支线代码卡可 Tab 切换 | 第 1 维的 `.spine`（主循环 + 压缩、工具等支线） |
+| 提示词 / 压缩 / 日志 / 沙盘专题 | 提示词译文、压缩判断表与 prompt、日志目录与转换沙盒、Code Mode 说明、运行时沙盘 |
+| 源码快照可回查 | `src/pi/` + 177 处 `a.srclink` |
+
+---
+
 ## 后续案例
 
-- `demo/excalidraw-source-map/<案例名>/`：pi、opencode 等 harness 的图集后续按同样结构放进来。
+- `demo/excalidraw-source-map/<案例名>/`：opencode 等 harness 的图集后续按同样结构放进来。

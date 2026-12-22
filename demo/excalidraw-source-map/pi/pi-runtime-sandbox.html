@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pi 运行时沙盘</title>
+<!--
+  场景推演模板：同一份数据结构，在 N 个时刻各拍一张照。
+  页面由 scripts/build_scene.py 从 JSON 生成，不要手改下面的 SCENARIOS。
+
+  版式固定三栏，左中右各答一问：
+    左「产品视角」  读者/用户此刻看到什么（窗口、气泡、工具卡）
+    中「源码与阐述」这一步真正执行的那几行 + 它为什么这么写
+    右「数据结构」  同一棵树跨步只改字段，黄底 = 本步变了
+
+  顶栏在最上面（sticky 由整页不滚动保证），控制条紧随其后。
+  这一步要有回头路：顶栏常驻「← 返回图集」，最后一帧底栏再给一次。
+  href 与文字来自 JSON 根上的 back.href / back.label。
+-->
+<style>
+  :root{
+    --red:#e03131; --blue:#1971c2; --ink:#1f2329; --body:#3b4048; --muted:#646a73;
+    --line:#e5e6eb; --bg:#f7f8fa; --soft:#fbfcfd;
+    --green:#0b7a4b; --amber:#b8821a;
+    --chg:#FFF3CC; --chg-b:#d9a94e; --add:#E3F3E8; --add-b:#4c9a6a; --del:#FBE9E9; --del-b:#c05252;
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+       display:flex;flex-direction:column;height:100vh;overflow:hidden;font-size:13px}
+
+  /* ── 顶栏：整页第一块，永远在最上面 ── */
+  .scn-top{flex:none;background:#fff;border-bottom:1px solid var(--line);padding:10px 18px 8px}
+  .scn-top .tl{display:flex;align-items:baseline;gap:11px;flex-wrap:wrap}
+  .scn-top .k{font-size:11.5px;font-weight:800;color:var(--red);letter-spacing:1.6px}
+  .scn-top h1{margin:0;font-size:16.5px;font-weight:700;letter-spacing:.2px}
+  .scn-top .sd{margin:5px 0 0;font-size:12.4px;color:#4b5158;line-height:1.7;max-width:1240px}
+  .scn-top .sd b{color:var(--ink)}
+  /* 回图集：顶栏常驻，读者任何时候都退得出去 */
+  .scn-back{margin-left:auto;display:inline-flex;align-items:center;gap:5px;flex:none;
+            font-size:12px;padding:4px 10px;border-radius:6px;text-decoration:none;
+            color:var(--body);border:1px solid var(--line);background:#fff}
+  .scn-back:hover{border-color:#c3d6ee;color:var(--blue);background:#f7fbff}
+  .scn-back .ar{color:var(--blue);font-weight:700}
+
+  /* ── 控制条 ── */
+  .hud{flex:none;display:flex;flex-direction:column;gap:7px;padding:8px 18px 7px;
+       background:#fff;border-bottom:1px solid var(--line)}
+  .scens{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .scens .lb{font-size:10.6px;letter-spacing:1.2px;color:#a3abb5;font-weight:700;margin-right:2px}
+  .sc{font-family:var(--sans);font-size:12px;padding:4px 12px;border-radius:20px;cursor:pointer;
+      border:1px solid #dfe3e8;background:#fff;color:#4a5058;display:inline-flex;align-items:center;gap:5px}
+  .sc:hover{border-color:#c3d6ee;color:var(--blue)}
+  .sc.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+  .sc .n{font-family:var(--mono);font-size:10px;opacity:.55}
+  .sc.on .n{opacity:.8}
+  .hud2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .ctl{display:flex;gap:6px}
+  .ctl button{font-family:var(--sans);font-size:12px;padding:4px 10px;border-radius:7px;cursor:pointer;
+              border:1px solid #dfe3e8;background:#fff;color:#2b3038}
+  .ctl button:hover{background:#f2f6fb;border-color:#c3d6ee;color:var(--blue)}
+  .ctl button:disabled{opacity:.4;cursor:not-allowed}
+  .ctl button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+  .ctl button.pri:hover{background:#1560a8;color:#fff}
+  .rail{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+  .rail i{width:21px;height:19px;border-radius:5px;border:1px solid #dfe3e8;background:#fff;
+          font:10.5px/19px var(--mono);text-align:center;color:#98a0aa;cursor:pointer;font-style:normal}
+  .rail i.done{background:#eef4fb;border-color:#cadcef;color:#5c86b3}
+  .rail i.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;
+             box-shadow:0 0 0 3px rgba(25,113,194,.14)}
+  .now{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+
+  /* ── 三栏 ── */
+  .scn-grid{flex:1;min-height:0;display:grid;grid-template-columns:300px 424px minmax(0,1fr);
+            gap:12px;padding:12px 16px 14px;align-items:stretch}
+  .pane{background:#fff;border:1px solid var(--line);border-radius:11px;display:flex;flex-direction:column;
+        min-height:0;overflow:hidden;box-shadow:0 1px 2px rgba(20,30,50,.03)}
+  .pane-h{flex:none;padding:8px 12px;border-bottom:1px solid var(--line);display:flex;
+          align-items:baseline;gap:8px;background:var(--soft);flex-wrap:wrap}
+  .pane-h b{font-size:12.2px}
+  .pane-h span{font-size:11.2px;color:var(--muted)}
+  .pane-b{flex:1;min-height:0;overflow:auto;padding:11px 12px 13px}
+  .pane-f{flex:none;padding:7px 12px;border-top:1px solid var(--line);font-size:11.2px;
+          color:#7b838d;line-height:1.6;background:var(--soft)}
+  .pane-f b{color:#4a5058}
+  .pane-f code{font-family:var(--mono);font-size:10.8px;background:#eef1f5;padding:1px 4px;border-radius:3px}
+
+  /* ── 左：界面 ── */
+  .win{display:flex;flex-direction:column;height:100%;min-height:0}
+  .win-bar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;background:#f4f6f9;
+           border-bottom:1px solid var(--line);font-size:11.3px;color:#4a5058}
+  .dot{width:7px;height:7px;border-radius:50%;background:#d7dbe0;flex:none}
+  .dot.g{background:#4caf6d}
+  .win-bar .sid{margin-left:auto;font-family:var(--mono);font-size:10.2px;color:#9aa2ac}
+  .win-body{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;
+            background:#fbfcfd}
+  .bub{max-width:94%;padding:7px 10px;border-radius:9px;font-size:12.2px;line-height:1.7;
+       word-break:break-word}
+  .bub.u{align-self:flex-end;background:#dceafc;color:#12365e;border-bottom-right-radius:3px}
+  .bub.a{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px}
+  .bub .who{display:block;font-size:10.2px;color:#a3abb5;margin-bottom:2px;letter-spacing:.3px}
+  .caret{display:inline-block;width:6px;height:12px;background:#4a5058;vertical-align:-2px;
+         animation:bl .9s steps(1) infinite}
+  @keyframes bl{50%{opacity:0}}
+  .tcard{align-self:stretch;border:1px solid #dde4ec;border-radius:8px;background:#fff;overflow:hidden;
+         font-family:var(--mono);font-size:11px}
+  .tcard .th{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#f3f7fb;
+             border-bottom:1px solid #e4ebf3;font-size:10.8px;color:#3d566f}
+  .tcard .th .st{margin-left:auto;font-size:10.2px;color:#8b939d}
+  .tcard .th .st.run{color:#b8821a}
+  .tcard .th .st.ok{color:#3f8b5f}
+  .tcard .th .st.err{color:#b04b4b}
+  .tcard .cmd{padding:5px 8px;color:#2b3038;white-space:pre-wrap;word-break:break-all}
+  .tcard .out{padding:5px 8px;border-top:1px dashed #e4ebf3;color:#3f6b4f;white-space:pre-wrap}
+  .empty-chat{margin:auto;text-align:center;font-size:11.8px;line-height:1.85;color:#b3b9c2;
+              border:1px dashed #e0e5ea;border-radius:9px;padding:16px 12px;max-width:230px}
+  .win-in{flex:none;border-top:1px solid var(--line);padding:8px 9px;display:flex;gap:6px;
+          align-items:flex-end;background:#fff}
+  .in-box{flex:1;min-height:32px;border:1px solid #dfe3e8;border-radius:8px;padding:7px 9px;
+          font-size:12.1px;color:#2b3038;line-height:1.5;background:#fcfcfd}
+  .in-box.ph{color:#b3b9c2}
+  .sbtn{width:30px;height:32px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);
+        color:#fff;font-size:13px;flex:none;display:grid;place-items:center}
+  .sbtn.off{background:#e9edf2;border-color:#e0e5ea;color:#b3b9c2}
+  .win-stat{flex:none;display:flex;gap:10px;padding:5px 10px;border-top:1px solid var(--line);
+            font-family:var(--mono);font-size:10.4px;color:#8b939d;background:#fafbfc;flex-wrap:wrap}
+  .win-stat b{font-weight:600;color:#4a5058}
+  .win-stat b.run{color:#b8821a}
+  .win-stat b.idle{color:#8b939d}
+  .win-stat b.ok{color:#3f8b5f}
+
+  /* ── 中：源码与阐述 ── */
+  .sp-head{display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap}
+  .sp-head .n{width:21px;height:21px;border-radius:5px;background:var(--blue);color:#fff;font-size:11px;
+              font-weight:700;display:grid;place-items:center;font-family:var(--mono);flex:none}
+  .sp-head .ttl{font-size:11.8px;font-weight:600;color:#22262c}
+  .sp-head .src{margin-left:auto;font-family:var(--mono);font-size:10.4px;color:#9aa2ac}
+  .step-pane h3{margin:0 0 8px;font-size:14.2px;font-weight:700;line-height:1.5;letter-spacing:.1px}
+  .sec-t{font-size:10.4px;letter-spacing:1.2px;color:#a3abb5;font-weight:700;margin:12px 0 5px;
+         display:flex;align-items:baseline;gap:6px}
+  .sec-t em{font-style:normal;letter-spacing:0;font-weight:400;color:#c2c8d0;font-size:10.2px}
+  pre.scn-code{margin:0;background:#282c34;border-radius:8px;overflow:auto;
+               counter-reset:cln 0;padding:2px 0}
+  pre.scn-code .cl{display:block;counter-increment:cln;padding:1px 12px 1px 40px;position:relative;
+                   font:11.9px/1.75 var(--mono);color:#abb2bf;white-space:pre-wrap;word-break:break-word}
+  pre.scn-code .cl::before{content:counter(cln);position:absolute;left:0;width:29px;text-align:right;
+                           color:#4d5461;font-size:10.2px}
+  pre.scn-code .cl.cm{color:#6a9955}
+  pre.scn-code .cl.hl{background:rgba(97,175,239,.13);box-shadow:inset 2px 0 0 #61afef}
+  .step-pane p.body{margin:0;font-size:12.4px;line-height:1.85;color:var(--body)}
+  .step-pane p.body b{color:var(--ink)}
+  .step-pane p.body code{font-family:var(--mono);font-size:11.4px;background:#f2f4f7;
+                         padding:1px 4px;border-radius:3px}
+  .flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:11.2px}
+  .fl{font-family:var(--mono);font-size:10.9px;padding:2px 7px;border-radius:5px;background:#eef4fb;
+      border:1px solid #d3e2f3;color:#1b5288;white-space:nowrap}
+  .fl.ui{background:#fdf2e6;border-color:#f0dcc0;color:#8a5a1b}
+  .fl.ar{border:0;background:none;color:#b3b9c2;padding:0 1px;font-family:var(--sans)}
+  .chips{display:flex;flex-direction:column;gap:3px}
+  .chip{font-family:var(--mono);font-size:10.9px;padding:3px 7px;border-radius:5px;
+        background:var(--chg);border:1px solid var(--chg-b);color:#6f5312;line-height:1.55}
+  .chip.add{background:var(--add);border-color:#bfe0cb;color:#2c6344}
+  .chip.del{background:var(--del);border-color:#eec4c4;color:#8a3b3b}
+  .chips .none{font-size:11.4px;color:#b3b9c2}
+  .watch{margin-top:11px;border-left:3px solid #cfe0f5;background:#f6f9fd;border-radius:0 7px 7px 0;
+         padding:8px 10px;font-size:11.9px;line-height:1.8;color:#33415a}
+  .watch .wl{display:block;font-size:10.3px;letter-spacing:1.1px;color:#5c86b3;margin-bottom:2px;
+             font-weight:600}
+  .watch code{font-family:var(--mono);font-size:11.2px;background:#e8f0fa;padding:1px 4px;border-radius:3px}
+  .watch b{color:#1b3a5c}
+  .scn-end{display:inline-flex;margin-top:10px;font-size:11.8px;padding:4px 10px;border-radius:6px;
+           background:#eef4fb;border:1px solid #cadcef;color:var(--blue);text-decoration:none}
+  .scn-end:hover{background:#e2edf9;border-color:#a8c6e6}
+
+  /* ── 右：数据结构 ── */
+  .tree-pane .pane-b{padding:5px 4px 10px}
+  .legend{display:flex;gap:10px;font-size:10.8px;color:var(--muted);align-items:center;margin-left:auto}
+  .lg{display:inline-flex;align-items:center;gap:4px}
+  .sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .tn{font-family:var(--mono);font-size:11.6px;line-height:1.62}
+  .tr{display:flex;align-items:baseline;gap:5px;padding:1px 6px 1px calc(4px + var(--d,0) * 14px);
+      border-radius:4px;position:relative}
+  .tr:hover{background:#f4f6f9}
+  .tr .tk{color:#22262c;white-space:nowrap;flex:none;max-width:52%;overflow:hidden;
+          text-overflow:ellipsis;margin-right:3px}
+  .tr .tv{color:#0b6b4f;overflow-wrap:anywhere;min-width:0}
+  .tr .tv.num{color:#185FA5}
+  .tr .tv.str{color:#7a4f8f}
+  .tr .tv.nil{color:#a3abb5}
+  .tr .td{margin-left:auto;font-size:10.3px;color:var(--red);white-space:nowrap;padding-left:5px}
+  .tr.chg{background:var(--chg);box-shadow:inset 2px 0 0 var(--chg-b)}
+  .tr.add{background:var(--add);box-shadow:inset 2px 0 0 var(--add-b)}
+  .tr.del{background:var(--del);box-shadow:inset 2px 0 0 var(--del-b);opacity:.8}
+  .tr.flash{animation:fl .8s ease-out}
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes fl{0%{background:#FFD84D}100%{}}
+  }
+
+  /* ── 窄屏：整页改为可滚，三栏堆叠 ── */
+  @media (max-width:1200px){
+    body{height:auto;overflow:auto}
+    .scn-grid{grid-template-columns:1fr;padding:10px}
+    .pane{max-height:76vh}
+    /* 堆叠后左栏别被输入框和状态条挤没：窗口至少要能看见两条气泡 */
+    .win-pane{min-height:380px}
+    .now{margin-left:0}
+  }
+</style>
+</head>
+<body>
+
+<header class="scn-top">
+  <div class="tl">
+    <span class="k">沙盘</span>
+    <h1 id="scn-h1">pi 运行时沙盘</h1>
+    <a class="scn-back" id="scn-back" href="pi-atlas.html#trace"><span class="ar">←</span><span class="lbl">返回 pi 运行时图集</span></a>
+  </div>
+  <p class="sd" id="scn-sd">三个场景：<b>一条消息走完循环</b> / <b>一次工具调用</b> / <b>一次上下文压缩</b>。每一步都贴着源码行，右树是同一份数据结构在这一刻的值。</p>
+</header>
+
+<div class="hud">
+  <div class="scens" id="scn-tabs"></div>
+  <div class="hud2">
+    <div class="ctl">
+      <button type="button" data-go="-1">◀ 上一步</button>
+      <button type="button" class="pri" data-go="1">下一步 ▶</button>
+      <button type="button" data-go="play">▶ 播放</button>
+      <button type="button" data-go="reset">⟲ 重来</button>
+    </div>
+    <div class="rail" id="scn-rail"></div>
+    <div class="now" id="scn-now"></div>
+  </div>
+</div>
+
+<main class="scn-grid">
+
+  <!-- 左：产品视角 -->
+  <section class="pane win-pane">
+    <div class="pane-h"><b id="ui-title">界面</b><span>你看到的样子</span></div>
+    <div class="pane-b" style="padding:0">
+      <div class="win">
+        <div class="win-bar">
+          <span class="dot g"></span><span class="dot"></span><span class="dot"></span>
+          <span id="ui-app">运行时</span>
+          <span class="sid" id="ui-sid"></span>
+        </div>
+        <div class="win-body" id="chat"></div>
+        <div class="win-in">
+          <div class="in-box" id="draft"></div>
+          <div class="sbtn" id="send">↑</div>
+        </div>
+        <div class="win-stat" id="stat"></div>
+      </div>
+    </div>
+    <div class="pane-f" id="ui-note"></div>
+  </section>
+
+  <!-- 中：源码与阐述 -->
+  <section class="pane step-pane">
+    <div class="pane-h"><b>源码与阐述</b><span>这一步真正执行的那几行，以及为什么这么写</span></div>
+    <div class="pane-b">
+      <div class="sp-head">
+        <span class="n" id="sp-n">1</span>
+        <span class="ttl" id="sp-ttl"></span>
+        <span class="src" id="sp-src"></span>
+      </div>
+      <h3 id="sp-title"></h3>
+
+      <div class="sec-t">源码 <em id="sp-code-cmt"></em></div>
+      <pre class="scn-code" id="scn-code"></pre>
+
+      <div class="sec-t">这段在做什么</div>
+      <p class="body" id="sp-body"></p>
+
+      <div class="sec-t">谁 → 谁</div>
+      <div class="flow" id="sp-flow"></div>
+
+      <div class="sec-t">数据结构的变化</div>
+      <div class="chips" id="sp-delta"></div>
+
+      <div id="sp-watch"></div>
+    </div>
+  </section>
+
+  <!-- 右：数据结构 -->
+  <section class="pane tree-pane">
+    <div class="pane-h">
+      <b>数据结构</b><span>同一棵树 · 跨步只改字段</span>
+      <span class="legend">
+        <span class="lg"><i class="sw" style="background:var(--chg);border:1px solid var(--chg-b)"></i>变了</span>
+        <span class="lg"><i class="sw" style="background:var(--add);border:1px solid var(--add-b)"></i>新增</span>
+        <span class="lg"><i class="sw" style="background:#fff;border:1px solid #dfe3e8"></i>未变</span>
+      </span>
+    </div>
+    <div class="pane-b"><div class="tn" id="scn-tree"></div></div>
+    <div class="pane-f" id="scn-treenote"></div>
+  </section>
+
+</main>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   替换区：build_scene.py 会把下面这一行换成 JSON 数据
+   ═══════════════════════════════════════════════════════════════ */
+/* 真实数据至少三个场景（turn / tool / compact），每条链路一种 kind：
+   只讲一条消息，读者就看不到工具调用与上下文压缩这两个分支。 */
+const SCENARIOS = /* @scene:data */
+[
+  {
+    "id": "turn",
+    "kind": "turn",
+    "tab": "一条消息",
+    "name": "一条消息走完循环",
+    "ui": {
+      "title": "pi 窗口",
+      "app": "pi",
+      "sid": "sess_7f3a",
+      "note": "左栏是产品视角：用户只看见气泡、输入框和底部状态；字段变化全在右树。",
+      "chat": [
+        {
+          "r": "u",
+          "t": "用一句话说明 agent-loop.ts 负责什么"
+        },
+        {
+          "r": "a",
+          "t": "它是 pi 的循环引擎：流式拿模型回复、执行工具调用，再把结果回灌进上下文，直到没有工具调用也没有排队消息。"
+        }
+      ],
+      "stat": [
+        [
+          "activeRun",
+          "{agent.activeRun}"
+        ],
+        [
+          "turn",
+          "{loop.turn}"
+        ],
+        [
+          "messages",
+          "{messages.length}"
+        ]
+      ]
+    },
+    "steps": [
+      {
+        "t": "预检",
+        "title": "input 钩子与模板展开先跑，预检计数 +1",
+        "src": "core/agent-session.ts:2283–2296",
+        "body": "`prompt()` 先把 `_promptPreflightCount++` 占住上下文，再等 `_preparePrompt` 跑完 `input` 钩子、展开 `/skill:` 与模板；期间树导航不能启动。若此刻已在流式，改走 `_queuePrompt`（2367–2383）进 steer / followUp 队列。",
+        "flow": [
+          "AgentSession.prompt",
+          "_preparePrompt",
+          "_runInputHandlers",
+          "expandPromptTemplate"
+        ],
+        "code": [
+          "prepared = await this._preparePrompt(text, options);",
+          "if (!prepared) return;",
+          "if (this.isStreaming) {",
+          "  await this._queuePrompt(prepared.text, prepared.images, options);",
+          "  return;",
+          "}"
+        ],
+        "delta": [
+          [
+            "session.preflightCount",
+            0,
+            1
+          ]
+        ],
+        "snap": {
+          "session": {
+            "preflightCount": 1
+          },
+          "agent": {
+            "activeRun": false,
+            "isStreaming": false
+          },
+          "queue": {
+            "steer": 0,
+            "followUp": 0
+          },
+          "loop": {
+            "turn": 0,
+            "step": 0,
+            "decision": null,
+            "inner": null
+          },
+          "messages": [],
+          "transcriptEntries": []
+        },
+        "watch": "输入框还显示着原话（`ui.draft`），消息还没进 `messages`。",
+        "ui": {
+          "upTo": 0,
+          "draft": "用一句话说明 agent-loop.ts 负责什么"
+        }
+      },
+      {
+        "t": "起跑",
+        "title": "_startRun 标记运行中，再交给 Agent.prompt()",
+        "src": "core/agent-session.ts:2301–2308",
+        "body": "校完模型与鉴权后 `_startRun` 先 emit `before_agent_start`（扩展可在此改提示词或塞消息），再调用 `Agent.prompt()`；同一 tick 只允许一个 run 启动，所以输入框清空。",
+        "flow": [
+          "_startRun",
+          "emitBeforeAgentStart",
+          "Agent.prompt",
+          "runPromptMessages"
+        ],
+        "code": [
+          "await this._startRun({ messageType: \"user\", prompt: prepared.text, images: prepared.images }, () =>",
+          "  preflightResult?.(\"started\"),",
+          ");"
+        ],
+        "delta": [
+          [
+            "session.preflightCount",
+            1,
+            0
+          ],
+          [
+            "agent.activeRun",
+            false,
+            true
+          ],
+          [
+            "agent.isStreaming",
+            false,
+            true
+          ]
+        ],
+        "snap": {
+          "session": {
+            "preflightCount": 0
+          },
+          "agent": {
+            "activeRun": true,
+            "isStreaming": true
+          },
+          "queue": {
+            "steer": 0,
+            "followUp": 0
+          },
+          "loop": {
+            "turn": 0,
+            "step": 0,
+            "decision": null,
+            "inner": null
+          },
+          "messages": [],
+          "transcriptEntries": []
+        },
+        "watch": "`agent.activeRun = true` 之后，再调 `prompt()` 会先被 `_queuePrompt` 接走而不是新开一轮。",
+        "ui": {
+          "upTo": 0,
+          "draft": ""
+        }
+      },
+      {
+        "t": "进循环",
+        "title": "消息进 runLoop：外层 while 第一件事是查 steering 队列",
+        "src": "packages/agent/src/agent.ts:446–460",
+        "body": "`runPromptMessages` 把消息、上下文快照、循环配置、事件处理一起交给 `runAgentLoop`。进 `runLoop` 后先 poll 一次 `getSteeringMessages`，这里为空；`while (true)` 外圈准备接 follow-up，内层处理工具与 steering。",
+        "flow": [
+          "runPromptMessages",
+          "runAgentLoop",
+          "runLoop",
+          "getSteeringMessages"
+        ],
+        "code": [
+          "let pendingMessages: AgentMessage[] = (await config.getSteeringMessages?.()) || [];",
+          "// 外层循环：等 follow-up；内层循环：处理工具与 steering",
+          "while (true) {",
+          "  while (hasMoreToolCalls || pendingMessages.length > 0) {"
+        ],
+        "delta": [
+          [
+            "loop.turn",
+            0,
+            1
+          ],
+          [
+            "loop.step",
+            0,
+            1
+          ]
+        ],
+        "snap": {
+          "session": {
+            "preflightCount": 0
+          },
+          "agent": {
+            "activeRun": false,
+            "isStreaming": false
+          },
+          "queue": {
+            "steer": 0,
+            "followUp": 0
+          },
+          "loop": {
+            "turn": 1,
+            "step": 1,
+            "decision": null,
+            "inner": null
+          },
+          "messages": [],
+          "transcriptEntries": []
+        },
+        "watch": "`loop.turn = 1`：turn 计数在进入内层 while 时加一，不是在收到消息时。",
+        "ui": {
+          "upTo": 0
+        }
+      },
+      {
+        "t": "起圈",
+        "title": "turn_start：消息发 message_start / message_end 并进上下文",
+        "src": "packages/agent/src/agent-loop.ts:185–226",
+        "body": "内层 while 第一次成立。`declareToolChanges` 包装 pendingMessages（用户这条），依次 emit `message_start` / `message_end`；`AgentSession._handleAgentEvent` 在 `message_end` 时把 user 消息 `appendMessage` 进会话树。",
+        "flow": [
+          "runLoop",
+          "emit turn_start",
+          "declareToolChanges",
+          "emit message_end"
+        ],
+        "code": [
+          "for (const message of declareToolChanges(currentContext, [...preparedMessages, ...pendingMessages])) {",
+          "  await emit({ type: \"message_start\", message });",
+          "  await emit({ type: \"message_end\", message });",
+          "}"
+        ],
+        "delta": [
+          [
+            "messages[0]",
+            null,
+            "user"
+          ],
+          [
+            "transcriptEntries[0]",
+            null,
+            "message(user)"
+          ],
+          [
+            "loop.step",
+            1,
+            2
+          ]
+        ],
+        "snap": {
+          "session": {
+            "preflightCount": 0
+          },
+          "agent": {
+            "activeRun": false,
+            "isStreaming": false
+          },
+          "queue": {
+            "steer": 0,
+            "followUp": 0
+          },
+          "loop": {
+            "turn": 1,
+            "step": 2,
+            "decision": null,
+            "inner": null
+          },
+          "messages": [
+            "user"
+          ],
+          "transcriptEntries": [
+            "message(user)"
+          ]
+        },
+        "watch": "同一条消息在两处：`messages` 是给模型的上下文，`transcriptEntries` 是会话文件里的一行。",
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "请求",
+        "title": "prepareRequest 过钩子，随后流式请求模型",
+        "src": "packages/agent/src/agent-loop.ts:228–251",
+        "body": "`prepareRequest` 拿到当前 context（agent-session 在这里做投影、阈值压缩检查）；返回的更新直接替换 `currentContext` 与 config。接着 `streamAssistantResponse` 把 messages、system、tools 发给模型，边收边 emit。",
+        "flow": [
+          "runLoop",
+          "prepareRequest",
+          "streamAssistantResponse",
+          "streamFunction"
+        ],
+        "code": [
+          "const requestUpdate = await config.prepareRequest?.(",
+          "  { context: currentContext, model: config.model, thinkingLevel: config.reasoning ?? \"off\" },",
+          "  signal,",
+          ");",
+          "const message = await streamAssistantResponse(currentContext, config, signal, emit, streamFunction);"
+        ],
+        "delta": [
+          [
+            "loop.step",
+            2,
+            3
+          ]
+        ],
+        "snap": {
+          "session": {
+            "preflightCount": 0
+          },
+          "agent": {
+            "activeRun": false,
+            "isStreaming": false
+          },
+          "queue": {
+            "steer": 0,
+            "followUp": 0
+          },
+          "loop": {
+            "turn": 1,
+            "step": 3,
+            "decision": null,
+            "inner": null
+          },
+          "messages": [
+            "user"
+          ],
+          "transcriptEntries": [
+            "message(user)"
+          ]
+        },
+        "watch": "这一步快照没变：`prepareRequest` 可以改 context，但这次没有改写。",
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "收回复",
+        "title": "流结束：assistant 消息进上下文，只有 text 块",
+        "src": "packages/agent/src/agent-loop.ts:390–479",
+        "body": "`streamAssistantResponse` 把流式增量转成 `message_update` 事件并累积 `partialMessage`；`done` 时用 `finalMessage` 替换占位消息、emit `message_end` 并返回。这条回复没有 toolCall 块。",
+        "flow": [
+          "streamAssistantResponse",
+          "for await response",
+          "finalMessage",
+          "emit message_end"
+        ],
+        "code": [
+          "const finalMessage = await result();",
+          "if (addedPartial) {",
+          "  context.messages[context.messages.length - 1] = finalMessage;",
+          "}",
+          "await emit({ type: \"message_end\", message: finalMessage });"
+        ],
+        "delta": [
+          [
+            "messages[1]",
+            null,
+            "assistant"
+          ],
+          [
+            "loop.step",
+            3,
+            4
+          ]
+        ],
+        "snap": {
+          "session": {
+            "preflightCount": 0
+          },
+          "agent": {
+            "activeRun": false,
+            "isStreaming": false
+          },
+          "queue": {
+            "steer": 0,
+            "followUp": 0
+          },
+          "loop": {
+            "turn": 1,
+            "step": 4,
+            "decision": null,
+            "inner": null
+          },
+          "messages": [
+            "user",
+            "assistant"
+          ],
+          "transcriptEntries": [
+            "message(user)"
+          ]
+        },
+        "watch": "注意 `messages` 已是 2 条，但会话文件还只有 1 行：落盘在下一步。",
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "落盘",
+        "title": "message_end 到 AgentSession：appendMessage 写会话树",
+        "src": "core/agent-session.ts:1267–1288",
+        "body": "`_handleAgentEvent` 收到 `message_end`：custom 消息走 `appendCustomMessageEntry`，user / assistant / toolResult / system 走 `appendMessage`；`entryId` 记回映射表。`turn_end` 时再 flush 文件。",
+        "flow": [
+          "emit message_end",
+          "_handleAgentEvent",
+          "SessionManager.appendMessage",
+          "appendFileSync"
+        ],
+        "code": [
+          "if (event.type === \"message_end\") {",
+          "  entryId = this.sessionManager.appendMessage(event.message);",
+          "  if (entryId) this._entryIdsByMessage.set(event.message, entryId);",
+          "}"
+        ],
+        "delta": [
+          [
+            "transcriptEntries[1]",
+            null,
+            "message(assistant)"
+          ],
+          [
+            "loop.step",
+            4,
+            5
+          ]
+        ],
+        "snap": {
+          "session": {
+            "preflightCount": 0
+          },
+          "agent": {
+            "activeRun": false,
+            "isStreaming": false
+          },
+          "queue": {
+            "steer": 0,
+            "followUp": 0
+          },
+          "loop": {
+            "turn": 1,
+            "step": 5,
+            "decision": null,
+            "inner": null
+          },
+          "messages": [
+            "user",
+            "assistant"
+          ],
+          "transcriptEntries": [
+            "message(user)",
+            "message(assistant)"
+          ]
+        },
+        "watch": "`transcriptEntries` 追平 `messages`：两条模型消息对应两行会话条目。",
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "判工具",
+        "title": "没有 toolCall：finishTurn → turn_end，内层循环退出",
+        "src": "packages/agent/src/agent-loop.ts:268–305",
+        "body": "`toolCalls` 过滤为空（`hasMoreToolCalls = false`），不执行工具。`finishTurn` 钩子返回 undefined，emit `turn_end`；`decision?.action` 不是 `continue`，再 poll 一次 steering 仍为空，内层 while 条件不成立而退出。",
+        "flow": [
+          "runLoop",
+          "toolCalls.filter",
+          "finishTurn",
+          "emit turn_end"
+        ],
+        "code": [
+          "const decision = await config.finishTurn?.(lastCompletedTurn, signal);",
+          "await emit({ type: \"turn_end\", message, toolResults });",
+          "explicitContinuation = decision?.action === \"continue\";",
+          "pendingMessages = (await config.getSteeringMessages?.()) || [];"
+        ],
+        "delta": [
+          [
+            "loop.decision",
+            null,
+            "end"
+          ],
+          [
+            "loop.inner",
+            null,
+            "exited"
+          ],
+          [
+            "loop.step",
+            5,
+            6
+          ]
+        ],
+        "snap": {
+          "session": {
+            "preflightCount": 0
+          },
+          "agent": {
+            "activeRun": false,
+            "isStreaming": false
+          },
+          "queue": {
+            "steer": 0,
+            "followUp": 0
+          },
+          "loop": {
+            "turn": 1,
+            "step": 6,
+            "decision": "end",
+            "inner": "exited"
+          },
+          "messages": [
+            "user",
+            "assistant"
+          ],
+          "transcriptEntries": [
+            "message(user)",
+            "message(assistant)"
+          ]
+        },
+        "watch": "`finishTurn` 没给 decision（快照记作 end）：没有下一轮指令；有工具调用会再转一圈。",
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "收口",
+        "title": "follow-up 为空 → break，emit agent_end",
+        "src": "packages/agent/src/agent-loop.ts:311–329",
+        "body": "外层取 `getFollowUpMessages` 为空、`explicitContinuation` 为假，走到 `break`；329 行 emit `agent_end`。`runWithLifecycle` 随之清掉 `activeRun` / `isStreaming`，`processEvents` 把事件交给 `_handleAgentEvent` 与 `_emitAgentSettled`。",
+        "flow": [
+          "runLoop",
+          "getFollowUpMessages",
+          "emit agent_end",
+          "_emitAgentSettled"
+        ],
+        "code": [
+          "const followUpMessages = (await config.getFollowUpMessages?.()) || [];",
+          "// 没有更多消息，退出外层循环",
+          "break;",
+          "await emit({ type: \"agent_end\", messages: newMessages });"
+        ],
+        "delta": [
+          [
+            "agent.activeRun",
+            true,
+            false
+          ],
+          [
+            "agent.isStreaming",
+            true,
+            false
+          ]
+        ],
+        "snap": {
+          "session": {
+            "preflightCount": 0
+          },
+          "agent": {
+            "activeRun": false,
+            "isStreaming": false
+          },
+          "queue": {
+            "steer": 0,
+            "followUp": 0
+          },
+          "loop": {
+            "turn": 1,
+            "step": 6,
+            "decision": "end",
+            "inner": "exited"
+          },
+          "messages": [
+            "user",
+            "assistant"
+          ],
+          "transcriptEntries": [
+            "message(user)",
+            "message(assistant)"
+          ]
+        },
+        "watch": "结束后 `activeRun` 与 `isStreaming` 都回到 false；左栏多了一句回答，右下状态栏全空。",
+        "ui": {
+          "upTo": 2
+        },
+        "treeNote": "收口后快照里 `messages` 2 条、`transcriptEntries` 2 行，与第 7 步落盘的结论一致。"
+      }
+    ]
+  },
+  {
+    "id": "tool",
+    "kind": "tool",
+    "tab": "一次工具调用",
+    "name": "一次工具调用",
+    "ui": {
+      "title": "pi 窗口",
+      "app": "pi",
+      "sid": "sess_7f3a",
+      "note": "左栏只有气泡与工具卡；串并行、拦截、结算都在右侧数据里。",
+      "chat": [
+        {
+          "r": "u",
+          "t": "数一下 src/core 里有多少个 .ts 文件？"
+        },
+        {
+          "r": "a",
+          "t": "我跑一下命令数数。"
+        },
+        {
+          "r": "tool",
+          "name": "bash",
+          "arg": "ls src/core/**/*.ts | wc -l",
+          "out": "42"
+        },
+        {
+          "r": "a",
+          "t": "一共 42 个 .ts 文件。"
+        }
+      ],
+      "stat": [
+        [
+          "batch",
+          "{batch.mode}"
+        ],
+        [
+          "results",
+          "{batch.results}"
+        ],
+        [
+          "tool",
+          "{tool.phase}"
+        ]
+      ]
+    },
+    "steps": [
+      {
+        "t": "要工具",
+        "title": "assistant 消息带一个 toolCall 块",
+        "src": "packages/agent/src/agent-loop.ts:268–281",
+        "body": "流结束后检查 `message.content`：这次有一个 `type: \"toolCall\"` 的块。`executeToolCalls` 按工具的 `executionMode` 选串行或并行——只有一个 bash 调用，走 `executeToolCallsSequential`。",
+        "flow": [
+          "streamAssistantResponse",
+          "toolCalls.filter",
+          "executeToolCalls",
+          "executeToolCallsSequential"
+        ],
+        "code": [
+          "const toolCalls = message.content.filter((c) => c.type === \"toolCall\");",
+          "hasMoreToolCalls = false;",
+          "if (toolCalls.length > 0) {",
+          "  const executedToolBatch = await executeToolCalls(currentContext, message, config, signal, emit);"
+        ],
+        "delta": [
+          [
+            "messages[1]",
+            null,
+            "assistant(text+toolCall)"
+          ],
+          [
+            "batch.mode",
+            "idle",
+            "sequential"
+          ],
+          [
+            "tool.phase",
+            "idle",
+            "prepare"
+          ]
+        ],
+        "snap": {
+          "loop": {
+            "turn": 1,
+            "round": 1,
+            "finished": false
+          },
+          "batch": {
+            "mode": "sequential",
+            "results": 0
+          },
+          "tool": {
+            "phase": "prepare",
+            "name": null,
+            "isError": false
+          },
+          "messages": [
+            "user",
+            "assistant(text+toolCall)"
+          ]
+        },
+        "watch": "左栏出现 assistant 的气泡；工具卡还没出现，因为还没走到执行。",
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "备参数",
+        "title": "prepareToolCall：找工具、校参数，再过 beforeToolCall",
+        "src": "packages/agent/src/agent-loop.ts:708–746",
+        "body": "先在 `currentContext.tools` 里 `find` 到 bash；`prepareToolCallArguments` 预处理参数，`validateToolArguments` 按 schema 校验；通过后调 `config.beforeToolCall`——它绑的是 AgentSession 的 `_beforeToolCall`，权限与扩展的 `tool_call` 钩子都在这里。",
+        "flow": [
+          "prepareToolCall",
+          "validateToolArguments",
+          "beforeToolCall",
+          "_beforeToolCall"
+        ],
+        "code": [
+          "const preparedToolCall = prepareToolCallArguments(tool, toolCall);",
+          "const validatedArgs = validateToolArguments(tool, preparedToolCall);",
+          "if (config.beforeToolCall) {",
+          "  const beforeResult = await config.beforeToolCall("
+        ],
+        "delta": [
+          [
+            "tool.name",
+            null,
+            "bash"
+          ],
+          [
+            "tool.phase",
+            "prepare",
+            "before"
+          ]
+        ],
+        "snap": {
+          "loop": {
+            "turn": 1,
+            "round": 1,
+            "finished": false
+          },
+          "batch": {
+            "mode": "sequential",
+            "results": 0
+          },
+          "tool": {
+            "phase": "before",
+            "name": "bash",
+            "isError": false
+          },
+          "messages": [
+            "user",
+            "assistant(text+toolCall)"
+          ]
+        },
+        "watch": "参数不合法或工具不存在会直接生成 `isError` 结果，不会走到 execute。",
+        "ui": {
+          "upTo": 3,
+          "tool": "run"
+        }
+      },
+      {
+        "t": "拦截断",
+        "title": "beforeToolCall 放行：返回 PreparedToolCall",
+        "src": "packages/agent/src/agent-loop.ts:754–771",
+        "body": "钩子可以返回 `{ block: true, reason }`，那样直接造一条 error 结果、不执行工具。这里没有拦截，返回 `{ kind: \"prepared\", toolCall, tool, args }`。",
+        "flow": [
+          "beforeToolCall",
+          "extension tool_call",
+          "kind: prepared",
+          "executePreparedToolCall"
+        ],
+        "code": [
+          "if (beforeResult?.block) {",
+          "  const result = createErrorToolResult(beforeResult.reason || \"Tool execution was blocked\");",
+          "  return { kind: \"immediate\", result, isError: true };",
+          "}",
+          "return { kind: \"prepared\", toolCall, tool, args: validatedArgs };"
+        ],
+        "delta": [
+          [
+            "tool.phase",
+            "before",
+            "execute"
+          ]
+        ],
+        "snap": {
+          "loop": {
+            "turn": 1,
+            "round": 1,
+            "finished": false
+          },
+          "batch": {
+            "mode": "sequential",
+            "results": 0
+          },
+          "tool": {
+            "phase": "execute",
+            "name": "bash",
+            "isError": false
+          },
+          "messages": [
+            "user",
+            "assistant(text+toolCall)"
+          ]
+        },
+        "watch": "`block: true` 也会产生一条 toolResult（isError），模型看得到拒绝原因。",
+        "ui": {
+          "upTo": 3,
+          "tool": "run"
+        }
+      },
+      {
+        "t": "执行",
+        "title": "executePreparedToolCall：调 tool.execute",
+        "src": "packages/agent/src/agent-loop.ts:824–860",
+        "body": "把 id、校验后的参数、AbortSignal、`onUpdate` 传给 `prepared.tool.execute`。bash 在本地起子进程；`onUpdate` 的部分结果变成 `tool_execution_update` 事件。抛异常会被兜成 `isError: true` 的结果。",
+        "flow": [
+          "executePreparedToolCall",
+          "tool.execute",
+          "bash 子进程",
+          "onUpdate"
+        ],
+        "code": [
+          "const result = await prepared.tool.execute(",
+          "  prepared.toolCall.id,",
+          "  prepared.args as never,",
+          "  signal,"
+        ],
+        "delta": [
+          [
+            "tool.phase",
+            "execute",
+            "after"
+          ]
+        ],
+        "snap": {
+          "loop": {
+            "turn": 1,
+            "round": 1,
+            "finished": false
+          },
+          "batch": {
+            "mode": "sequential",
+            "results": 0
+          },
+          "tool": {
+            "phase": "after",
+            "name": "bash",
+            "isError": false
+          },
+          "messages": [
+            "user",
+            "assistant(text+toolCall)"
+          ]
+        },
+        "watch": "工具卡在「运行中」：状态由 `ui.tool` 控制，命令与输出写在场景的 chat 里。",
+        "ui": {
+          "upTo": 3,
+          "tool": "run"
+        }
+      },
+      {
+        "t": "结算",
+        "title": "finalizeExecutedToolCall：afterToolCall 可改内容 / 细节 / 终止位",
+        "src": "packages/agent/src/agent-loop.ts:862–911",
+        "body": "`afterToolCall` 钩子拿到 `result` 与 `isError`，可返回新的 content / details / usage / terminate；钩子自己抛错会被兜成 error 结果。这里没改，原样进入 finalized。",
+        "flow": [
+          "finalizeExecutedToolCall",
+          "afterToolCall",
+          "_afterToolCall",
+          "FinalizedToolCallOutcome"
+        ],
+        "code": [
+          "const afterResult = await config.afterToolCall(",
+          "  { assistantMessage, toolCall: prepared.toolCall, args: prepared.args, result, isError, context: currentContext },",
+          "  signal,",
+          ");"
+        ],
+        "delta": [
+          [
+            "tool.phase",
+            "after",
+            "done"
+          ],
+          [
+            "batch.results",
+            0,
+            1
+          ]
+        ],
+        "snap": {
+          "loop": {
+            "turn": 1,
+            "round": 1,
+            "finished": false
+          },
+          "batch": {
+            "mode": "sequential",
+            "results": 1
+          },
+          "tool": {
+            "phase": "done",
+            "name": "bash",
+            "isError": false
+          },
+          "messages": [
+            "user",
+            "assistant(text+toolCall)"
+          ]
+        },
+        "watch": "左栏工具卡变成「完成」，输出 `42` 出现。",
+        "ui": {
+          "upTo": 3,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "回灌",
+        "title": "emitToolResultMessage：toolResult 进上下文",
+        "src": "packages/agent/src/agent-loop.ts:933–952",
+        "body": "`createToolResultMessage` 生成 `role: \"toolResult\"` 的消息，toolCallId 对回刚才那次调用；随后 emit `message_start` 与 `message_end`，消息进入 `currentContext.messages` 与 `newMessages`，下一圈模型才看得到。",
+        "flow": [
+          "finalizeExecutedToolCall",
+          "createToolResultMessage",
+          "emit message_end",
+          "messages.push"
+        ],
+        "code": [
+          "return {",
+          "  role: \"toolResult\",",
+          "  toolCallId: finalized.toolCall.id,",
+          "  toolName: finalized.toolCall.name,",
+          "  content: finalized.result.content ?? [],",
+          "  isError: finalized.isError,",
+          "};"
+        ],
+        "delta": [
+          [
+            "messages[2]",
+            null,
+            "toolResult(bash)"
+          ]
+        ],
+        "snap": {
+          "loop": {
+            "turn": 1,
+            "round": 1,
+            "finished": false
+          },
+          "batch": {
+            "mode": "sequential",
+            "results": 1
+          },
+          "tool": {
+            "phase": "done",
+            "name": "bash",
+            "isError": false
+          },
+          "messages": [
+            "user",
+            "assistant(text+toolCall)",
+            "toolResult(bash)"
+          ]
+        },
+        "watch": "这一步之后右树 `messages` 才有 toolResult；`isError` 仍是 false。",
+        "ui": {
+          "upTo": 3,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "再转圈",
+        "title": "hasMoreToolCalls 为真 → 内层 while 再转一圈",
+        "src": "packages/agent/src/agent-loop.ts:281–308",
+        "body": "上一圈 `hasMoreToolCalls = !executedToolBatch.terminate` 为真（工具没要求终止）；`finishTurn` 后 poll steering 为空但条件仍成立，回到循环顶部：`prepareRequest` 再发一次请求，这次 messages 里多了 toolResult。",
+        "flow": [
+          "runLoop",
+          "hasMoreToolCalls",
+          "prepareRequest",
+          "streamAssistantResponse"
+        ],
+        "code": [
+          "hasMoreToolCalls = !executedToolBatch.terminate;",
+          "for (const result of toolResults) {",
+          "  currentContext.messages.push(result);",
+          "  newMessages.push(result);",
+          "}"
+        ],
+        "delta": [
+          [
+            "loop.round",
+            1,
+            2
+          ]
+        ],
+        "snap": {
+          "loop": {
+            "turn": 1,
+            "round": 2,
+            "finished": false
+          },
+          "batch": {
+            "mode": "sequential",
+            "results": 1
+          },
+          "tool": {
+            "phase": "done",
+            "name": "bash",
+            "isError": false
+          },
+          "messages": [
+            "user",
+            "assistant(text+toolCall)",
+            "toolResult(bash)"
+          ]
+        },
+        "watch": "`loop.turn` 没变、`round` +1：同一轮内多走了一次模型请求。",
+        "ui": {
+          "upTo": 3,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "收答案",
+        "title": "第二次回复没有 toolCall，直接进上下文",
+        "src": "packages/agent/src/agent-loop.ts:390–479",
+        "body": "模型看到 toolResult 后给出最终回答，这次 content 里只有 text 块。`streamAssistantResponse` 把 `finalMessage` 推入 `context.messages` 并 emit `message_end`。",
+        "flow": [
+          "streamAssistantResponse",
+          "finalMessage",
+          "messages.push",
+          "emit message_end"
+        ],
+        "code": [
+          "const finalMessage = await result();",
+          "context.messages[context.messages.length - 1] = finalMessage;",
+          "await emit({ type: \"message_end\", message: finalMessage });"
+        ],
+        "delta": [
+          [
+            "messages[3]",
+            null,
+            "assistant"
+          ]
+        ],
+        "snap": {
+          "loop": {
+            "turn": 1,
+            "round": 2,
+            "finished": false
+          },
+          "batch": {
+            "mode": "sequential",
+            "results": 1
+          },
+          "tool": {
+            "phase": "done",
+            "name": "bash",
+            "isError": false
+          },
+          "messages": [
+            "user",
+            "assistant(text+toolCall)",
+            "toolResult(bash)",
+            "assistant"
+          ]
+        },
+        "watch": "左栏多出最后一句回答；`messages` 4 条，`tool.phase` 停在 done。",
+        "ui": {
+          "upTo": 4,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "收口",
+        "title": "没有新工具调用 → 内层退出，agent_end",
+        "src": "packages/agent/src/agent-loop.ts:304–329",
+        "body": "`getSteeringMessages` 与 `getFollowUpMessages` 都为空、`explicitContinuation` 为假 → `break`，emit `agent_end`。toolCall、toolResult、两条 assistant 都已在会话树与会话文件里。",
+        "flow": [
+          "runLoop",
+          "getFollowUpMessages",
+          "emit agent_end",
+          "_emitAgentSettled"
+        ],
+        "code": [
+          "// 没有更多消息，退出外层循环",
+          "break;",
+          "}",
+          "await emit({ type: \"agent_end\", messages: newMessages });"
+        ],
+        "delta": [
+          [
+            "loop.finished",
+            false,
+            true
+          ]
+        ],
+        "snap": {
+          "loop": {
+            "turn": 1,
+            "round": 2,
+            "finished": true
+          },
+          "batch": {
+            "mode": "sequential",
+            "results": 1
+          },
+          "tool": {
+            "phase": "done",
+            "name": "bash",
+            "isError": false
+          },
+          "messages": [
+            "user",
+            "assistant(text+toolCall)",
+            "toolResult(bash)",
+            "assistant"
+          ]
+        },
+        "watch": "一整次工具往返：模型请求 2 次、工具执行 1 次、`messages` 从 1 条变 4 条。",
+        "ui": {
+          "upTo": 4,
+          "tool": "ok"
+        }
+      }
+    ]
+  },
+  {
+    "id": "compact",
+    "kind": "compact",
+    "tab": "一次上下文压缩",
+    "name": "一次上下文压缩",
+    "ui": {
+      "title": "pi 窗口",
+      "app": "pi",
+      "sid": "sess_7f3a",
+      "note": "压缩全程界面上什么都没发生：气泡不变，输入框照常；只有底部状态条跟着快照动。",
+      "chat": [
+        {
+          "r": "u",
+          "t": "把 src/core/tools 里每个工具的输入参数和错误处理都讲一遍"
+        },
+        {
+          "r": "a",
+          "t": "（上一轮的长回答，约 9 万 token）"
+        }
+      ],
+      "stat": [
+        [
+          "entries",
+          "{session.entries.length}"
+        ],
+        [
+          "tokens",
+          "{context.tokens}"
+        ],
+        [
+          "phase",
+          "{compaction.phase}"
+        ]
+      ]
+    },
+    "steps": [
+      {
+        "t": "撞阈值",
+        "title": "请求前检查：190000 > 200000 − 16384，超阈值",
+        "src": "core/agent-session.ts:892–901",
+        "body": "`_compactBeforeNextAssistantResponse` 在 `prepareRequest` 前跑：估算当前投影的 token 数，`shouldCompact` 判定 `contextTokens > contextWindow − reserveTokens`（默认 reserveTokens 16384、keepRecentTokens 20000）。超了 → `_runAutoCompaction(\"threshold\", false)`。",
+        "flow": [
+          "_installAgentNextTurnRefresh",
+          "_compactBeforeNextAssistantResponse",
+          "_exceedsCompactionThreshold",
+          "_runAutoCompaction"
+        ],
+        "code": [
+          "const projection = this.sessionManager.buildSessionProjection();",
+          "const model = this.model;",
+          "if (!model || isVirtualModel(model) || !this._exceedsCompactionThreshold(model, projection)) {",
+          "  return { ...context, messages: projection.messages };",
+          "}",
+          "await this._runAutoCompaction(\"threshold\", false);"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "idle",
+            "threshold"
+          ]
+        ],
+        "snap": {
+          "session": {
+            "entries": [
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)"
+            ],
+            "leafId": "e6"
+          },
+          "context": {
+            "tokens": 190000,
+            "window": 200000,
+            "reserve": 16384,
+            "messages": [
+              "user",
+              "assistant",
+              "user",
+              "assistant",
+              "user",
+              "assistant"
+            ]
+          },
+          "compaction": {
+            "phase": "threshold",
+            "cutIndex": null,
+            "summaryTokens": 0
+          }
+        },
+        "watch": "左栏一个字没变：压缩发生在两次请求之间，用户看不到任何提示（除了状态栏 `phase`）。",
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "备切点",
+        "title": "prepareCompaction：算切点，分出被摘要段与保留段",
+        "src": "core/compaction/compaction.ts:861–925",
+        "body": "`prepareCompaction` 先重算投影，再 `findProjectedCutPoint` 从最新往回累加估算 token，到 ≥ keepRecentTokens 停下；切点只落在可切消息上。产出 `firstKeptEntryId`、`messagesToSummarize`、`tokensBefore` 与上一次的 `previousSummary`。",
+        "flow": [
+          "prepareCompaction",
+          "buildSessionProjection",
+          "findProjectedCutPoint",
+          "CompactionPreparation"
+        ],
+        "code": [
+          "const projection = buildSessionProjection(pathEntries);",
+          "const tokensBefore = estimateProjectedContextTokens(projection, pathEntries).tokens;",
+          "const cutPoint = findProjectedCutPoint(projectedEntries, boundaryStart, boundaryEnd, settings.keepRecentTokens);",
+          "const firstKeptEntryId = firstKeptEntry.id;"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "threshold",
+            "prepare"
+          ],
+          [
+            "compaction.cutIndex",
+            null,
+            2
+          ]
+        ],
+        "snap": {
+          "session": {
+            "entries": [
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)"
+            ],
+            "leafId": "e6"
+          },
+          "context": {
+            "tokens": 190000,
+            "window": 200000,
+            "reserve": 16384,
+            "messages": [
+              "user",
+              "assistant",
+              "user",
+              "assistant",
+              "user",
+              "assistant"
+            ]
+          },
+          "compaction": {
+            "phase": "prepare",
+            "cutIndex": 2,
+            "summaryTokens": 0
+          }
+        },
+        "watch": "`cutIndex = 2`：索引 2 之前被摘要，从 `e3` 起原样保留（e3–e6 共 4 条）。",
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "让路",
+        "title": "先问扩展：session_before_compact 可取消或直接给结果",
+        "src": "core/agent-session.ts:3071–3106",
+        "body": "运行器 emit `session_before_compact`：返回 `{ cancel: true }` 直接中止压缩；返回 `{ compaction: {...} }` 就用插件给的摘要（`fromExtension = true`）；两者都没有才走 `_runDefaultCompaction`。",
+        "flow": [
+          "emit session_before_compact",
+          "result?.cancel",
+          "result?.compaction",
+          "_runDefaultCompaction"
+        ],
+        "code": [
+          "if (result?.cancel) {",
+          "  cancelledByExtension = true;",
+          "  throw new Error(\"Compaction cancelled\");",
+          "}",
+          "if (result?.compaction) {",
+          "  extensionCompaction = result.compaction;",
+          "}"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "prepare",
+            "hook"
+          ]
+        ],
+        "snap": {
+          "session": {
+            "entries": [
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)"
+            ],
+            "leafId": "e6"
+          },
+          "context": {
+            "tokens": 190000,
+            "window": 200000,
+            "reserve": 16384,
+            "messages": [
+              "user",
+              "assistant",
+              "user",
+              "assistant",
+              "user",
+              "assistant"
+            ]
+          },
+          "compaction": {
+            "phase": "hook",
+            "cutIndex": 2,
+            "summaryTokens": 0
+          }
+        },
+        "watch": "`custom-compaction.ts` 示例就是在这一步换用别的模型做全量摘要。",
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "摘要",
+        "title": "compact()：用 <conversation> 包好消息，发一次独立请求",
+        "src": "core/compaction/compaction.ts:698–755",
+        "body": "`generateSummaryWithUsage` 把待压消息 `convertToLlm` 后 `serializeConversation`，包进 `<conversation>`；有旧摘要再附 `<previous-summary>`，指令用 `SUMMARIZATION_PROMPT`（再次压缩用 `UPDATE_SUMMARIZATION_PROMPT`）。",
+        "flow": [
+          "_runDefaultCompaction",
+          "compact",
+          "generateSummaryWithUsage",
+          "SUMMARIZATION_PROMPT"
+        ],
+        "code": [
+          "let promptText = `<conversation>\\n${conversationText}\\n</conversation>\\n\\n`;",
+          "if (previousSummary) {",
+          "  promptText += `<previous-summary>\\n${previousSummary}\\n</previous-summary>\\n\\n`;",
+          "}",
+          "promptText += basePrompt;"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "hook",
+            "summarize"
+          ]
+        ],
+        "snap": {
+          "session": {
+            "entries": [
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)"
+            ],
+            "leafId": "e6"
+          },
+          "context": {
+            "tokens": 190000,
+            "window": 200000,
+            "reserve": 16384,
+            "messages": [
+              "user",
+              "assistant",
+              "user",
+              "assistant",
+              "user",
+              "assistant"
+            ]
+          },
+          "compaction": {
+            "phase": "summarize",
+            "cutIndex": 2,
+            "summaryTokens": 0
+          }
+        },
+        "watch": "摘要请求不带工具；模型若硬发 toolCall，会直接抛 `Summarization attempted to call a tool`。",
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "拿摘要",
+        "title": "校验摘要完整、记录用量",
+        "src": "core/compaction/compaction.ts:744–755",
+        "body": "`getSummarizationFailure` 检查是否因为 token 上限被截断（不完整要重试，最多 3 次）；`contentText` 收集文本块作为摘要正文，`response.usage` 随摘要一起返回。",
+        "flow": [
+          "generateSummaryWithUsage",
+          "getSummarizationFailure",
+          "contentText",
+          "usage"
+        ],
+        "code": [
+          "const failure = getSummarizationFailure(response, \"Summarization\");",
+          "if (failure) {",
+          "  throw new Error(failure);",
+          "}",
+          "const textContent = contentText(response.content);",
+          "return { text: textContent, usage: response.usage };"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "summarize",
+            "summarized"
+          ],
+          [
+            "compaction.summaryTokens",
+            0,
+            1800
+          ]
+        ],
+        "snap": {
+          "session": {
+            "entries": [
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)"
+            ],
+            "leafId": "e6"
+          },
+          "context": {
+            "tokens": 190000,
+            "window": 200000,
+            "reserve": 16384,
+            "messages": [
+              "user",
+              "assistant",
+              "user",
+              "assistant",
+              "user",
+              "assistant"
+            ]
+          },
+          "compaction": {
+            "phase": "summarized",
+            "cutIndex": 2,
+            "summaryTokens": 1800
+          }
+        },
+        "watch": "摘要正文约 1800 token；`summaryTokens` 只是观测值，不写进会话文件。",
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "落条目",
+        "title": "appendCompaction：会话文件多一行 compaction 条目",
+        "src": "core/agent-session.ts:3126–3129",
+        "body": "`sessionManager.appendCompaction(summary, firstKeptEntryId, tokensBefore, details, fromExtension, usage)` 把摘要、保留起点、压缩前 token 数写进 append-only 文件；旧条目一条不删，叶节点移到新条目。",
+        "flow": [
+          "appendCompaction",
+          "sessionManager.appendCompaction",
+          "_refreshFinalizedContext",
+          "estimateMessagesTokens"
+        ],
+        "code": [
+          "this.sessionManager.appendCompaction(summary, firstKeptEntryId, tokensBefore, details, fromExtension, usage);",
+          "const newEntries = this.sessionManager.getEntries();",
+          "this._refreshFinalizedContext();"
+        ],
+        "delta": [
+          [
+            "session.entries[6]",
+            null,
+            "compaction"
+          ],
+          [
+            "session.leafId",
+            "e6",
+            "e7"
+          ],
+          [
+            "compaction.phase",
+            "summarized",
+            "persisted"
+          ]
+        ],
+        "snap": {
+          "session": {
+            "entries": [
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "compaction"
+            ],
+            "leafId": "e7"
+          },
+          "context": {
+            "tokens": 190000,
+            "window": 200000,
+            "reserve": 16384,
+            "messages": [
+              "user",
+              "assistant",
+              "user",
+              "assistant",
+              "user",
+              "assistant"
+            ]
+          },
+          "compaction": {
+            "phase": "persisted",
+            "cutIndex": 2,
+            "summaryTokens": 1800
+          }
+        },
+        "watch": "`session.entries` 从 6 行变 7 行，旧 6 行原样还在——压缩是追加，不是删除。",
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "投影",
+        "title": "投影重算：compaction 条目变成最前面的 compactionSummary",
+        "src": "core/agent-session.ts:1054–1060",
+        "body": "`_refreshFinalizedContext` 调 `buildSessionProjection()`：`compaction` 条目投影成一条 `compactionSummary` 消息排最前，其后只留 `firstKeptEntryId` 起的消息；`agent.state.messages` 被整个换掉。",
+        "flow": [
+          "_refreshFinalizedContext",
+          "buildSessionProjection",
+          "agent.state.messages =",
+          "compactionSummary"
+        ],
+        "code": [
+          "const projection = this.sessionManager.buildSessionProjection();",
+          "for (const entry of projection.entries) {",
+          "  for (const message of entry.messages) this._entryIdsByMessage.set(message, entry.sourceEntry.id);",
+          "}",
+          "this.agent.state.messages = projection.messages;"
+        ],
+        "delta": [
+          [
+            "context.messages[0]",
+            "user",
+            "compactionSummary"
+          ],
+          [
+            "context.messages.length",
+            6,
+            5
+          ],
+          [
+            "compaction.phase",
+            "persisted",
+            "projected"
+          ]
+        ],
+        "snap": {
+          "session": {
+            "entries": [
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "compaction"
+            ],
+            "leafId": "e7"
+          },
+          "context": {
+            "tokens": 190000,
+            "window": 200000,
+            "reserve": 16384,
+            "messages": [
+              "compactionSummary",
+              "user",
+              "assistant",
+              "user",
+              "assistant"
+            ]
+          },
+          "compaction": {
+            "phase": "projected",
+            "cutIndex": 2,
+            "summaryTokens": 1800
+          }
+        },
+        "watch": "messages 6 条变 5 条：摘要 1 条 + 保留段 4 条。旧分支里的 toolCall 自然不在投影里，不会出现悬空调用。",
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "重估",
+        "title": "重估 token：降到 48000，低于 183616 的阈值",
+        "src": "core/compaction/compaction.ts:267–270",
+        "body": "`shouldCompact` 再判一次：`48000 > 200000 − 16384` 不成立。摘要请求的用量记在摘要名下，不混进主对话的 usage。",
+        "flow": [
+          "shouldCompact",
+          "estimateProjectedContextTokens",
+          "context.tokens"
+        ],
+        "code": [
+          "export function shouldCompact(contextTokens: number, contextWindow: number, settings: CompactionSettings): boolean {",
+          "  if (!settings.enabled) return false;",
+          "  return contextTokens > contextWindow - settings.reserveTokens;",
+          "}"
+        ],
+        "delta": [
+          [
+            "context.tokens",
+            190000,
+            48000
+          ]
+        ],
+        "snap": {
+          "session": {
+            "entries": [
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "compaction"
+            ],
+            "leafId": "e7"
+          },
+          "context": {
+            "tokens": 48000,
+            "window": 200000,
+            "reserve": 16384,
+            "messages": [
+              "compactionSummary",
+              "user",
+              "assistant",
+              "user",
+              "assistant"
+            ]
+          },
+          "compaction": {
+            "phase": "projected",
+            "cutIndex": 2,
+            "summaryTokens": 1800
+          }
+        },
+        "watch": "会话文件仍是那 7 行，只是投影里只看得到摘要 + 保留段。",
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "续跑",
+        "title": "请求照发：这次带的是新投影",
+        "src": "core/agent-session.ts:892–901",
+        "body": "`_compactBeforeNextAssistantResponse` 返回 `projection.messages`，`prepareRequest` 后的 `streamAssistantResponse` 就用这 5 条消息请求模型。用户那条「把每个工具讲一遍」的请求继续被执行，中间只多了一次摘要。",
+        "flow": [
+          "_compactBeforeNextAssistantResponse",
+          "prepareRequest",
+          "streamAssistantResponse",
+          "compaction.phase = idle"
+        ],
+        "code": [
+          "if (!model || isVirtualModel(model) || !this._exceedsCompactionThreshold(model, projection)) {",
+          "  return { ...context, messages: projection.messages };",
+          "}"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "projected",
+            "idle"
+          ]
+        ],
+        "snap": {
+          "session": {
+            "entries": [
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "message(user)",
+              "message(assistant)",
+              "compaction"
+            ],
+            "leafId": "e7"
+          },
+          "context": {
+            "tokens": 48000,
+            "window": 200000,
+            "reserve": 16384,
+            "messages": [
+              "compactionSummary",
+              "user",
+              "assistant",
+              "user",
+              "assistant"
+            ]
+          },
+          "compaction": {
+            "phase": "idle",
+            "cutIndex": 2,
+            "summaryTokens": 1800
+          }
+        },
+        "watch": "九步走完，左栏对话一条没多；变的只有右树：entries 7 行、tokens 48000、新投影 5 条消息。",
+        "ui": {
+          "upTo": 2
+        },
+        "treeNote": "推演终点与会话日志维一致：多出的那一行是 `type: \"compaction\"`，旧条目全部保留。"
+      }
+    ]
+  }
+];
+
+/* ═══════════════════════════════════════════════════════════════
+   渲染器：从这里往下不用改
+   ═══════════════════════════════════════════════════════════════ */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let si = 0, i = 0, timer = null;
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+
+  const cur = () => SCENARIOS[si];
+  const step = () => cur().steps[i];
+
+  function deltaMap() {
+    const m = new Map();
+    (step().delta || []).forEach((d) => { if (d && d.length === 3) m.set(d[0], { from: d[1], to: d[2] }); });
+    return m;
+  }
+
+  function valClass(v) {
+    if (v === null || v === undefined) return "nil";
+    if (typeof v === "number") return "num";
+    if (typeof v === "string") return "str";
+    return "";
+  }
+
+  function leaf(v) {
+    if (v === null) return "null";
+    if (v === undefined) return "—";
+    if (typeof v === "string") return '"' + v + '"';
+    if (Array.isArray(v)) return "[" + v.length + "]";
+    if (typeof v === "object") return "{…}";
+    return String(v);
+  }
+
+  /* 状态栏用：不加引号，数组给长度，对象给省略号 */
+  function raw(v) {
+    if (v === null || v === undefined) return "—";
+    if (Array.isArray(v)) return v.length + " 项";
+    if (typeof v === "object") return "{…}";
+    return String(v);
+  }
+
+  function getPath(obj, p) {
+    let cur = obj;
+    for (const t of String(p).split(".")) {
+      if (t === "length") return (cur && typeof cur === "object") ? (Array.isArray(cur) ? cur.length : Object.keys(cur).length) : undefined;
+      if (cur === null || cur === undefined || typeof cur !== "object") return undefined;
+      cur = Array.isArray(cur) && /^\d+$/.test(t) ? cur[Number(t)] : cur[t];
+    }
+    return cur;
+  }
+
+  /* 树：父行只标「这是个对象/数组」，子行逐项展开；delta 命中父行或它的 .length 都算命中 */
+  function walk(v, path, d, dm, out) {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      Object.keys(v).forEach((k) => {
+        const p = path ? path + "." + k : k;
+        const child = v[k];
+        const dp = dm.get(p) || dm.get(p + ".length");
+        const isObj = child && typeof child === "object";
+        out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+          + '<span class="tk">' + esc(k) + '</span>'
+          + '<span class="tv' + (Array.isArray(child) ? " num" : (isObj ? "" : " " + valClass(child))) + '">'
+          + esc(isObj ? (Array.isArray(child) ? "[" + child.length + "]" : "{…}") : leaf(child)) + '</span>'
+          + (dp ? '<span class="td">' + esc(leaf(dp.from)) + " → " + esc(leaf(dp.to)) + '</span>' : '')
+          + '</div>');
+        if (isObj) walk(child, p, d + 1, dm, out);
+      });
+      return;
+    }
+    if (Array.isArray(v)) {
+      // 头行已由父级打印，这里只展开元素——否则「[3]」和「3 项」会连着出现两次
+      v.forEach((item, k) => {
+        const p = path + "[" + k + "]";
+        const dp = dm.get(p);
+        if (item && typeof item === "object") {
+          out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+            + '<span class="tk">' + k + '</span><span class="tv">'
+            + (Array.isArray(item) ? "[" + item.length + "]" : "{…}") + '</span></div>');
+          walk(item, p, d + 1, dm, out);
+        } else {
+          out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+            + '<span class="tk">' + k + '</span>'
+            + '<span class="tv ' + valClass(item) + '">' + esc(leaf(item)) + '</span>'
+            + (dp ? '<span class="td">' + esc(leaf(dp.from)) + " → " + esc(leaf(dp.to)) + '</span>' : '')
+            + '</div>');
+        }
+      });
+      return;
+    }
+    out.push('<div class="tr" style="--d:' + d + '"><span class="tk">root</span>'
+      + '<span class="tv ' + valClass(v) + '">' + esc(leaf(v)) + '</span></div>');
+  }
+
+  function treeHtml(obj, dm) {
+    const out = [];
+    if (!obj || typeof obj !== "object") return '<div class="tr"><span class="tv nil">（本帧没有快照）</span></div>';
+    walk(obj, "", 0, dm, out);
+    return out.join("");
+  }
+
+  /* 左栏：聊天记录按 ui.upTo 渐进显隐；工具卡状态取 ui.tool */
+  function chatHtml() {
+    const s = cur(), st = step();
+    const ui = st.ui || {};
+    const all = (s.ui && s.ui.chat) || [];
+    const n = ui.upTo === undefined ? all.length : ui.upTo;
+    const shown = all.slice(0, n);
+    if (!shown.length) {
+      return '<div class="empty-chat">对话还是空的。<br>点「下一步」，看这句话怎么从输入框走到数据结构里。</div>';
+    }
+    return shown.map((m) => {
+      if (m.r === "tool") {
+        const status = ui.tool || "run";
+        const label = { run: "运行中", ok: "完成", err: "失败" }[status] || "运行中";
+        return '<div class="tcard"><div class="th"><span>' + esc(m.name || "tool") + '</span>'
+          + '<span class="st ' + esc(status) + '">' + label + '</span></div>'
+          + '<div class="cmd">' + esc(m.arg || "") + '</div>'
+          + (m.out && status !== "run" ? '<div class="out">' + esc(m.out) + '</div>' : "")
+          + '</div>';
+      }
+      const who = m.r === "u" ? "你" : "assistant";
+      const tail = (m.r === "a" && ui.typing) ? '<span class="caret"></span>' : "";
+      return '<div class="bub ' + esc(m.r) + '"><span class="who">' + who + '</span>'
+        + inline(m.t || "") + tail + '</div>';
+    }).join("");
+  }
+
+  /* 左栏状态条：场景声明 ui.stat = [[标签, "{快照路径}"], …]，值每帧从 snap 现取；
+     没声明就退回 agent.phase / turn / step（运行时常量结构用得上）。 */
+  function statHtml() {
+    const s = cur(), st = step();
+    const ui = s.ui || {}, snap = st.snap || {};
+    let defs = ui.stat;
+    if (!defs) {
+      const a = snap.agent;
+      if (!a) return "";
+      defs = [["phase", "{agent.phase}"], ["turn", "{agent.turn}"], ["step", "{agent.step}"]];
+    }
+    return defs.map((x) => {
+      const v = raw(getPath(snap, String(x[1]).replace(/[{}]/g, "")));
+      const cls = /^(run|running|stream|tool|ok|done|settled|projected)$/i.test(v) ? ' class="run"'
+        : /^(idle|—)$/.test(v) ? ' class="idle"' : "";
+      return '<span>' + esc(x[0]) + ' <b' + cls + '>' + esc(v) + '</b></span>';
+    }).join("");
+  }
+
+  function chipsHtml() {
+    const ds = step().delta || [];
+    if (!ds.length) return '<span class="none">这一步没有任何字段变化</span>';
+    return ds.map((d) => {
+      const from = d[1], to = d[2];
+      const kind = (from === undefined || from === null) ? "add"
+        : (to === undefined || to === null) ? "del" : "";
+      return '<span class="chip ' + kind + '">' + esc(d[0]) + " : " + esc(leaf(from)) + " → "
+        + esc(leaf(to)) + '</span>';
+    }).join("");
+  }
+
+  function render() {
+    const s = cur(), st = step();
+
+    $("scn-h1").textContent = s.name;
+    $("scn-tabs").innerHTML = SCENARIOS.map((x, k) =>
+      '<button type="button" class="sc' + (k === si ? " on" : "") + '" data-s="' + k + '">'
+      + esc(x.tab || x.name) + '<span class="n">' + x.steps.length + '</span></button>').join("");
+
+    $("scn-rail").innerHTML = s.steps.map((x, k) =>
+      '<i class="' + (k < i ? "done" : k === i ? "on" : "") + '" data-i="' + k + '">' + (k + 1) + '</i>').join("");
+    $("scn-now").textContent = "第 " + (i + 1) + " / " + s.steps.length + " 步";
+
+    const ui = s.ui || {};
+    $("ui-title").textContent = ui.title || "界面";
+    $("ui-app").textContent = ui.app || "运行时";
+    $("ui-sid").textContent = ui.sid || "";
+    $("ui-note").innerHTML = inline(ui.note || "");
+    $("chat").innerHTML = chatHtml();
+    // 新气泡追加在底部：跟着滚到底，读者才看得到「刚才多了一句」
+    const box = $("chat");
+    box.scrollTop = box.scrollHeight;
+    $("stat").innerHTML = statHtml();
+
+    const draft = st.ui && st.ui.draft !== undefined ? st.ui.draft : (ui.draft || "");
+    $("draft").textContent = draft || "点「下一步」，看这句话怎么从输入框走到数据结构里";
+    $("draft").className = "in-box" + (draft ? "" : " ph");
+    $("send").className = "sbtn" + (draft ? "" : " off");
+
+    $("sp-n").textContent = i + 1;
+    $("sp-ttl").textContent = st.t || "";
+    $("sp-src").textContent = st.src || "";
+    $("sp-title").textContent = st.title || "";
+    $("sp-body").innerHTML = inline(st.body || "");
+    $("sp-flow").innerHTML = (st.flow || []).map((x, k) =>
+      (k ? '<span class="fl ar">→</span>' : "") + '<span class="fl">' + inline(x) + '</span>').join("");
+    $("sp-delta").innerHTML = chipsHtml();
+    $("sp-watch").innerHTML = st.watch
+      ? '<div class="watch"><span class="wl">观察点</span>' + inline(st.watch) + '</div>' : "";
+
+    const code = st.code || [];
+    $("sp-code-cmt").textContent = code.length ? code.length + " 行" : "本步没有代码";
+    $("scn-code").innerHTML = code.length
+      ? code.map((ln) => {
+        const isCm = /^\s*(\/\/|#)/.test(ln);
+        const isHl = /\[\[hl\]\]/.test(ln);
+        const text = ln.replace(/\[\[hl\]\]/g, "");
+        return '<span class="cl' + (isCm ? " cm" : "") + (isHl ? " hl" : "") + '">' + esc(text) + '</span>';
+      }).join("")
+      : '<span class="cl cm">// 这一步没有可贴的源码行</span>';
+
+    $("scn-tree").innerHTML = treeHtml(st.snap, deltaMap());
+    $("scn-treenote").innerHTML = inline(s.treeNote || "");
+
+    const last = i === s.steps.length - 1;
+    const back = $("scn-back");
+    if (last) {
+      $("sp-delta").innerHTML += '<a class="scn-end" href="' + esc(back.getAttribute("href")) + '">'
+        + "看完了 · " + esc(back.querySelector(".lbl").textContent) + " →</a>";
+    }
+
+    document.querySelectorAll(".ctl button").forEach((b) => {
+      const g = b.dataset.go;
+      if (g === "-1") b.disabled = i === 0;
+      if (g === "1") b.disabled = last;
+    });
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    document.querySelectorAll(".ctl button").forEach((b) => { if (b.dataset.go === "play") b.textContent = "▶ 播放"; });
+  }
+
+  function go(d) {
+    const s = cur();
+    if (d === "reset") { stop(); i = 0; }
+    else if (d === "play") {
+      if (timer) { stop(); return; }
+      document.querySelectorAll(".ctl button").forEach((b) => { if (b.dataset.go === "play") b.textContent = "❚❚ 暂停"; });
+      timer = setInterval(() => {
+        if (i >= s.steps.length - 1) { stop(); return; }
+        i += 1; render();
+      }, 1600);
+      return;
+    } else i = Math.max(0, Math.min(s.steps.length - 1, i + Number(d)));
+    render();
+  }
+
+  document.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-s]");
+    if (tab) { stop(); si = Number(tab.dataset.s); i = 0; render(); return; }
+    const dot = e.target.closest("[data-i]");
+    if (dot) { stop(); i = Number(dot.dataset.i); render(); return; }
+    const btn = e.target.closest("[data-go]");
+    if (btn && !btn.disabled) go(btn.dataset.go);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); stop(); go(1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); stop(); go(-1); }
+    if (e.key === " ") { e.preventDefault(); go("play"); }
+  });
+
+  // 深链：#<场景 id>:<步序号(从 1 起)>
+  function fromHash() {
+    const h = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (!h) return;
+    const [sid, n] = h.split(":");
+    const k = SCENARIOS.findIndex((x) => x.id === sid);
+    if (k >= 0) { si = k; i = Math.max(0, Math.min(SCENARIOS[k].steps.length - 1, (Number(n) || 1) - 1)); }
+  }
+  window.addEventListener("hashchange", () => { stop(); fromHash(); render(); });
+
+  fromHash();
+  render();
+})();
+</script>
+</body>
+</html>
