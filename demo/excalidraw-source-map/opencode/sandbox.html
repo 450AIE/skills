@@ -1,0 +1,2832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>opencode 运行时沙盘</title>
+<!--
+  场景推演模板：同一份数据结构，在 N 个时刻各拍一张照。
+  页面由 scripts/build_scene.py 从 JSON 生成，不要手改下面的 SCENARIOS。
+
+  版式固定三栏，左中右各答一问：
+    左「产品视角」  读者/用户此刻看到什么（窗口、气泡、工具卡）
+    中「源码与阐述」这一步真正执行的那几行 + 它为什么这么写
+    右「数据结构」  同一棵树跨步只改字段，黄底 = 本步变了
+
+  顶栏在最上面（sticky 由整页不滚动保证），控制条紧随其后。
+  这一步要有回头路：顶栏常驻「← 返回图集」，最后一帧底栏再给一次。
+  href 与文字来自 JSON 根上的 back.href / back.label。
+-->
+<style>
+  :root{
+    --red:#e03131; --blue:#1971c2; --ink:#1f2329; --body:#3b4048; --muted:#646a73;
+    --line:#e5e6eb; --bg:#f7f8fa; --soft:#fbfcfd;
+    --green:#0b7a4b; --amber:#b8821a;
+    --chg:#FFF3CC; --chg-b:#d9a94e; --add:#E3F3E8; --add-b:#4c9a6a; --del:#FBE9E9; --del-b:#c05252;
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+       display:flex;flex-direction:column;height:100vh;overflow:hidden;font-size:13px}
+
+  /* ── 顶栏：整页第一块，永远在最上面 ── */
+  .scn-top{flex:none;background:#fff;border-bottom:1px solid var(--line);padding:10px 18px 8px}
+  .scn-top .tl{display:flex;align-items:baseline;gap:11px;flex-wrap:wrap}
+  .scn-top .k{font-size:11.5px;font-weight:800;color:var(--red);letter-spacing:1.6px}
+  .scn-top h1{margin:0;font-size:16.5px;font-weight:700;letter-spacing:.2px}
+  .scn-top .sd{margin:5px 0 0;font-size:12.4px;color:#4b5158;line-height:1.7;max-width:1240px}
+  .scn-top .sd b{color:var(--ink)}
+  /* 回图集：顶栏常驻，读者任何时候都退得出去 */
+  .scn-back{margin-left:auto;display:inline-flex;align-items:center;gap:5px;flex:none;
+            font-size:12px;padding:4px 10px;border-radius:6px;text-decoration:none;
+            color:var(--body);border:1px solid var(--line);background:#fff}
+  .scn-back:hover{border-color:#c3d6ee;color:var(--blue);background:#f7fbff}
+  .scn-back .ar{color:var(--blue);font-weight:700}
+
+  /* ── 控制条 ── */
+  .hud{flex:none;display:flex;flex-direction:column;gap:7px;padding:8px 18px 7px;
+       background:#fff;border-bottom:1px solid var(--line)}
+  .scens{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .scens .lb{font-size:10.6px;letter-spacing:1.2px;color:#a3abb5;font-weight:700;margin-right:2px}
+  .sc{font-family:var(--sans);font-size:12px;padding:4px 12px;border-radius:20px;cursor:pointer;
+      border:1px solid #dfe3e8;background:#fff;color:#4a5058;display:inline-flex;align-items:center;gap:5px}
+  .sc:hover{border-color:#c3d6ee;color:var(--blue)}
+  .sc.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+  .sc .n{font-family:var(--mono);font-size:10px;opacity:.55}
+  .sc.on .n{opacity:.8}
+  .hud2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .ctl{display:flex;gap:6px}
+  .ctl button{font-family:var(--sans);font-size:12px;padding:4px 10px;border-radius:7px;cursor:pointer;
+              border:1px solid #dfe3e8;background:#fff;color:#2b3038}
+  .ctl button:hover{background:#f2f6fb;border-color:#c3d6ee;color:var(--blue)}
+  .ctl button:disabled{opacity:.4;cursor:not-allowed}
+  .ctl button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+  .ctl button.pri:hover{background:#1560a8;color:#fff}
+  .rail{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+  .rail i{width:21px;height:19px;border-radius:5px;border:1px solid #dfe3e8;background:#fff;
+          font:10.5px/19px var(--mono);text-align:center;color:#98a0aa;cursor:pointer;font-style:normal}
+  .rail i.done{background:#eef4fb;border-color:#cadcef;color:#5c86b3}
+  .rail i.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;
+             box-shadow:0 0 0 3px rgba(25,113,194,.14)}
+  .now{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+
+  /* ── 三栏 ── */
+  .scn-grid{flex:1;min-height:0;display:grid;grid-template-columns:300px 424px minmax(0,1fr);
+            gap:12px;padding:12px 16px 14px;align-items:stretch}
+  .pane{background:#fff;border:1px solid var(--line);border-radius:11px;display:flex;flex-direction:column;
+        min-height:0;overflow:hidden;box-shadow:0 1px 2px rgba(20,30,50,.03)}
+  .pane-h{flex:none;padding:8px 12px;border-bottom:1px solid var(--line);display:flex;
+          align-items:baseline;gap:8px;background:var(--soft);flex-wrap:wrap}
+  .pane-h b{font-size:12.2px}
+  .pane-h span{font-size:11.2px;color:var(--muted)}
+  .pane-b{flex:1;min-height:0;overflow:auto;padding:11px 12px 13px}
+  .pane-f{flex:none;padding:7px 12px;border-top:1px solid var(--line);font-size:11.2px;
+          color:#7b838d;line-height:1.6;background:var(--soft)}
+  .pane-f b{color:#4a5058}
+  .pane-f code{font-family:var(--mono);font-size:10.8px;background:#eef1f5;padding:1px 4px;border-radius:3px}
+
+  /* ── 左：界面 ── */
+  .win{display:flex;flex-direction:column;height:100%;min-height:0}
+  .win-bar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;background:#f4f6f9;
+           border-bottom:1px solid var(--line);font-size:11.3px;color:#4a5058}
+  .dot{width:7px;height:7px;border-radius:50%;background:#d7dbe0;flex:none}
+  .dot.g{background:#4caf6d}
+  .win-bar .sid{margin-left:auto;font-family:var(--mono);font-size:10.2px;color:#9aa2ac}
+  .win-body{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;
+            background:#fbfcfd}
+  .bub{max-width:94%;padding:7px 10px;border-radius:9px;font-size:12.2px;line-height:1.7;
+       word-break:break-word}
+  .bub.u{align-self:flex-end;background:#dceafc;color:#12365e;border-bottom-right-radius:3px}
+  .bub.a{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px}
+  .bub .who{display:block;font-size:10.2px;color:#a3abb5;margin-bottom:2px;letter-spacing:.3px}
+  .caret{display:inline-block;width:6px;height:12px;background:#4a5058;vertical-align:-2px;
+         animation:bl .9s steps(1) infinite}
+  @keyframes bl{50%{opacity:0}}
+  .tcard{align-self:stretch;border:1px solid #dde4ec;border-radius:8px;background:#fff;overflow:hidden;
+         font-family:var(--mono);font-size:11px}
+  .tcard .th{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#f3f7fb;
+             border-bottom:1px solid #e4ebf3;font-size:10.8px;color:#3d566f}
+  .tcard .th .st{margin-left:auto;font-size:10.2px;color:#8b939d}
+  .tcard .th .st.run{color:#b8821a}
+  .tcard .th .st.ok{color:#3f8b5f}
+  .tcard .th .st.err{color:#b04b4b}
+  .tcard .cmd{padding:5px 8px;color:#2b3038;white-space:pre-wrap;word-break:break-all}
+  .tcard .out{padding:5px 8px;border-top:1px dashed #e4ebf3;color:#3f6b4f;white-space:pre-wrap}
+  .empty-chat{margin:auto;text-align:center;font-size:11.8px;line-height:1.85;color:#b3b9c2;
+              border:1px dashed #e0e5ea;border-radius:9px;padding:16px 12px;max-width:230px}
+  .win-in{flex:none;border-top:1px solid var(--line);padding:8px 9px;display:flex;gap:6px;
+          align-items:flex-end;background:#fff}
+  .in-box{flex:1;min-height:32px;border:1px solid #dfe3e8;border-radius:8px;padding:7px 9px;
+          font-size:12.1px;color:#2b3038;line-height:1.5;background:#fcfcfd}
+  .in-box.ph{color:#b3b9c2}
+  .sbtn{width:30px;height:32px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);
+        color:#fff;font-size:13px;flex:none;display:grid;place-items:center}
+  .sbtn.off{background:#e9edf2;border-color:#e0e5ea;color:#b3b9c2}
+  .win-stat{flex:none;display:flex;gap:10px;padding:5px 10px;border-top:1px solid var(--line);
+            font-family:var(--mono);font-size:10.4px;color:#8b939d;background:#fafbfc;flex-wrap:wrap}
+  .win-stat b{font-weight:600;color:#4a5058}
+  .win-stat b.run{color:#b8821a}
+  .win-stat b.idle{color:#8b939d}
+  .win-stat b.ok{color:#3f8b5f}
+
+  /* ── 中：源码与阐述 ── */
+  .sp-head{display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap}
+  .sp-head .n{width:21px;height:21px;border-radius:5px;background:var(--blue);color:#fff;font-size:11px;
+              font-weight:700;display:grid;place-items:center;font-family:var(--mono);flex:none}
+  .sp-head .ttl{font-size:11.8px;font-weight:600;color:#22262c}
+  .sp-head .src{margin-left:auto;font-family:var(--mono);font-size:10.4px;color:#9aa2ac}
+  .step-pane h3{margin:0 0 8px;font-size:14.2px;font-weight:700;line-height:1.5;letter-spacing:.1px}
+  .sec-t{font-size:10.4px;letter-spacing:1.2px;color:#a3abb5;font-weight:700;margin:12px 0 5px;
+         display:flex;align-items:baseline;gap:6px}
+  .sec-t em{font-style:normal;letter-spacing:0;font-weight:400;color:#c2c8d0;font-size:10.2px}
+  pre.scn-code{margin:0;background:#282c34;border-radius:8px;overflow:auto;
+               counter-reset:cln 0;padding:2px 0}
+  pre.scn-code .cl{display:block;counter-increment:cln;padding:1px 12px 1px 40px;position:relative;
+                   font:11.9px/1.75 var(--mono);color:#abb2bf;white-space:pre-wrap;word-break:break-word}
+  pre.scn-code .cl::before{content:counter(cln);position:absolute;left:0;width:29px;text-align:right;
+                           color:#4d5461;font-size:10.2px}
+  pre.scn-code .cl.cm{color:#6a9955}
+  pre.scn-code .cl.hl{background:rgba(97,175,239,.13);box-shadow:inset 2px 0 0 #61afef}
+  .step-pane p.body{margin:0;font-size:12.4px;line-height:1.85;color:var(--body)}
+  .step-pane p.body b{color:var(--ink)}
+  .step-pane p.body code{font-family:var(--mono);font-size:11.4px;background:#f2f4f7;
+                         padding:1px 4px;border-radius:3px}
+  .flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:11.2px}
+  .fl{font-family:var(--mono);font-size:10.9px;padding:2px 7px;border-radius:5px;background:#eef4fb;
+      border:1px solid #d3e2f3;color:#1b5288;white-space:nowrap}
+  .fl.ui{background:#fdf2e6;border-color:#f0dcc0;color:#8a5a1b}
+  .fl.ar{border:0;background:none;color:#b3b9c2;padding:0 1px;font-family:var(--sans)}
+  .chips{display:flex;flex-direction:column;gap:3px}
+  .chip{font-family:var(--mono);font-size:10.9px;padding:3px 7px;border-radius:5px;
+        background:var(--chg);border:1px solid var(--chg-b);color:#6f5312;line-height:1.55}
+  .chip.add{background:var(--add);border-color:#bfe0cb;color:#2c6344}
+  .chip.del{background:var(--del);border-color:#eec4c4;color:#8a3b3b}
+  .chips .none{font-size:11.4px;color:#b3b9c2}
+  .watch{margin-top:11px;border-left:3px solid #cfe0f5;background:#f6f9fd;border-radius:0 7px 7px 0;
+         padding:8px 10px;font-size:11.9px;line-height:1.8;color:#33415a}
+  .watch .wl{display:block;font-size:10.3px;letter-spacing:1.1px;color:#5c86b3;margin-bottom:2px;
+             font-weight:600}
+  .watch code{font-family:var(--mono);font-size:11.2px;background:#e8f0fa;padding:1px 4px;border-radius:3px}
+  .watch b{color:#1b3a5c}
+  .scn-end{display:inline-flex;margin-top:10px;font-size:11.8px;padding:4px 10px;border-radius:6px;
+           background:#eef4fb;border:1px solid #cadcef;color:var(--blue);text-decoration:none}
+  .scn-end:hover{background:#e2edf9;border-color:#a8c6e6}
+
+  /* ── 右：数据结构 ── */
+  .tree-pane .pane-b{padding:5px 4px 10px}
+  .legend{display:flex;gap:10px;font-size:10.8px;color:var(--muted);align-items:center;margin-left:auto}
+  .lg{display:inline-flex;align-items:center;gap:4px}
+  .sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .tn{font-family:var(--mono);font-size:11.6px;line-height:1.62}
+  .tr{display:flex;align-items:baseline;gap:5px;padding:1px 6px 1px calc(4px + var(--d,0) * 14px);
+      border-radius:4px;position:relative}
+  .tr:hover{background:#f4f6f9}
+  .tr .tk{color:#22262c;white-space:nowrap;flex:none;max-width:52%;overflow:hidden;
+          text-overflow:ellipsis;margin-right:3px}
+  .tr .tv{color:#0b6b4f;overflow-wrap:anywhere;min-width:0}
+  .tr .tv.num{color:#185FA5}
+  .tr .tv.str{color:#7a4f8f}
+  .tr .tv.nil{color:#a3abb5}
+  .tr .td{margin-left:auto;font-size:10.3px;color:var(--red);white-space:nowrap;padding-left:5px}
+  .tr.chg{background:var(--chg);box-shadow:inset 2px 0 0 var(--chg-b)}
+  .tr.add{background:var(--add);box-shadow:inset 2px 0 0 var(--add-b)}
+  .tr.del{background:var(--del);box-shadow:inset 2px 0 0 var(--del-b);opacity:.8}
+  .tr.flash{animation:fl .8s ease-out}
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes fl{0%{background:#FFD84D}100%{}}
+  }
+
+  /* ── 窄屏：整页改为可滚，三栏堆叠 ── */
+  @media (max-width:1200px){
+    body{height:auto;overflow:auto}
+    .scn-grid{grid-template-columns:1fr;padding:10px}
+    .pane{max-height:76vh}
+    /* 堆叠后左栏别被输入框和状态条挤没：窗口至少要能看见两条气泡 */
+    .win-pane{min-height:380px}
+    .now{margin-left:0}
+  }
+</style>
+</head>
+<body>
+
+<header class="scn-top">
+  <div class="tl">
+    <span class="k">沙盘</span>
+    <h1 id="scn-h1">opencode 运行时沙盘</h1>
+    <a class="scn-back" id="scn-back" href="opencode-harness-atlas.html#trace"><span class="ar">←</span><span class="lbl">返回 opencode harness 图集</span></a>
+  </div>
+  <p class="sd" id="scn-sd">三个场景：一条消息走完循环、一次工具调用过审批、一次上下文压缩换窗口。右栏是同一棵结构树跨步的现场。</p>
+</header>
+
+<div class="hud">
+  <div class="scens" id="scn-tabs"></div>
+  <div class="hud2">
+    <div class="ctl">
+      <button type="button" data-go="-1">◀ 上一步</button>
+      <button type="button" class="pri" data-go="1">下一步 ▶</button>
+      <button type="button" data-go="play">▶ 播放</button>
+      <button type="button" data-go="reset">⟲ 重来</button>
+    </div>
+    <div class="rail" id="scn-rail"></div>
+    <div class="now" id="scn-now"></div>
+  </div>
+</div>
+
+<main class="scn-grid">
+
+  <!-- 左：产品视角 -->
+  <section class="pane win-pane">
+    <div class="pane-h"><b id="ui-title">界面</b><span>你看到的样子</span></div>
+    <div class="pane-b" style="padding:0">
+      <div class="win">
+        <div class="win-bar">
+          <span class="dot g"></span><span class="dot"></span><span class="dot"></span>
+          <span id="ui-app">运行时</span>
+          <span class="sid" id="ui-sid"></span>
+        </div>
+        <div class="win-body" id="chat"></div>
+        <div class="win-in">
+          <div class="in-box" id="draft"></div>
+          <div class="sbtn" id="send">↑</div>
+        </div>
+        <div class="win-stat" id="stat"></div>
+      </div>
+    </div>
+    <div class="pane-f" id="ui-note"></div>
+  </section>
+
+  <!-- 中：源码与阐述 -->
+  <section class="pane step-pane">
+    <div class="pane-h"><b>源码与阐述</b><span>这一步真正执行的那几行，以及为什么这么写</span></div>
+    <div class="pane-b">
+      <div class="sp-head">
+        <span class="n" id="sp-n">1</span>
+        <span class="ttl" id="sp-ttl"></span>
+        <span class="src" id="sp-src"></span>
+      </div>
+      <h3 id="sp-title"></h3>
+
+      <div class="sec-t">源码 <em id="sp-code-cmt"></em></div>
+      <pre class="scn-code" id="scn-code"></pre>
+
+      <div class="sec-t">这段在做什么</div>
+      <p class="body" id="sp-body"></p>
+
+      <div class="sec-t">谁 → 谁</div>
+      <div class="flow" id="sp-flow"></div>
+
+      <div class="sec-t">数据结构的变化</div>
+      <div class="chips" id="sp-delta"></div>
+
+      <div id="sp-watch"></div>
+    </div>
+  </section>
+
+  <!-- 右：数据结构 -->
+  <section class="pane tree-pane">
+    <div class="pane-h">
+      <b>数据结构</b><span>同一棵树 · 跨步只改字段</span>
+      <span class="legend">
+        <span class="lg"><i class="sw" style="background:var(--chg);border:1px solid var(--chg-b)"></i>变了</span>
+        <span class="lg"><i class="sw" style="background:var(--add);border:1px solid var(--add-b)"></i>新增</span>
+        <span class="lg"><i class="sw" style="background:#fff;border:1px solid #dfe3e8"></i>未变</span>
+      </span>
+    </div>
+    <div class="pane-b"><div class="tn" id="scn-tree"></div></div>
+    <div class="pane-f" id="scn-treenote"></div>
+  </section>
+
+</main>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   替换区：build_scene.py 会把下面这一行换成 JSON 数据
+   ═══════════════════════════════════════════════════════════════ */
+/* 真实数据至少三个场景（turn / tool / compact），每条链路一种 kind：
+   只讲一条消息，读者就看不到工具调用与上下文压缩这两个分支。 */
+const SCENARIOS = /* @scene:data */
+[
+  {
+    "id": "turn",
+    "kind": "turn",
+    "tab": "一条消息",
+    "name": "一条消息的旅程",
+    "treeNote": "右树只放驱动执行的字段：会话、日志计数、消息队列、占用标记、边界、执行器位置、逻辑步、上下文估算。",
+    "ui": {
+      "title": "opencode 会话窗口",
+      "app": "opencode",
+      "sid": "ses_7f3a",
+      "note": "左栏只显示用户看得见的气泡；压缩、占用标记这些内部字段只出现在右树。",
+      "chat": [
+        {
+          "r": "u",
+          "t": "这个仓库是做什么的？一句话说清。"
+        },
+        {
+          "r": "a",
+          "t": "opencode 是把模型、工具和权限放在同一份事件日志上跑起来的编码代理。"
+        }
+      ],
+      "stat": [
+        [
+          "事件序号",
+          "{log.seq}"
+        ],
+        [
+          "消息行",
+          "{log.rows}"
+        ],
+        [
+          "逻辑步",
+          "{runner.step}"
+        ]
+      ]
+    },
+    "steps": [
+      {
+        "t": "入队",
+        "title": "消息先进消息队列，随后请求唤醒执行",
+        "src": "session/session.ts:169–203",
+        "body": "`Session.prompt` 先准备消息并写入 `session_inbox`，成功后才会调 `execution.wake`。准入和唤醒分开，是为了让被拒绝或取消的输入不留下半截状态。",
+        "flow": [
+          "Session.prompt()",
+          "admission.reconcile()",
+          "SessionPrompt.prepare()",
+          "admission.admit()",
+          "execution.wake()"
+        ],
+        "code": [
+          "const messageID = input.id ?? SessionMessage.ID.create()",
+          "const item = yield* restore(SessionPrompt.prepare({ session, messageID, input }))",
+          "return yield* admission.admit({ id: messageID, sessionID: session.id, item })",
+          "if (input.resume !== false) yield* execution.wake(sessionID)"
+        ],
+        "delta": [
+          [
+            "log.seq",
+            40,
+            41
+          ],
+          [
+            "log.rows",
+            0,
+            1
+          ],
+          [
+            "inbox.pending",
+            0,
+            1
+          ]
+        ],
+        "watch": "此时消息只是待投递项，还没变成模型可读的边界。",
+        "snap": {
+          "session": {
+            "busy": false,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 41,
+            "rows": 1,
+            "parts": 0
+          },
+          "inbox": {
+            "pending": 1,
+            "delivered": 0
+          },
+          "claim": {
+            "suspended": false
+          },
+          "boundary": {
+            "kind": "empty",
+            "ready": false
+          },
+          "runner": {
+            "position": "idle",
+            "step": 0,
+            "phase": "—"
+          },
+          "step": {
+            "stream": "idle",
+            "outcomes": "—"
+          },
+          "context": {
+            "messages": 0,
+            "estimate": 0,
+            "due": false
+          },
+          "execution": "idle"
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "起跑",
+        "title": "开一次执行，占用标记与开始事件同事务落库",
+        "src": "session/execution.ts:84–91",
+        "body": "协调器为会话起一个执行纤程；`Execution.Started` 的提交钩子里写 `time_suspended`。这个标记是**崩溃恢复**的凭证，不是排他锁。",
+        "flow": [
+          "SessionExecution.wake()",
+          "SessionRunCoordinator.wake()",
+          "start()",
+          "Bus.publish(Execution.Started)",
+          "store.claim()"
+        ],
+        "code": [
+          "const claimOnCommit = (sessionID: SessionSchema.ID) => ({",
+          "  commit: () => store.claim(sessionID),",
+          "})",
+          "// 执行开始事件提交时，占用标记才落库"
+        ],
+        "delta": [
+          [
+            "execution",
+            "idle",
+            "running"
+          ],
+          [
+            "claim.suspended",
+            false,
+            true
+          ],
+          [
+            "runner.position",
+            "idle",
+            "drain"
+          ],
+          [
+            "log.seq",
+            41,
+            42
+          ],
+          [
+            "session.busy",
+            false,
+            true
+          ]
+        ],
+        "watch": "执行开始事件的提交钩子与投影在同一个写事务里，不会出现“事件有了标记没写”。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 42,
+            "rows": 1,
+            "parts": 0
+          },
+          "inbox": {
+            "pending": 1,
+            "delivered": 0
+          },
+          "claim": {
+            "suspended": true
+          },
+          "boundary": {
+            "kind": "empty",
+            "ready": false
+          },
+          "runner": {
+            "position": "drain",
+            "step": 0,
+            "phase": "—"
+          },
+          "step": {
+            "stream": "idle",
+            "outcomes": "—"
+          },
+          "context": {
+            "messages": 0,
+            "estimate": 0,
+            "due": false
+          },
+          "execution": "running"
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "取界",
+        "title": "边界取到用户消息，历史读出一条可运行消息",
+        "src": "session/runner/llm.ts:251–258",
+        "body": "`advanceToStep` 把消息队列里可提升的输入转成边界；`prepareContext` 先等插件激活落定，再选代理与模型、准备指令纪元、加载历史。",
+        "flow": [
+          "SessionRunner.drain()",
+          "advanceToStep()",
+          "prepareContext()",
+          "context.select()",
+          "context.load()"
+        ],
+        "code": [
+          "yield* plugins.awaitActivation",
+          "const selected = yield* context.select(sessionID)",
+          "// 被阻塞的初始指令基线必须让已准入的输入继续挂起等待。",
+          "yield* InstructionState.prepare(db, bus, selected.instructions, sessionID)",
+          "return selected"
+        ],
+        "delta": [
+          [
+            "boundary.kind",
+            "empty",
+            "user"
+          ],
+          [
+            "boundary.ready",
+            false,
+            true
+          ],
+          [
+            "inbox.pending",
+            1,
+            0
+          ],
+          [
+            "inbox.delivered",
+            0,
+            1
+          ],
+          [
+            "runner.step",
+            0,
+            1
+          ],
+          [
+            "runner.phase",
+            "—",
+            "prepare"
+          ],
+          [
+            "context.messages",
+            0,
+            1
+          ]
+        ],
+        "watch": "一个边界只提升一次输入；快照在这一步冻结，之后的中途重载只影响下一个逻辑步。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 42,
+            "rows": 1,
+            "parts": 0
+          },
+          "inbox": {
+            "pending": 0,
+            "delivered": 1
+          },
+          "claim": {
+            "suspended": true
+          },
+          "boundary": {
+            "kind": "user",
+            "ready": true
+          },
+          "runner": {
+            "position": "drain",
+            "step": 1,
+            "phase": "prepare"
+          },
+          "step": {
+            "stream": "idle",
+            "outcomes": "—"
+          },
+          "context": {
+            "messages": 1,
+            "estimate": 0,
+            "due": false
+          },
+          "execution": "running"
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "判压",
+        "title": "估算远低于上限，自动压缩判定放行",
+        "src": "session/runner/llm.ts:300–309",
+        "body": "每步请求前都先估算一次上下文；`compact` 用 `due()` 和上次压缩状态决定跳过还是压缩，再顺手看一眼要不要后台预计算。",
+        "flow": [
+          "runStep()",
+          "SessionCompaction.estimatePrompt()",
+          "compaction.compact({reason:'auto'})",
+          "compaction.precompute()"
+        ],
+        "code": [
+          "const estimate = SessionCompaction.estimatePrompt(loaded)",
+          "const compacted = yield* compaction.compact({ reason: \"auto\", context: loaded, estimate })",
+          "if (compacted.status === \"failed\") return yield* new StepFailedError({ error: compacted.error })",
+          "if (compacted.status === \"completed\") {",
+          "  mediaLimits.clearSession(sessionID)",
+          "  assistantMessageID = SessionMessage.ID.create()"
+        ],
+        "delta": [
+          [
+            "context.estimate",
+            0,
+            1280
+          ],
+          [
+            "runner.phase",
+            "prepare",
+            "request"
+          ]
+        ],
+        "watch": "`compacted.status` 是 `skipped`，所以请求照常组装；`due` 仍是假。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 42,
+            "rows": 1,
+            "parts": 0
+          },
+          "inbox": {
+            "pending": 0,
+            "delivered": 1
+          },
+          "claim": {
+            "suspended": true
+          },
+          "boundary": {
+            "kind": "user",
+            "ready": true
+          },
+          "runner": {
+            "position": "drain",
+            "step": 1,
+            "phase": "request"
+          },
+          "step": {
+            "stream": "idle",
+            "outcomes": "—"
+          },
+          "context": {
+            "messages": 1,
+            "estimate": 1280,
+            "due": false
+          },
+          "execution": "running"
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "请求",
+        "title": "拼好系统消息与用户消息，过上下文钩子后开流",
+        "src": "session/model-request.ts:126–136",
+        "body": "`baseTranscript` 把代理系统提示（或按工具名生成的默认模板）和指令拼接放在最前；消息按存储元数据转成供应商格式，再由 `session.context` 钩子整体改写草稿。",
+        "flow": [
+          "SessionModelRequest.primary()",
+          "baseTranscript()",
+          "hooks.trigger('session','context')",
+          "llm.stream()"
+        ],
+        "code": [
+          "system: [",
+          "  SystemPart.make(",
+          "    input.agent.system",
+          "      ? input.agent.system",
+          "      : SessionSystemPrompt.make(input.tools.definitions.map((tool) => tool.name)),"
+        ],
+        "delta": [
+          [
+            "runner.phase",
+            "request",
+            "stream"
+          ],
+          [
+            "step.stream",
+            "idle",
+            "text"
+          ],
+          [
+            "log.seq",
+            42,
+            43
+          ],
+          [
+            "log.parts",
+            0,
+            1
+          ]
+        ],
+        "watch": "流式文本先作为分片事件发布，消息行要等这一步结算才补全终端状态。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 43,
+            "rows": 1,
+            "parts": 1
+          },
+          "inbox": {
+            "pending": 0,
+            "delivered": 1
+          },
+          "claim": {
+            "suspended": true
+          },
+          "boundary": {
+            "kind": "user",
+            "ready": true
+          },
+          "runner": {
+            "position": "drain",
+            "step": 1,
+            "phase": "stream"
+          },
+          "step": {
+            "stream": "text",
+            "outcomes": "—"
+          },
+          "context": {
+            "messages": 1,
+            "estimate": 1280,
+            "due": false
+          },
+          "execution": "running"
+        },
+        "ui": {
+          "upTo": 1,
+          "typing": true
+        }
+      },
+      {
+        "t": "收口",
+        "title": "回复没有工具调用，这一步以普通结束收口",
+        "src": "session/runner/step.ts:424–435",
+        "body": "流结束后先看演员的结束原因：`stop` 且没有工具调用，也没有待续标记，就归类成 `Completed(needsContinuation=false)`。",
+        "flow": [
+          "providerStream 结束",
+          "record.finish.finish = 'stop'",
+          "Outcome.Completed({needsContinuation:false})"
+        ],
+        "code": [
+          "const needsContinuation = !endsTurn && !input.lastStep && record.needsContinuation",
+          "if (record.finish?.finish === \"length\") return Outcome.OutputLimit({ needsContinuation })",
+          "return Outcome.Completed({ needsContinuation })"
+        ],
+        "delta": [
+          [
+            "step.stream",
+            "text",
+            "done"
+          ],
+          [
+            "step.outcomes",
+            "—",
+            "stop"
+          ],
+          [
+            "log.seq",
+            43,
+            44
+          ],
+          [
+            "log.rows",
+            1,
+            2
+          ],
+          [
+            "context.messages",
+            1,
+            2
+          ]
+        ],
+        "watch": "助手消息行在结束时落地：消息行计数从 1 变 2。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 44,
+            "rows": 2,
+            "parts": 1
+          },
+          "inbox": {
+            "pending": 0,
+            "delivered": 1
+          },
+          "claim": {
+            "suspended": true
+          },
+          "boundary": {
+            "kind": "user",
+            "ready": true
+          },
+          "runner": {
+            "position": "drain",
+            "step": 1,
+            "phase": "stream"
+          },
+          "step": {
+            "stream": "done",
+            "outcomes": "stop"
+          },
+          "context": {
+            "messages": 2,
+            "estimate": 1280,
+            "due": false
+          },
+          "execution": "running"
+        },
+        "ui": {
+          "upTo": 2,
+          "typing": false
+        }
+      },
+      {
+        "t": "判界",
+        "title": "边界没有可提升的消息，drain 返回完成",
+        "src": "session/runner/llm.ts:241–248",
+        "body": "`continuing` 为假时位置记为 `BetweenTurns`；再回到 `advanceToStep`，请求新输入时发现边界为空，直接返回 `Complete`。",
+        "flow": [
+          "advanceToStep()",
+          "inbox 边界：无可提升消息",
+          "DrainResult.Complete",
+          "回到 settled()"
+        ],
+        "code": [
+          "while (true) {",
+          "  const next = yield* advanceToStep()",
+          "  if (next._tag !== \"Ready\") return next",
+          "  const continuing = yield* runStep(next.context, step, input.interruption, input.stopReason)",
+          "  step++",
+          "  at = continuing ? { _tag: \"Continue\", step } : { _tag: \"BetweenTurns\" }"
+        ],
+        "delta": [
+          [
+            "boundary.kind",
+            "user",
+            "empty"
+          ],
+          [
+            "boundary.ready",
+            true,
+            false
+          ],
+          [
+            "runner.position",
+            "drain",
+            "settled"
+          ],
+          [
+            "runner.phase",
+            "stream",
+            "done"
+          ]
+        ],
+        "watch": "收尾不是因为“回复很短”，而是边界真的提不出下一步。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 44,
+            "rows": 2,
+            "parts": 1
+          },
+          "inbox": {
+            "pending": 0,
+            "delivered": 1
+          },
+          "claim": {
+            "suspended": true
+          },
+          "boundary": {
+            "kind": "empty",
+            "ready": false
+          },
+          "runner": {
+            "position": "settled",
+            "step": 1,
+            "phase": "done"
+          },
+          "step": {
+            "stream": "done",
+            "outcomes": "stop"
+          },
+          "context": {
+            "messages": 2,
+            "estimate": 1280,
+            "due": false
+          },
+          "execution": "running"
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "结算",
+        "title": "写成功事件并释放占用标记，会话回到空闲",
+        "src": "session/execution.ts:56–60",
+        "body": "`terminal` 把退出归成成功、中断或失败三选一；正常成功走 `Execution.Succeeded`，它的提交钩子把占用标记清空，会话结局写成成功。",
+        "flow": [
+          "settled(exit)",
+          "terminal(exit, reason)",
+          "publishTerminal()",
+          "Execution.Succeeded",
+          "store.release()"
+        ],
+        "code": [
+          "export function terminal(exit: Exit.Exit<void, SessionRunner.RunError>, reason?: InterruptReason) {",
+          "  if (Exit.isSuccess(exit)) return { type: \"succeeded\" as const }",
+          "  if (Cause.hasInterrupts(exit.cause)) return { type: \"interrupted\" as const, reason: reason ?? \"shutdown\" }",
+          "  return { type: \"failed\" as const, error: toSessionError(Cause.squash(exit.cause)) }",
+          "}"
+        ],
+        "delta": [
+          [
+            "execution",
+            "running",
+            "idle"
+          ],
+          [
+            "claim.suspended",
+            true,
+            false
+          ],
+          [
+            "session.busy",
+            true,
+            false
+          ],
+          [
+            "session.outcome",
+            "—",
+            "succeeded"
+          ],
+          [
+            "log.seq",
+            44,
+            45
+          ],
+          [
+            "runner.position",
+            "settled",
+            "idle"
+          ],
+          [
+            "runner.phase",
+            "done",
+            "—"
+          ]
+        ],
+        "watch": "占用标记回到假、结局写成成功，和日志维里“终端事件释放占用”的结论对得上。",
+        "snap": {
+          "session": {
+            "busy": false,
+            "outcome": "succeeded"
+          },
+          "log": {
+            "seq": 45,
+            "rows": 2,
+            "parts": 1
+          },
+          "inbox": {
+            "pending": 0,
+            "delivered": 1
+          },
+          "claim": {
+            "suspended": false
+          },
+          "boundary": {
+            "kind": "empty",
+            "ready": false
+          },
+          "runner": {
+            "position": "idle",
+            "step": 1,
+            "phase": "—"
+          },
+          "step": {
+            "stream": "done",
+            "outcomes": "stop"
+          },
+          "context": {
+            "messages": 2,
+            "estimate": 1280,
+            "due": false
+          },
+          "execution": "idle"
+        },
+        "ui": {
+          "upTo": 2,
+          "typing": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "tool",
+    "kind": "tool",
+    "tab": "一次工具调用",
+    "name": "一次工具调用的关卡",
+    "treeNote": "右树盯四件事：工具调用状态、审批结论、文件内容、消息列表。每步只有一两个字段变。",
+    "ui": {
+      "title": "opencode 会话窗口",
+      "app": "opencode",
+      "sid": "ses_7f3a",
+      "note": "左栏里用户只看到一句“我来改这一行”、一张工具卡和最后一句交代；审批与钩子只在中栏和右树出现。",
+      "chat": [
+        {
+          "r": "u",
+          "t": "把 README.md 第一段的 “teh” 改成 “the”，只改这一处。"
+        },
+        {
+          "r": "a",
+          "t": "我来改这一行。"
+        },
+        {
+          "r": "tool",
+          "name": "edit",
+          "arg": "README.md · 1 处替换",
+          "out": "已更新 1 行"
+        },
+        {
+          "r": "a",
+          "t": "改好了，只动了这一处。"
+        }
+      ],
+      "stat": [
+        [
+          "事件序号",
+          "{log.seq}"
+        ],
+        [
+          "工具",
+          "{tool.state}"
+        ],
+        [
+          "权限",
+          "{permission.decision}"
+        ]
+      ]
+    },
+    "steps": [
+      {
+        "t": "声明",
+        "title": "模型流里出现工具调用，宿主要自己跑",
+        "src": "session/runner/step.ts:147–160",
+        "body": "流里每个事件先由发布器写事件；只有不是供应商服务端执行的 `tool-call` 才被宿主接管，塞进 `toolRuns` 等派发。",
+        "flow": [
+          "providerStream",
+          "publisher.publish(event)",
+          "过滤 tool-call",
+          "toolRuns.push()"
+        ],
+        "code": [
+          "// 模型流逐事件读回并发布",
+          "if (event.type !== \"tool-call\" || event.providerExecuted) return",
+          "const cancel = makeCancel()",
+          "toolRuns.push({",
+          "  call: event,"
+        ],
+        "delta": [
+          [
+            "tool.call",
+            "—",
+            "call_01"
+          ],
+          [
+            "tool.state",
+            "none",
+            "pending"
+          ],
+          [
+            "step.stream",
+            "idle",
+            "tool-call"
+          ],
+          [
+            "log.toolCalls",
+            0,
+            1
+          ]
+        ],
+        "watch": "工具调用先登记成待派发，还没起纤程、也没碰权限。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 50,
+            "toolCalls": 1,
+            "toolResults": 0
+          },
+          "step": {
+            "n": 1,
+            "stream": "tool-call",
+            "outcomes": "—"
+          },
+          "tool": {
+            "call": "call_01",
+            "name": "edit",
+            "state": "pending",
+            "hook": "none",
+            "permission": "—",
+            "fiber": "none"
+          },
+          "permission": {
+            "decision": "—",
+            "waiting": false,
+            "request": "—"
+          },
+          "loop": {
+            "continues": 0
+          },
+          "file": {
+            "name": "README.md",
+            "content": "teh"
+          },
+          "context": {
+            "messages": 1,
+            "toolResults": 0,
+            "lastResult": "—"
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "派发",
+        "title": "每个工具调用各起一个作用域内纤程",
+        "src": "session/runner/step.ts:162–189",
+        "body": "`executeTool` 包在 `uninterruptibleMask` 里再 `forkScoped`；成功后截断输出并发布结果事件，普通 `Tool.Error` 被捕获成失败结果写回，不往上抛。",
+        "flow": [
+          "executeTool(event, cancel)",
+          "toolOutput.truncate()",
+          "publisher.toolExecution()",
+          "Effect.forkScoped"
+        ],
+        "code": [
+          "fiber: yield* Effect.uninterruptibleMask((restore) =>",
+          "  restore(executeTool(event, cancel)).pipe(",
+          "    Effect.flatMap(toolOutput.truncate),",
+          "    Effect.flatMap((outcome) => publisher.toolExecution(event.id, event.name, outcome)),",
+          "  ).pipe(Effect.forkScoped),"
+        ],
+        "delta": [
+          [
+            "tool.state",
+            "pending",
+            "running"
+          ],
+          [
+            "tool.fiber",
+            "none",
+            "spawned"
+          ],
+          [
+            "log.seq",
+            50,
+            51
+          ]
+        ],
+        "watch": "这一步只派发；权限与执行都在纤程里面发生。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 51,
+            "toolCalls": 1,
+            "toolResults": 0
+          },
+          "step": {
+            "n": 1,
+            "stream": "tool-call",
+            "outcomes": "—"
+          },
+          "tool": {
+            "call": "call_01",
+            "name": "edit",
+            "state": "running",
+            "hook": "none",
+            "permission": "—",
+            "fiber": "spawned"
+          },
+          "permission": {
+            "decision": "—",
+            "waiting": false,
+            "request": "—"
+          },
+          "loop": {
+            "continues": 0
+          },
+          "file": {
+            "name": "README.md",
+            "content": "teh"
+          },
+          "context": {
+            "messages": 1,
+            "toolResults": 0,
+            "lastResult": "—"
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "前置",
+        "title": "前置钩子看过入参，放行原名调用",
+        "src": "tool.ts:259–260, 374–380",
+        "body": "`tool.execute.before` 是唯一可失败的钩子：它能改入参、把调用改名到同一个可达集合里的另一个工具；改名后找不到工具就直接报“不可用”。",
+        "flow": [
+          "Tool.run()",
+          "beforeExecute()",
+          "hooks.trigger('tool','execute.before')",
+          "tools.get(event.tool)"
+        ],
+        "code": [
+          "const beforeExecute = (name: string, info: Tool.Info | undefined, input: unknown, context: Call) =>",
+          "  hooks.trigger(\"tool\", \"execute.before\", hookEvent(name, info, input, context))",
+          "const selected = event.tool === name ? tool : tools.get(event.tool)",
+          "if (!selected) return yield* new Tool.Error({ message: `Tool is not available for this request: ${event.tool}` })"
+        ],
+        "delta": [
+          [
+            "tool.hook",
+            "none",
+            "passed"
+          ]
+        ],
+        "watch": "钩子没改名也没抛错：入参原样进入权限检查。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 51,
+            "toolCalls": 1,
+            "toolResults": 0
+          },
+          "step": {
+            "n": 1,
+            "stream": "tool-call",
+            "outcomes": "—"
+          },
+          "tool": {
+            "call": "call_01",
+            "name": "edit",
+            "state": "running",
+            "hook": "passed",
+            "permission": "—",
+            "fiber": "spawned"
+          },
+          "permission": {
+            "decision": "—",
+            "waiting": false,
+            "request": "—"
+          },
+          "loop": {
+            "continues": 0
+          },
+          "file": {
+            "name": "README.md",
+            "content": "teh"
+          },
+          "context": {
+            "messages": 1,
+            "toolResults": 0,
+            "lastResult": "—"
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "审批",
+        "title": "没有匹配规则，工具挂起等审批",
+        "src": "permission.ts:351–369",
+        "body": "`edit` 叶子工具自己调 `Permission.assert`：求值结果不是拒绝也不是允许时，就建一条审批请求，然后 `Deferred.await` 一直等。",
+        "flow": [
+          "Permission.assert()",
+          "evaluateInput()",
+          "create(request)",
+          "Deferred.await()"
+        ],
+        "code": [
+          "const result = yield* evaluateInput(input)",
+          "if (result.effect === \"deny\") return yield* blocked(input, result)",
+          "if (result.effect === \"allow\") return",
+          "const item = yield* create(request(input, result), input.agent)",
+          "return yield* restore(Deferred.await(item.deferred)).pipe("
+        ],
+        "delta": [
+          [
+            "permission.decision",
+            "—",
+            "ask"
+          ],
+          [
+            "permission.waiting",
+            false,
+            true
+          ],
+          [
+            "permission.request",
+            "—",
+            "req_7c"
+          ],
+          [
+            "tool.permission",
+            "—",
+            "ask"
+          ],
+          [
+            "log.seq",
+            51,
+            52
+          ]
+        ],
+        "watch": "审批请求编号出现在右树；此时工具纤程没结束，只是在等。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 52,
+            "toolCalls": 1,
+            "toolResults": 0
+          },
+          "step": {
+            "n": 1,
+            "stream": "tool-call",
+            "outcomes": "—"
+          },
+          "tool": {
+            "call": "call_01",
+            "name": "edit",
+            "state": "running",
+            "hook": "passed",
+            "permission": "ask",
+            "fiber": "spawned"
+          },
+          "permission": {
+            "decision": "ask",
+            "waiting": true,
+            "request": "req_7c"
+          },
+          "loop": {
+            "continues": 0
+          },
+          "file": {
+            "name": "README.md",
+            "content": "teh"
+          },
+          "context": {
+            "messages": 1,
+            "toolResults": 0,
+            "lastResult": "—"
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "放行",
+        "title": "审批人点了允许，挂起的等待返回",
+        "src": "permission.ts:355–375",
+        "body": "审批界面的回复让等待解除，`assert` 正常返回，工具纤程继续往下走；挂起时登记的待办项在结束时被清掉。",
+        "flow": [
+          "Permission.reply()",
+          "Deferred 完成",
+          "assert 返回",
+          "Tool.run 继续"
+        ],
+        "code": [
+          "if (result.effect === \"allow\") return",
+          "const item = yield* create(request(input, result), input.agent)",
+          "return yield* restore(Deferred.await(item.deferred)).pipe(",
+          "  Effect.ensuring(Effect.sync(() => { pending.delete(item.request.id) })),"
+        ],
+        "delta": [
+          [
+            "permission.decision",
+            "ask",
+            "allow"
+          ],
+          [
+            "permission.waiting",
+            true,
+            false
+          ],
+          [
+            "tool.permission",
+            "ask",
+            "allow"
+          ],
+          [
+            "log.seq",
+            52,
+            53
+          ]
+        ],
+        "watch": "`allow` 是这一次调用的结论；如果选了“总是允许”，还会另存一条项目级规则。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 53,
+            "toolCalls": 1,
+            "toolResults": 0
+          },
+          "step": {
+            "n": 1,
+            "stream": "tool-call",
+            "outcomes": "—"
+          },
+          "tool": {
+            "call": "call_01",
+            "name": "edit",
+            "state": "running",
+            "hook": "passed",
+            "permission": "allow",
+            "fiber": "spawned"
+          },
+          "permission": {
+            "decision": "allow",
+            "waiting": false,
+            "request": "—"
+          },
+          "loop": {
+            "continues": 0
+          },
+          "file": {
+            "name": "README.md",
+            "content": "teh"
+          },
+          "context": {
+            "messages": 1,
+            "toolResults": 0,
+            "lastResult": "—"
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "执行",
+        "title": "工具真正执行，文件内容在这一步改变",
+        "src": "tool.ts:279–304",
+        "body": "`complete` 收下执行结果并触发后置钩子；对 `edit` 而言，写文件发生在工具实现里，这一步结束后磁盘内容已是新值，但结果消息还没进上下文。",
+        "flow": [
+          "Tool.execute()",
+          "edit 写文件",
+          "complete()",
+          "hooks.trigger('tool','execute.after')"
+        ],
+        "code": [
+          "status: \"completed\",",
+          "result: {",
+          "  content: execution.success.content,",
+          "},",
+          "yield* hooks.trigger(\"tool\", \"execute.after\", afterEvent)"
+        ],
+        "delta": [
+          [
+            "file.content",
+            "teh",
+            "the"
+          ],
+          [
+            "log.toolResults",
+            0,
+            1
+          ],
+          [
+            "log.seq",
+            53,
+            54
+          ]
+        ],
+        "watch": "文件已改，但 `context.messages` 与 `context.toolResults` 没变：结果还没变成模型能读到的消息。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 54,
+            "toolCalls": 1,
+            "toolResults": 1
+          },
+          "step": {
+            "n": 1,
+            "stream": "tool-call",
+            "outcomes": "—"
+          },
+          "tool": {
+            "call": "call_01",
+            "name": "edit",
+            "state": "running",
+            "hook": "passed",
+            "permission": "allow",
+            "fiber": "spawned"
+          },
+          "permission": {
+            "decision": "allow",
+            "waiting": false,
+            "request": "—"
+          },
+          "loop": {
+            "continues": 0
+          },
+          "file": {
+            "name": "README.md",
+            "content": "the"
+          },
+          "context": {
+            "messages": 1,
+            "toolResults": 0,
+            "lastResult": "—"
+          }
+        },
+        "ui": {
+          "upTo": 3,
+          "tool": "run"
+        }
+      },
+      {
+        "t": "回灌",
+        "title": "后置钩子收尾，结果消息写进上下文",
+        "src": "tool.ts:298–304",
+        "body": "后置钩子可以改结果内容，随后统一归一化图片；工具纤程随即汇合，结果作为下一条消息进入边界。",
+        "flow": [
+          "hooks.trigger('tool','execute.after')",
+          "normalizeContent()",
+          "normalizeImages()",
+          "publisher.toolExecution()"
+        ],
+        "code": [
+          "yield* hooks.trigger(\"tool\", \"execute.after\", afterEvent)",
+          "const afterContent = yield* normalizeImages(normalizeContent(afterEvent.result.content, afterEvent.result.output))",
+          "return {",
+          "  content: afterContent,"
+        ],
+        "delta": [
+          [
+            "tool.state",
+            "running",
+            "done"
+          ],
+          [
+            "tool.fiber",
+            "spawned",
+            "joined"
+          ],
+          [
+            "step.outcomes",
+            "—",
+            "tool-calls"
+          ],
+          [
+            "context.messages",
+            1,
+            2
+          ],
+          [
+            "context.toolResults",
+            0,
+            1
+          ],
+          [
+            "context.lastResult",
+            "—",
+            "ok"
+          ]
+        ],
+        "watch": "工具卡从运行中变完成；左栏此刻多出工具卡这一条。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 54,
+            "toolCalls": 1,
+            "toolResults": 1
+          },
+          "step": {
+            "n": 1,
+            "stream": "tool-call",
+            "outcomes": "tool-calls"
+          },
+          "tool": {
+            "call": "call_01",
+            "name": "edit",
+            "state": "done",
+            "hook": "passed",
+            "permission": "allow",
+            "fiber": "joined"
+          },
+          "permission": {
+            "decision": "allow",
+            "waiting": false,
+            "request": "—"
+          },
+          "loop": {
+            "continues": 0
+          },
+          "file": {
+            "name": "README.md",
+            "content": "the"
+          },
+          "context": {
+            "messages": 2,
+            "toolResults": 1,
+            "lastResult": "ok"
+          }
+        },
+        "ui": {
+          "upTo": 3,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "续圈",
+        "title": "有工具调用且未触发结束，循环自动再绕一圈",
+        "src": "session/runner/llm.ts:241–247",
+        "body": "`runStep` 返回续跑标志，主循环把位置改成 `Continue` 并步数加一；下一轮 `advanceToStep` 会把工具结果消息提升成新的边界。",
+        "flow": [
+          "SessionStep.attempt() 返回",
+          "Outcome.Completed(needsContinuation=true)",
+          "at = Continue",
+          "advanceToStep()"
+        ],
+        "code": [
+          "const continuing = yield* runStep(next.context, step, input.interruption, input.stopReason)",
+          "step++",
+          "at = continuing ? { _tag: \"Continue\", step } : { _tag: \"BetweenTurns\" }",
+          "// 下一步的边界里已经有工具结果消息"
+        ],
+        "delta": [
+          [
+            "step.n",
+            1,
+            2
+          ],
+          [
+            "step.stream",
+            "tool-call",
+            "idle"
+          ],
+          [
+            "step.outcomes",
+            "tool-calls",
+            "—"
+          ],
+          [
+            "loop.continues",
+            0,
+            1
+          ],
+          [
+            "log.seq",
+            54,
+            55
+          ]
+        ],
+        "watch": "“模型说要调工具”和“结果回到上下文”是两件事：这里才进入第二次模型请求。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 55,
+            "toolCalls": 1,
+            "toolResults": 1
+          },
+          "step": {
+            "n": 2,
+            "stream": "idle",
+            "outcomes": "—"
+          },
+          "tool": {
+            "call": "call_01",
+            "name": "edit",
+            "state": "done",
+            "hook": "passed",
+            "permission": "allow",
+            "fiber": "joined"
+          },
+          "permission": {
+            "decision": "allow",
+            "waiting": false,
+            "request": "—"
+          },
+          "loop": {
+            "continues": 1
+          },
+          "file": {
+            "name": "README.md",
+            "content": "the"
+          },
+          "context": {
+            "messages": 2,
+            "toolResults": 1,
+            "lastResult": "ok"
+          }
+        },
+        "ui": {
+          "upTo": 3,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "终答",
+        "title": "带着工具结果再问模型，这次没有工具调用",
+        "src": "session/runner/step.ts:433–435",
+        "body": "第二个逻辑步的回复只有文本，结束原因是 `stop`；`needsContinuation` 为假，边界没有别的输入可提升。",
+        "flow": [
+          "prepareContext()",
+          "runStep() 第 2 步",
+          "finish = 'stop'",
+          "Outcome.Completed(false)"
+        ],
+        "code": [
+          "const needsContinuation = !endsTurn && !input.lastStep && record.needsContinuation",
+          "if (record.finish?.finish === \"length\") return Outcome.OutputLimit({ needsContinuation })",
+          "return Outcome.Completed({ needsContinuation })"
+        ],
+        "delta": [
+          [
+            "step.stream",
+            "idle",
+            "done"
+          ],
+          [
+            "step.outcomes",
+            "—",
+            "stop"
+          ],
+          [
+            "context.messages",
+            2,
+            3
+          ],
+          [
+            "log.seq",
+            55,
+            56
+          ]
+        ],
+        "watch": "模型这一轮读到了三条消息：用户、助手工具声明、工具结果；现在又追加了终答。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 56,
+            "toolCalls": 1,
+            "toolResults": 1
+          },
+          "step": {
+            "n": 2,
+            "stream": "done",
+            "outcomes": "stop"
+          },
+          "tool": {
+            "call": "call_01",
+            "name": "edit",
+            "state": "done",
+            "hook": "passed",
+            "permission": "allow",
+            "fiber": "joined"
+          },
+          "permission": {
+            "decision": "allow",
+            "waiting": false,
+            "request": "—"
+          },
+          "loop": {
+            "continues": 1
+          },
+          "file": {
+            "name": "README.md",
+            "content": "the"
+          },
+          "context": {
+            "messages": 3,
+            "toolResults": 1,
+            "lastResult": "ok"
+          }
+        },
+        "ui": {
+          "upTo": 4,
+          "tool": "ok"
+        }
+      },
+      {
+        "t": "收尾",
+        "title": "没有下一步：写成功事件释放占用标记，会话空闲",
+        "src": "session/execution.ts:56–60",
+        "body": "边界判空后结算：`terminal` 返回成功，`Execution.Succeeded` 的提交钩子释放占用标记，会话结局写成成功。",
+        "flow": [
+          "advanceToStep() → Complete",
+          "settled(exit)",
+          "terminal()",
+          "Execution.Succeeded"
+        ],
+        "code": [
+          "export function terminal(exit: Exit.Exit<void, SessionRunner.RunError>, reason?: InterruptReason) {",
+          "  if (Exit.isSuccess(exit)) return { type: \"succeeded\" as const }",
+          "  if (Cause.hasInterrupts(exit.cause)) return { type: \"interrupted\" as const, reason: reason ?? \"shutdown\" }",
+          "  return { type: \"failed\" as const, error: toSessionError(Cause.squash(exit.cause)) }",
+          "}"
+        ],
+        "delta": [
+          [
+            "session.busy",
+            true,
+            false
+          ],
+          [
+            "session.outcome",
+            "—",
+            "succeeded"
+          ],
+          [
+            "log.seq",
+            56,
+            57
+          ]
+        ],
+        "watch": "文件改了一处、工具执行一次、多绕了一圈：右树每个数字都能和正文的结论对上。",
+        "snap": {
+          "session": {
+            "busy": false,
+            "outcome": "succeeded"
+          },
+          "log": {
+            "seq": 57,
+            "toolCalls": 1,
+            "toolResults": 1
+          },
+          "step": {
+            "n": 2,
+            "stream": "done",
+            "outcomes": "stop"
+          },
+          "tool": {
+            "call": "call_01",
+            "name": "edit",
+            "state": "done",
+            "hook": "passed",
+            "permission": "allow",
+            "fiber": "joined"
+          },
+          "permission": {
+            "decision": "allow",
+            "waiting": false,
+            "request": "—"
+          },
+          "loop": {
+            "continues": 1
+          },
+          "file": {
+            "name": "README.md",
+            "content": "the"
+          },
+          "context": {
+            "messages": 3,
+            "toolResults": 1,
+            "lastResult": "ok"
+          }
+        },
+        "ui": {
+          "upTo": 4,
+          "tool": "ok"
+        }
+      }
+    ]
+  },
+  {
+    "id": "compact",
+    "kind": "compact",
+    "tab": "一次上下文压缩",
+    "name": "一次上下文压缩：换窗口不删旧消息",
+    "treeNote": "右树盯日志的窗口行数与估算值：磁盘消息行只增不减，窗口在压缩后收缩。",
+    "ui": {
+      "title": "opencode 会话窗口",
+      "app": "opencode",
+      "sid": "ses_7f3a",
+      "note": "压缩是静默的：左栏只看到用户追问和最后交代，中间步骤界面几乎不动。",
+      "chat": [
+        {
+          "r": "u",
+          "t": "继续把剩下的测试补完。"
+        },
+        {
+          "r": "a",
+          "t": "先跑失败用例，再补断言。"
+        },
+        {
+          "r": "u",
+          "t": "现在跑到哪了？"
+        },
+        {
+          "r": "a",
+          "t": "已补完剩余 3 个测试，全部通过。"
+        }
+      ],
+      "stat": [
+        [
+          "事件序号",
+          "{log.seq}"
+        ],
+        [
+          "窗口消息",
+          "{log.window}"
+        ],
+        [
+          "待压缩",
+          "{context.due}"
+        ]
+      ]
+    },
+    "steps": [
+      {
+        "t": "估算",
+        "title": "这一步估算超了上限，自动压缩判定成立",
+        "src": "session/runner/llm.ts:300–302",
+        "body": "`runStep` 开头算 `estimatePrompt`，再把估算交给 `compaction.compact`。估算 171000 超过上限 168000，`due` 变成真。",
+        "flow": [
+          "runStep()",
+          "estimatePrompt(loaded)",
+          "compaction.compact({reason:'auto'})",
+          "due()"
+        ],
+        "code": [
+          "const estimate = SessionCompaction.estimatePrompt(loaded)",
+          "const compacted = yield* compaction.compact({ reason: \"auto\", context: loaded, estimate })",
+          "if (compacted.status === \"failed\") return yield* new StepFailedError({ error: compacted.error })"
+        ],
+        "delta": [
+          [
+            "context.estimate",
+            120000,
+            171000
+          ],
+          [
+            "context.due",
+            false,
+            true
+          ]
+        ],
+        "watch": "上限 168000 来自模型窗口减去缓冲；估算用的是上一轮实测用量加增量估算。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 120,
+            "messages": 46,
+            "window": 46
+          },
+          "context": {
+            "estimate": 171000,
+            "ceiling": 168000,
+            "budget": 0,
+            "due": true,
+            "keepID": "—"
+          },
+          "compaction": {
+            "phase": "idle",
+            "reason": "—",
+            "tail": 0,
+            "result": "—"
+          },
+          "step": {
+            "n": 14,
+            "stream": "idle",
+            "outcomes": "—"
+          }
+        },
+        "ui": {
+          "upTo": 3
+        }
+      },
+      {
+        "t": "选模",
+        "title": "选压缩专用模型，算出这次的预算上限",
+        "src": "session/compaction.ts:284–305",
+        "body": "先找代理 `compaction` 的模型，找不到就沿用会话模型；再按窗口与缓冲算出上限，作为摘要请求的预算目标。",
+        "flow": [
+          "SessionCompaction.compact()",
+          "selectModel()",
+          "calculateCeiling()",
+          "cap = 142800"
+        ],
+        "code": [
+          "const agent = native ? undefined : yield* agents.get(Agent.ID.make(\"compaction\"))",
+          "const model =",
+          "  (agent?.model && (yield* models.resolve({ ...context.session, model: agent.model }, catalog.available, {",
+          "    kind: \"compaction\", agent: agent.id,",
+          "  }).pipe(Effect.orElseSucceed(() => undefined)))) ?? context.model",
+          "const ceiling = calculateCeiling(model.limit, buffer)"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "idle",
+            "select"
+          ],
+          [
+            "compaction.reason",
+            "—",
+            "auto"
+          ],
+          [
+            "context.budget",
+            0,
+            142800
+          ],
+          [
+            "log.seq",
+            120,
+            121
+          ]
+        ],
+        "watch": "预算 142800 是上限 168000 乘第一档收缩系数 0.85，给摘要输出留余量。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 121,
+            "messages": 46,
+            "window": 46
+          },
+          "context": {
+            "estimate": 171000,
+            "ceiling": 168000,
+            "budget": 142800,
+            "due": true,
+            "keepID": "—"
+          },
+          "compaction": {
+            "phase": "select",
+            "reason": "auto",
+            "tail": 0,
+            "result": "—"
+          },
+          "step": {
+            "n": 14,
+            "stream": "idle",
+            "outcomes": "—"
+          }
+        },
+        "ui": {
+          "upTo": 3
+        }
+      },
+      {
+        "t": "选段",
+        "title": "切出最新一段作尾部，旧轮次降级后交给摘要",
+        "src": "session/compaction.ts:505–510",
+        "body": "`splitConversation` 按预算留最新一段（这里 12 条），其前的轮次交给 `flattenAndDropOldest` 逐级降级；拆不动就直接返回“无需压缩”。",
+        "flow": [
+          "summarize()",
+          "splitConversation(messages, keep)",
+          "flattenAndDropOldest()",
+          "keepID = split.keepID"
+        ],
+        "code": [
+          "const context = trigger.context",
+          "const messages = background?.messages ?? context.messages",
+          "const split = splitConversation(messages, keep)",
+          "if (split === undefined) return yield* Effect.fail(NOTHING_TO_COMPACT)",
+          "const keepID = background ? undefined : split.keepID"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "select",
+            "split"
+          ],
+          [
+            "compaction.tail",
+            0,
+            12
+          ],
+          [
+            "context.keepID",
+            "—",
+            "msg_88b1"
+          ],
+          [
+            "log.seq",
+            121,
+            122
+          ]
+        ],
+        "watch": "右树 `keepID` 只是引用：摘要消息记下边界，保留下来的尾部消息仍按原样发给模型。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 122,
+            "messages": 46,
+            "window": 46
+          },
+          "context": {
+            "estimate": 171000,
+            "ceiling": 168000,
+            "budget": 142800,
+            "due": true,
+            "keepID": "msg_88b1"
+          },
+          "compaction": {
+            "phase": "split",
+            "reason": "auto",
+            "tail": 12,
+            "result": "—"
+          },
+          "step": {
+            "n": 14,
+            "stream": "idle",
+            "outcomes": "—"
+          }
+        },
+        "ui": {
+          "upTo": 3
+        }
+      },
+      {
+        "t": "摘要",
+        "title": "另起一次模型调用，把摘要模板追加在对话末尾",
+        "src": "session/compaction.ts:529–535",
+        "body": "摘要不是改写原消息，而是一次独立请求：把精简后的旧对话连同固定标题的摘要模板一起发出去，输出上限按预算裁好。",
+        "flow": [
+          "buildPrompt()",
+          "prepare()",
+          "fitOutput()",
+          "Message.user(prompt)"
+        ],
+        "code": [
+          "const send = (request: LLMRequest, size?: Estimate) =>",
+          "  Effect.gen(function* () {",
+          "    const prompted = fitOutput(",
+          "      { ...request, messages: [...request.messages, Message.user(prompt)] },",
+          "      context.model.limit,"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "split",
+            "summary"
+          ],
+          [
+            "log.seq",
+            122,
+            123
+          ]
+        ],
+        "watch": "这次请求的流式片段只走易失增量事件，不落消息表。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 123,
+            "messages": 46,
+            "window": 46
+          },
+          "context": {
+            "estimate": 171000,
+            "ceiling": 168000,
+            "budget": 142800,
+            "due": true,
+            "keepID": "msg_88b1"
+          },
+          "compaction": {
+            "phase": "summary",
+            "reason": "auto",
+            "tail": 12,
+            "result": "—"
+          },
+          "step": {
+            "n": 14,
+            "stream": "idle",
+            "outcomes": "—"
+          }
+        },
+        "ui": {
+          "upTo": 3
+        }
+      },
+      {
+        "t": "校验",
+        "title": "摘要回复含齐模板标题，一次通过",
+        "src": "session/compaction.ts:518–519, 527–528",
+        "body": "摘要输出要包含模板里的各级标题；没填满模板只会收到一次提醒（`NUDGE`）再试，仍不合格才算失败。",
+        "flow": [
+          "filled(text)",
+          "headings 检查",
+          "跳过 NUDGE",
+          "进入 deliver()"
+        ],
+        "code": [
+          "const headings = SUMMARY_TEMPLATE.split(\"\\n\").filter((line) => line.startsWith(\"##\"))",
+          "const filled = (text: string) => text.split(\"\\n\").some((line) => headings.includes(line.trim()))",
+          "// 回复忽略模板时只提醒一次，再不合格就算失败"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "summary",
+            "validate"
+          ],
+          [
+            "compaction.result",
+            "—",
+            "ok"
+          ],
+          [
+            "log.seq",
+            123,
+            124
+          ]
+        ],
+        "watch": "校验通过，摘要文本还没写进日志；接下来才发布写回事件。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 124,
+            "messages": 46,
+            "window": 46
+          },
+          "context": {
+            "estimate": 171000,
+            "ceiling": 168000,
+            "budget": 142800,
+            "due": true,
+            "keepID": "msg_88b1"
+          },
+          "compaction": {
+            "phase": "validate",
+            "reason": "auto",
+            "tail": 12,
+            "result": "ok"
+          },
+          "step": {
+            "n": 14,
+            "stream": "idle",
+            "outcomes": "—"
+          }
+        },
+        "ui": {
+          "upTo": 3
+        }
+      },
+      {
+        "t": "写回",
+        "title": "发布压缩结束事件，投影成一条压缩消息",
+        "src": "session/compaction.ts:977–989",
+        "body": "`deliver` 发布 `Compaction.Ended` 并带上摘要文本、模型与用量；投影更新消息表，把压缩消息标为终态并推进指令纪元。",
+        "flow": [
+          "deliver()",
+          "Bus.publish(Compaction.Ended)",
+          "projectSession()",
+          "InstructionState.advanceEpoch()"
+        ],
+        "code": [
+          "yield* bus.publish(",
+          "  SessionEvent.Compaction.Ended,",
+          "  { sessionID, reason, model: context.model.ref, credentialID: context.model.credentialID,",
+          "    native: outcome.native, text: outcome.text, ...usage },",
+          "  { metadata },",
+          ")"
+        ],
+        "delta": [
+          [
+            "compaction.phase",
+            "validate",
+            "done"
+          ],
+          [
+            "log.seq",
+            124,
+            125
+          ],
+          [
+            "log.messages",
+            46,
+            47
+          ],
+          [
+            "log.window",
+            46,
+            13
+          ]
+        ],
+        "watch": "磁盘上消息行是 47 条；模型窗口缩到 13 条：一条压缩消息加保留的 12 条尾部。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 125,
+            "messages": 47,
+            "window": 13
+          },
+          "context": {
+            "estimate": 171000,
+            "ceiling": 168000,
+            "budget": 142800,
+            "due": true,
+            "keepID": "msg_88b1"
+          },
+          "compaction": {
+            "phase": "done",
+            "reason": "auto",
+            "tail": 12,
+            "result": "ok"
+          },
+          "step": {
+            "n": 14,
+            "stream": "idle",
+            "outcomes": "—"
+          }
+        },
+        "ui": {
+          "upTo": 3
+        }
+      },
+      {
+        "t": "换窗",
+        "title": "循环回到开头重算估算，这次落到上限以下",
+        "src": "session/runner/llm.ts:300–309",
+        "body": "`compacted.status === completed` 时清媒体预算、换新的助手消息标识并 `continue`；下一轮 `prepareContext` 读的是压缩后的窗口，估算掉到 42000。",
+        "flow": [
+          "continue 回到 while",
+          "prepareContext()",
+          "entriesForRunner()",
+          "estimatePrompt()"
+        ],
+        "code": [
+          "if (compacted.status === \"completed\") {",
+          "  mediaLimits.clearSession(sessionID)",
+          "  assistantMessageID = SessionMessage.ID.create()",
+          "  continue",
+          "}"
+        ],
+        "delta": [
+          [
+            "context.estimate",
+            171000,
+            42000
+          ],
+          [
+            "context.due",
+            true,
+            false
+          ],
+          [
+            "context.budget",
+            142800,
+            0
+          ],
+          [
+            "step.n",
+            14,
+            15
+          ],
+          [
+            "log.seq",
+            125,
+            126
+          ]
+        ],
+        "watch": "`log.messages` 仍是 47、`log.window` 仍是 13：旧消息没有删，只是不再进入请求。",
+        "snap": {
+          "session": {
+            "busy": true,
+            "outcome": "—"
+          },
+          "log": {
+            "seq": 126,
+            "messages": 47,
+            "window": 13
+          },
+          "context": {
+            "estimate": 42000,
+            "ceiling": 168000,
+            "budget": 0,
+            "due": false,
+            "keepID": "msg_88b1"
+          },
+          "compaction": {
+            "phase": "done",
+            "reason": "auto",
+            "tail": 12,
+            "result": "ok"
+          },
+          "step": {
+            "n": 15,
+            "stream": "idle",
+            "outcomes": "—"
+          }
+        },
+        "ui": {
+          "upTo": 3
+        }
+      },
+      {
+        "t": "续答",
+        "title": "模型在短上下文里继续，把剩余测试补完",
+        "src": "session/runner/step.ts:433–435",
+        "body": "第 15 步用新窗口发出请求，回复只有文本、结束原因是 `stop`；边界判空后结算成功，左栏才出现最后一句交代。",
+        "flow": [
+          "runStep() 第 15 步",
+          "llm.stream()",
+          "Step.Ended",
+          "Outcome.Completed(false)"
+        ],
+        "code": [
+          "const needsContinuation = !endsTurn && !input.lastStep && record.needsContinuation",
+          "if (record.finish?.finish === \"length\") return Outcome.OutputLimit({ needsContinuation })",
+          "return Outcome.Completed({ needsContinuation })"
+        ],
+        "delta": [
+          [
+            "step.stream",
+            "idle",
+            "done"
+          ],
+          [
+            "step.outcomes",
+            "—",
+            "stop"
+          ],
+          [
+            "session.busy",
+            true,
+            false
+          ],
+          [
+            "session.outcome",
+            "—",
+            "succeeded"
+          ],
+          [
+            "log.seq",
+            126,
+            128
+          ]
+        ],
+        "watch": "窗口从 46 条降到 13 条、估算从 171000 降到 42000，而磁盘消息行一条没少。",
+        "snap": {
+          "session": {
+            "busy": false,
+            "outcome": "succeeded"
+          },
+          "log": {
+            "seq": 128,
+            "messages": 47,
+            "window": 13
+          },
+          "context": {
+            "estimate": 42000,
+            "ceiling": 168000,
+            "budget": 0,
+            "due": false,
+            "keepID": "msg_88b1"
+          },
+          "compaction": {
+            "phase": "done",
+            "reason": "auto",
+            "tail": 12,
+            "result": "ok"
+          },
+          "step": {
+            "n": 15,
+            "stream": "done",
+            "outcomes": "stop"
+          }
+        },
+        "ui": {
+          "upTo": 4
+        }
+      }
+    ]
+  }
+];
+
+/* ═══════════════════════════════════════════════════════════════
+   渲染器：从这里往下不用改
+   ═══════════════════════════════════════════════════════════════ */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let si = 0, i = 0, timer = null;
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+
+  const cur = () => SCENARIOS[si];
+  const step = () => cur().steps[i];
+
+  function deltaMap() {
+    const m = new Map();
+    (step().delta || []).forEach((d) => { if (d && d.length === 3) m.set(d[0], { from: d[1], to: d[2] }); });
+    return m;
+  }
+
+  function valClass(v) {
+    if (v === null || v === undefined) return "nil";
+    if (typeof v === "number") return "num";
+    if (typeof v === "string") return "str";
+    return "";
+  }
+
+  function leaf(v) {
+    if (v === null) return "null";
+    if (v === undefined) return "—";
+    if (typeof v === "string") return '"' + v + '"';
+    if (Array.isArray(v)) return "[" + v.length + "]";
+    if (typeof v === "object") return "{…}";
+    return String(v);
+  }
+
+  /* 状态栏用：不加引号，数组给长度，对象给省略号 */
+  function raw(v) {
+    if (v === null || v === undefined) return "—";
+    if (Array.isArray(v)) return v.length + " 项";
+    if (typeof v === "object") return "{…}";
+    return String(v);
+  }
+
+  function getPath(obj, p) {
+    let cur = obj;
+    for (const t of String(p).split(".")) {
+      if (t === "length") return (cur && typeof cur === "object") ? (Array.isArray(cur) ? cur.length : Object.keys(cur).length) : undefined;
+      if (cur === null || cur === undefined || typeof cur !== "object") return undefined;
+      cur = Array.isArray(cur) && /^\d+$/.test(t) ? cur[Number(t)] : cur[t];
+    }
+    return cur;
+  }
+
+  /* 树：父行只标「这是个对象/数组」，子行逐项展开；delta 命中父行或它的 .length 都算命中 */
+  function walk(v, path, d, dm, out) {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      Object.keys(v).forEach((k) => {
+        const p = path ? path + "." + k : k;
+        const child = v[k];
+        const dp = dm.get(p) || dm.get(p + ".length");
+        const isObj = child && typeof child === "object";
+        out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+          + '<span class="tk">' + esc(k) + '</span>'
+          + '<span class="tv' + (Array.isArray(child) ? " num" : (isObj ? "" : " " + valClass(child))) + '">'
+          + esc(isObj ? (Array.isArray(child) ? "[" + child.length + "]" : "{…}") : leaf(child)) + '</span>'
+          + (dp ? '<span class="td">' + esc(leaf(dp.from)) + " → " + esc(leaf(dp.to)) + '</span>' : '')
+          + '</div>');
+        if (isObj) walk(child, p, d + 1, dm, out);
+      });
+      return;
+    }
+    if (Array.isArray(v)) {
+      // 头行已由父级打印，这里只展开元素——否则「[3]」和「3 项」会连着出现两次
+      v.forEach((item, k) => {
+        const p = path + "[" + k + "]";
+        const dp = dm.get(p);
+        if (item && typeof item === "object") {
+          out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+            + '<span class="tk">' + k + '</span><span class="tv">'
+            + (Array.isArray(item) ? "[" + item.length + "]" : "{…}") + '</span></div>');
+          walk(item, p, d + 1, dm, out);
+        } else {
+          out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+            + '<span class="tk">' + k + '</span>'
+            + '<span class="tv ' + valClass(item) + '">' + esc(leaf(item)) + '</span>'
+            + (dp ? '<span class="td">' + esc(leaf(dp.from)) + " → " + esc(leaf(dp.to)) + '</span>' : '')
+            + '</div>');
+        }
+      });
+      return;
+    }
+    out.push('<div class="tr" style="--d:' + d + '"><span class="tk">root</span>'
+      + '<span class="tv ' + valClass(v) + '">' + esc(leaf(v)) + '</span></div>');
+  }
+
+  function treeHtml(obj, dm) {
+    const out = [];
+    if (!obj || typeof obj !== "object") return '<div class="tr"><span class="tv nil">（本帧没有快照）</span></div>';
+    walk(obj, "", 0, dm, out);
+    return out.join("");
+  }
+
+  /* 左栏：聊天记录按 ui.upTo 渐进显隐；工具卡状态取 ui.tool */
+  function chatHtml() {
+    const s = cur(), st = step();
+    const ui = st.ui || {};
+    const all = (s.ui && s.ui.chat) || [];
+    const n = ui.upTo === undefined ? all.length : ui.upTo;
+    const shown = all.slice(0, n);
+    if (!shown.length) {
+      return '<div class="empty-chat">对话还是空的。<br>点「下一步」，看这句话怎么从输入框走到数据结构里。</div>';
+    }
+    return shown.map((m) => {
+      if (m.r === "tool") {
+        const status = ui.tool || "run";
+        const label = { run: "运行中", ok: "完成", err: "失败" }[status] || "运行中";
+        return '<div class="tcard"><div class="th"><span>' + esc(m.name || "tool") + '</span>'
+          + '<span class="st ' + esc(status) + '">' + label + '</span></div>'
+          + '<div class="cmd">' + esc(m.arg || "") + '</div>'
+          + (m.out && status !== "run" ? '<div class="out">' + esc(m.out) + '</div>' : "")
+          + '</div>';
+      }
+      const who = m.r === "u" ? "你" : "assistant";
+      const tail = (m.r === "a" && ui.typing) ? '<span class="caret"></span>' : "";
+      return '<div class="bub ' + esc(m.r) + '"><span class="who">' + who + '</span>'
+        + inline(m.t || "") + tail + '</div>';
+    }).join("");
+  }
+
+  /* 左栏状态条：场景声明 ui.stat = [[标签, "{快照路径}"], …]，值每帧从 snap 现取；
+     没声明就退回 agent.phase / turn / step（运行时常量结构用得上）。 */
+  function statHtml() {
+    const s = cur(), st = step();
+    const ui = s.ui || {}, snap = st.snap || {};
+    let defs = ui.stat;
+    if (!defs) {
+      const a = snap.agent;
+      if (!a) return "";
+      defs = [["phase", "{agent.phase}"], ["turn", "{agent.turn}"], ["step", "{agent.step}"]];
+    }
+    return defs.map((x) => {
+      const v = raw(getPath(snap, String(x[1]).replace(/[{}]/g, "")));
+      const cls = /^(run|running|stream|tool|ok|done|settled|projected)$/i.test(v) ? ' class="run"'
+        : /^(idle|—)$/.test(v) ? ' class="idle"' : "";
+      return '<span>' + esc(x[0]) + ' <b' + cls + '>' + esc(v) + '</b></span>';
+    }).join("");
+  }
+
+  function chipsHtml() {
+    const ds = step().delta || [];
+    if (!ds.length) return '<span class="none">这一步没有任何字段变化</span>';
+    return ds.map((d) => {
+      const from = d[1], to = d[2];
+      const kind = (from === undefined || from === null) ? "add"
+        : (to === undefined || to === null) ? "del" : "";
+      return '<span class="chip ' + kind + '">' + esc(d[0]) + " : " + esc(leaf(from)) + " → "
+        + esc(leaf(to)) + '</span>';
+    }).join("");
+  }
+
+  function render() {
+    const s = cur(), st = step();
+
+    $("scn-h1").textContent = s.name;
+    $("scn-tabs").innerHTML = SCENARIOS.map((x, k) =>
+      '<button type="button" class="sc' + (k === si ? " on" : "") + '" data-s="' + k + '">'
+      + esc(x.tab || x.name) + '<span class="n">' + x.steps.length + '</span></button>').join("");
+
+    $("scn-rail").innerHTML = s.steps.map((x, k) =>
+      '<i class="' + (k < i ? "done" : k === i ? "on" : "") + '" data-i="' + k + '">' + (k + 1) + '</i>').join("");
+    $("scn-now").textContent = "第 " + (i + 1) + " / " + s.steps.length + " 步";
+
+    const ui = s.ui || {};
+    $("ui-title").textContent = ui.title || "界面";
+    $("ui-app").textContent = ui.app || "运行时";
+    $("ui-sid").textContent = ui.sid || "";
+    $("ui-note").innerHTML = inline(ui.note || "");
+    $("chat").innerHTML = chatHtml();
+    // 新气泡追加在底部：跟着滚到底，读者才看得到「刚才多了一句」
+    const box = $("chat");
+    box.scrollTop = box.scrollHeight;
+    $("stat").innerHTML = statHtml();
+
+    const draft = st.ui && st.ui.draft !== undefined ? st.ui.draft : (ui.draft || "");
+    $("draft").textContent = draft || "点「下一步」，看这句话怎么从输入框走到数据结构里";
+    $("draft").className = "in-box" + (draft ? "" : " ph");
+    $("send").className = "sbtn" + (draft ? "" : " off");
+
+    $("sp-n").textContent = i + 1;
+    $("sp-ttl").textContent = st.t || "";
+    $("sp-src").textContent = st.src || "";
+    $("sp-title").textContent = st.title || "";
+    $("sp-body").innerHTML = inline(st.body || "");
+    $("sp-flow").innerHTML = (st.flow || []).map((x, k) =>
+      (k ? '<span class="fl ar">→</span>' : "") + '<span class="fl">' + inline(x) + '</span>').join("");
+    $("sp-delta").innerHTML = chipsHtml();
+    $("sp-watch").innerHTML = st.watch
+      ? '<div class="watch"><span class="wl">观察点</span>' + inline(st.watch) + '</div>' : "";
+
+    const code = st.code || [];
+    $("sp-code-cmt").textContent = code.length ? code.length + " 行" : "本步没有代码";
+    $("scn-code").innerHTML = code.length
+      ? code.map((ln) => {
+        const isCm = /^\s*(\/\/|#)/.test(ln);
+        const isHl = /\[\[hl\]\]/.test(ln);
+        const text = ln.replace(/\[\[hl\]\]/g, "");
+        return '<span class="cl' + (isCm ? " cm" : "") + (isHl ? " hl" : "") + '">' + esc(text) + '</span>';
+      }).join("")
+      : '<span class="cl cm">// 这一步没有可贴的源码行</span>';
+
+    $("scn-tree").innerHTML = treeHtml(st.snap, deltaMap());
+    $("scn-treenote").innerHTML = inline(s.treeNote || "");
+
+    const last = i === s.steps.length - 1;
+    const back = $("scn-back");
+    if (last) {
+      $("sp-delta").innerHTML += '<a class="scn-end" href="' + esc(back.getAttribute("href")) + '">'
+        + "看完了 · " + esc(back.querySelector(".lbl").textContent) + " →</a>";
+    }
+
+    document.querySelectorAll(".ctl button").forEach((b) => {
+      const g = b.dataset.go;
+      if (g === "-1") b.disabled = i === 0;
+      if (g === "1") b.disabled = last;
+    });
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    document.querySelectorAll(".ctl button").forEach((b) => { if (b.dataset.go === "play") b.textContent = "▶ 播放"; });
+  }
+
+  function go(d) {
+    const s = cur();
+    if (d === "reset") { stop(); i = 0; }
+    else if (d === "play") {
+      if (timer) { stop(); return; }
+      document.querySelectorAll(".ctl button").forEach((b) => { if (b.dataset.go === "play") b.textContent = "❚❚ 暂停"; });
+      timer = setInterval(() => {
+        if (i >= s.steps.length - 1) { stop(); return; }
+        i += 1; render();
+      }, 1600);
+      return;
+    } else i = Math.max(0, Math.min(s.steps.length - 1, i + Number(d)));
+    render();
+  }
+
+  document.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-s]");
+    if (tab) { stop(); si = Number(tab.dataset.s); i = 0; render(); return; }
+    const dot = e.target.closest("[data-i]");
+    if (dot) { stop(); i = Number(dot.dataset.i); render(); return; }
+    const btn = e.target.closest("[data-go]");
+    if (btn && !btn.disabled) go(btn.dataset.go);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); stop(); go(1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); stop(); go(-1); }
+    if (e.key === " ") { e.preventDefault(); go("play"); }
+  });
+
+  // 深链：#<场景 id>:<步序号(从 1 起)>
+  function fromHash() {
+    const h = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (!h) return;
+    const [sid, n] = h.split(":");
+    const k = SCENARIOS.findIndex((x) => x.id === sid);
+    if (k >= 0) { si = k; i = Math.max(0, Math.min(SCENARIOS[k].steps.length - 1, (Number(n) || 1) - 1)); }
+  }
+  window.addEventListener("hashchange", () => { stop(); fromHash(); render(); });
+
+  fromHash();
+  render();
+})();
+</script>
+</body>
+</html>

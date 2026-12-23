@@ -111,6 +111,54 @@ https://450aie.github.io/skills/demo/excalidraw-source-map/pi/pi-atlas.html
 
 ---
 
+## excalidraw-source-map / opencode（opencode v2.5.1）
+
+被分析的源码是 **opencode**（`opencode@v2.5.1` 的本地快照，无提交元数据）——一个基于 Effect 服务、事件日志与 SQLite 投影的 TypeScript agent harness。
+
+产物是一份单页源码图集 + 一页运行时沙盘 + 完整的源码快照：
+
+- **0 总览 + 13 个章节**：执行链路、数据结构、插件、工具和权限、沙箱、提示词、上下文压缩、fork、subagent、日志、并发锁、回退、事件时机。
+- **160 处 `文件:行号` 链接**：全部可点击，回查 `src/opencode/` 里的源码快照。
+- **专题内容**：`Plugin.Context` 真实结构块与 5 个联动示例、一次工具调用的 2 步前置检查 + 5 层规则判定 + 用户审批、提示词地图与本地日志投影链路、指令快照 12 节实际提示词、压缩 8 判断点表、事件名录表等。
+- **运行时沙盘**：一条消息（8 步）、一次工具调用（10 步）、一次上下文压缩（8 步）三个场景共 26 步，左中右三栏同步展示。
+
+### 文件
+
+| 文件 | 说明 |
+|---|---|
+| `opencode-harness-atlas.html` | 主图集（约 560 KB），样式与交互全部内联 |
+| `sandbox.html` | 运行时沙盘，3 个场景 26 步（约 91 KB） |
+| `src/opencode/` | 源码快照（512 个文件，约 4 MB）：`packages/core`、`packages/schema`、`packages/server` 等 |
+
+### 打开
+
+本地直接双击 `opencode-harness-atlas.html` 即可，但**必须保留同目录的 `sandbox.html` 和 `src/opencode/`**：正文里的源码链接和沙盘入口都指向它们。
+
+想在线看，可访问：
+
+```
+https://450aie.github.io/skills/demo/excalidraw-source-map/opencode/opencode-harness-atlas.html
+```
+
+也可以从 `demo/index.html` 这个入口页点进去。
+
+### 再生成
+
+主图集与沙盘由 skill 的 `scripts/render_*.py`、`build_page.py`、`lint_atlas.py`、`build_scene.py` 等生成；本案例的中间构建文件不在仓库里。要复现，按 `skills/excalidraw-source-map/SKILL.md` 的流程，从同一份 `opencode@v2.5.1` 快照重新生成即可。
+
+### 与 skill 的对应关系
+
+| skill 规范 | 案例里的体现 |
+|---|---|
+| 各维度必答 | 0 总览 + 13 个章节一一对应，每维先给一句话结论与源码入口 |
+| 一句话结论 + 图 + 源码 + 源码入口 | 各节开头均有，源码入口带行号 |
+| 表层流程用 `.flw` / 多角色时序用 `.seq` | 执行链路、工具权限、日志写入等处的流程条与时序图 |
+| 可折叠工具清单卡 | 工具和权限章的 `.tinv`（分类 + 工具 + 个数 + 装配来源） |
+| 插件章 / 提示词 / 压缩 / 日志专题 | `Plugin.Context` 与联动示例、提示词地图与日志投影、指令快照 12 节、压缩判断表、事件名录 |
+| 源码快照可回查 | `src/opencode/` + 160 处 `a.srclink` |
+
+---
+
 ## 后续案例
 
-- `demo/excalidraw-source-map/<案例名>/`：opencode 等 harness 的图集后续按同样结构放进来。
+- `demo/excalidraw-source-map/<案例名>/`：其他 harness 的图集后续按同样结构放进来。
