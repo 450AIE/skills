@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 运行时沙盘</title>
+<!--
+  场景推演模板：同一份数据结构，在 N 个时刻各拍一张照。
+  页面由 scripts/build_scene.py 从 JSON 生成，不要手改下面的 SCENARIOS。
+
+  版式固定三栏，左中右各答一问：
+    左「产品视角」  读者/用户此刻看到什么（窗口、气泡、工具卡）
+    中「源码与阐述」这一步真正执行的那几行 + 它为什么这么写
+    右「数据结构」  同一棵树跨步只改字段，黄底 = 本步变了
+
+  顶栏在最上面（sticky 由整页不滚动保证），控制条紧随其后。
+  这一步要有回头路：顶栏常驻「← 返回图集」，最后一帧底栏再给一次。
+  href 与文字来自 JSON 根上的 back.href / back.label。
+-->
+<style>
+  :root{
+    --red:#e03131; --blue:#1971c2; --ink:#1f2329; --body:#3b4048; --muted:#646a73;
+    --line:#e5e6eb; --bg:#f7f8fa; --soft:#fbfcfd;
+    --green:#0b7a4b; --amber:#b8821a;
+    --chg:#FFF3CC; --chg-b:#d9a94e; --add:#E3F3E8; --add-b:#4c9a6a; --del:#FBE9E9; --del-b:#c05252;
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+       display:flex;flex-direction:column;height:100vh;overflow:hidden;font-size:13px}
+
+  /* ── 顶栏：整页第一块，永远在最上面 ── */
+  .scn-top{flex:none;background:#fff;border-bottom:1px solid var(--line);padding:10px 18px 8px}
+  .scn-top .tl{display:flex;align-items:baseline;gap:11px;flex-wrap:wrap}
+  .scn-top .k{font-size:11.5px;font-weight:800;color:var(--red);letter-spacing:1.6px}
+  .scn-top h1{margin:0;font-size:16.5px;font-weight:700;letter-spacing:.2px}
+  .scn-top .sd{margin:5px 0 0;font-size:12.4px;color:#4b5158;line-height:1.7;max-width:1240px}
+  .scn-top .sd b{color:var(--ink)}
+  /* 回图集：顶栏常驻，读者任何时候都退得出去 */
+  .scn-back{margin-left:auto;display:inline-flex;align-items:center;gap:5px;flex:none;
+            font-size:12px;padding:4px 10px;border-radius:6px;text-decoration:none;
+            color:var(--body);border:1px solid var(--line);background:#fff}
+  .scn-back:hover{border-color:#c3d6ee;color:var(--blue);background:#f7fbff}
+  .scn-back .ar{color:var(--blue);font-weight:700}
+
+  /* ── 控制条 ── */
+  .hud{flex:none;display:flex;flex-direction:column;gap:7px;padding:8px 18px 7px;
+       background:#fff;border-bottom:1px solid var(--line)}
+  .scens{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .scens .lb{font-size:10.6px;letter-spacing:1.2px;color:#a3abb5;font-weight:700;margin-right:2px}
+  .sc{font-family:var(--sans);font-size:12px;padding:4px 12px;border-radius:20px;cursor:pointer;
+      border:1px solid #dfe3e8;background:#fff;color:#4a5058;display:inline-flex;align-items:center;gap:5px}
+  .sc:hover{border-color:#c3d6ee;color:var(--blue)}
+  .sc.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+  .sc .n{font-family:var(--mono);font-size:10px;opacity:.55}
+  .sc.on .n{opacity:.8}
+  .hud2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .ctl{display:flex;gap:6px}
+  .ctl button{font-family:var(--sans);font-size:12px;padding:4px 10px;border-radius:7px;cursor:pointer;
+              border:1px solid #dfe3e8;background:#fff;color:#2b3038}
+  .ctl button:hover{background:#f2f6fb;border-color:#c3d6ee;color:var(--blue)}
+  .ctl button:disabled{opacity:.4;cursor:not-allowed}
+  .ctl button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+  .ctl button.pri:hover{background:#1560a8;color:#fff}
+  .rail{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+  .rail i{width:21px;height:19px;border-radius:5px;border:1px solid #dfe3e8;background:#fff;
+          font:10.5px/19px var(--mono);text-align:center;color:#98a0aa;cursor:pointer;font-style:normal}
+  .rail i.done{background:#eef4fb;border-color:#cadcef;color:#5c86b3}
+  .rail i.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;
+             box-shadow:0 0 0 3px rgba(25,113,194,.14)}
+  .now{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+
+  /* ── 三栏 ── */
+  .scn-grid{flex:1;min-height:0;display:grid;grid-template-columns:300px 424px minmax(0,1fr);
+            gap:12px;padding:12px 16px 14px;align-items:stretch}
+  .pane{background:#fff;border:1px solid var(--line);border-radius:11px;display:flex;flex-direction:column;
+        min-height:0;overflow:hidden;box-shadow:0 1px 2px rgba(20,30,50,.03)}
+  .pane-h{flex:none;padding:8px 12px;border-bottom:1px solid var(--line);display:flex;
+          align-items:baseline;gap:8px;background:var(--soft);flex-wrap:wrap}
+  .pane-h b{font-size:12.2px}
+  .pane-h span{font-size:11.2px;color:var(--muted)}
+  .pane-b{flex:1;min-height:0;overflow:auto;padding:11px 12px 13px}
+  .pane-f{flex:none;padding:7px 12px;border-top:1px solid var(--line);font-size:11.2px;
+          color:#7b838d;line-height:1.6;background:var(--soft)}
+  .pane-f b{color:#4a5058}
+  .pane-f code{font-family:var(--mono);font-size:10.8px;background:#eef1f5;padding:1px 4px;border-radius:3px}
+
+  /* ── 左：界面 ── */
+  .win{display:flex;flex-direction:column;height:100%;min-height:0}
+  .win-bar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;background:#f4f6f9;
+           border-bottom:1px solid var(--line);font-size:11.3px;color:#4a5058}
+  .dot{width:7px;height:7px;border-radius:50%;background:#d7dbe0;flex:none}
+  .dot.g{background:#4caf6d}
+  .win-bar .sid{margin-left:auto;font-family:var(--mono);font-size:10.2px;color:#9aa2ac}
+  .win-body{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;
+            background:#fbfcfd}
+  .bub{max-width:94%;padding:7px 10px;border-radius:9px;font-size:12.2px;line-height:1.7;
+       word-break:break-word}
+  .bub.u{align-self:flex-end;background:#dceafc;color:#12365e;border-bottom-right-radius:3px}
+  .bub.a{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px}
+  .bub .who{display:block;font-size:10.2px;color:#a3abb5;margin-bottom:2px;letter-spacing:.3px}
+  .caret{display:inline-block;width:6px;height:12px;background:#4a5058;vertical-align:-2px;
+         animation:bl .9s steps(1) infinite}
+  @keyframes bl{50%{opacity:0}}
+  .tcard{align-self:stretch;border:1px solid #dde4ec;border-radius:8px;background:#fff;overflow:hidden;
+         font-family:var(--mono);font-size:11px}
+  .tcard .th{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#f3f7fb;
+             border-bottom:1px solid #e4ebf3;font-size:10.8px;color:#3d566f}
+  .tcard .th .st{margin-left:auto;font-size:10.2px;color:#8b939d}
+  .tcard .th .st.run{color:#b8821a}
+  .tcard .th .st.ok{color:#3f8b5f}
+  .tcard .th .st.err{color:#b04b4b}
+  .tcard .cmd{padding:5px 8px;color:#2b3038;white-space:pre-wrap;word-break:break-all}
+  .tcard .out{padding:5px 8px;border-top:1px dashed #e4ebf3;color:#3f6b4f;white-space:pre-wrap}
+  .empty-chat{margin:auto;text-align:center;font-size:11.8px;line-height:1.85;color:#b3b9c2;
+              border:1px dashed #e0e5ea;border-radius:9px;padding:16px 12px;max-width:230px}
+  .win-in{flex:none;border-top:1px solid var(--line);padding:8px 9px;display:flex;gap:6px;
+          align-items:flex-end;background:#fff}
+  .in-box{flex:1;min-height:32px;border:1px solid #dfe3e8;border-radius:8px;padding:7px 9px;
+          font-size:12.1px;color:#2b3038;line-height:1.5;background:#fcfcfd}
+  .in-box.ph{color:#b3b9c2}
+  .sbtn{width:30px;height:32px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);
+        color:#fff;font-size:13px;flex:none;display:grid;place-items:center}
+  .sbtn.off{background:#e9edf2;border-color:#e0e5ea;color:#b3b9c2}
+  .win-stat{flex:none;display:flex;gap:10px;padding:5px 10px;border-top:1px solid var(--line);
+            font-family:var(--mono);font-size:10.4px;color:#8b939d;background:#fafbfc;flex-wrap:wrap}
+  .win-stat b{font-weight:600;color:#4a5058}
+  .win-stat b.run{color:#b8821a}
+  .win-stat b.idle{color:#8b939d}
+  .win-stat b.ok{color:#3f8b5f}
+
+  /* ── 中：源码与阐述 ── */
+  .sp-head{display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap}
+  .sp-head .n{width:21px;height:21px;border-radius:5px;background:var(--blue);color:#fff;font-size:11px;
+              font-weight:700;display:grid;place-items:center;font-family:var(--mono);flex:none}
+  .sp-head .ttl{font-size:11.8px;font-weight:600;color:#22262c}
+  .sp-head .src{margin-left:auto;font-family:var(--mono);font-size:10.4px;color:#9aa2ac}
+  .step-pane h3{margin:0 0 8px;font-size:14.2px;font-weight:700;line-height:1.5;letter-spacing:.1px}
+  .sec-t{font-size:10.4px;letter-spacing:1.2px;color:#a3abb5;font-weight:700;margin:12px 0 5px;
+         display:flex;align-items:baseline;gap:6px}
+  .sec-t em{font-style:normal;letter-spacing:0;font-weight:400;color:#c2c8d0;font-size:10.2px}
+  pre.scn-code{margin:0;background:#282c34;border-radius:8px;overflow:auto;
+               counter-reset:cln 0;padding:2px 0}
+  pre.scn-code .cl{display:block;counter-increment:cln;padding:1px 12px 1px 40px;position:relative;
+                   font:11.9px/1.75 var(--mono);color:#abb2bf;white-space:pre-wrap;word-break:break-word}
+  pre.scn-code .cl::before{content:counter(cln);position:absolute;left:0;width:29px;text-align:right;
+                           color:#4d5461;font-size:10.2px}
+  pre.scn-code .cl.cm{color:#6a9955}
+  pre.scn-code .cl.hl{background:rgba(97,175,239,.13);box-shadow:inset 2px 0 0 #61afef}
+  .step-pane p.body{margin:0;font-size:12.4px;line-height:1.85;color:var(--body)}
+  .step-pane p.body b{color:var(--ink)}
+  .step-pane p.body code{font-family:var(--mono);font-size:11.4px;background:#f2f4f7;
+                         padding:1px 4px;border-radius:3px}
+  .flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:11.2px}
+  .fl{font-family:var(--mono);font-size:10.9px;padding:2px 7px;border-radius:5px;background:#eef4fb;
+      border:1px solid #d3e2f3;color:#1b5288;white-space:nowrap}
+  .fl.ui{background:#fdf2e6;border-color:#f0dcc0;color:#8a5a1b}
+  .fl.ar{border:0;background:none;color:#b3b9c2;padding:0 1px;font-family:var(--sans)}
+  .chips{display:flex;flex-direction:column;gap:3px}
+  .chip{font-family:var(--mono);font-size:10.9px;padding:3px 7px;border-radius:5px;
+        background:var(--chg);border:1px solid var(--chg-b);color:#6f5312;line-height:1.55}
+  .chip.add{background:var(--add);border-color:#bfe0cb;color:#2c6344}
+  .chip.del{background:var(--del);border-color:#eec4c4;color:#8a3b3b}
+  .chips .none{font-size:11.4px;color:#b3b9c2}
+  .watch{margin-top:11px;border-left:3px solid #cfe0f5;background:#f6f9fd;border-radius:0 7px 7px 0;
+         padding:8px 10px;font-size:11.9px;line-height:1.8;color:#33415a}
+  .watch .wl{display:block;font-size:10.3px;letter-spacing:1.1px;color:#5c86b3;margin-bottom:2px;
+             font-weight:600}
+  .watch code{font-family:var(--mono);font-size:11.2px;background:#e8f0fa;padding:1px 4px;border-radius:3px}
+  .watch b{color:#1b3a5c}
+  .scn-end{display:inline-flex;margin-top:10px;font-size:11.8px;padding:4px 10px;border-radius:6px;
+           background:#eef4fb;border:1px solid #cadcef;color:var(--blue);text-decoration:none}
+  .scn-end:hover{background:#e2edf9;border-color:#a8c6e6}
+
+  /* ── 右：数据结构 ── */
+  .tree-pane .pane-b{padding:5px 4px 10px}
+  .legend{display:flex;gap:10px;font-size:10.8px;color:var(--muted);align-items:center;margin-left:auto}
+  .lg{display:inline-flex;align-items:center;gap:4px}
+  .sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .tn{font-family:var(--mono);font-size:11.6px;line-height:1.62}
+  .tr{display:flex;align-items:baseline;gap:5px;padding:1px 6px 1px calc(4px + var(--d,0) * 14px);
+      border-radius:4px;position:relative}
+  .tr:hover{background:#f4f6f9}
+  .tr .tk{color:#22262c;white-space:nowrap;flex:none;max-width:52%;overflow:hidden;
+          text-overflow:ellipsis;margin-right:3px}
+  .tr .tv{color:#0b6b4f;overflow-wrap:anywhere;min-width:0}
+  .tr .tv.num{color:#185FA5}
+  .tr .tv.str{color:#7a4f8f}
+  .tr .tv.nil{color:#a3abb5}
+  .tr .td{margin-left:auto;font-size:10.3px;color:var(--red);white-space:nowrap;padding-left:5px}
+  .tr.chg{background:var(--chg);box-shadow:inset 2px 0 0 var(--chg-b)}
+  .tr.add{background:var(--add);box-shadow:inset 2px 0 0 var(--add-b)}
+  .tr.del{background:var(--del);box-shadow:inset 2px 0 0 var(--del-b);opacity:.8}
+  .tr.flash{animation:fl .8s ease-out}
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes fl{0%{background:#FFD84D}100%{}}
+  }
+
+  /* ── 窄屏：整页改为可滚，三栏堆叠 ── */
+  @media (max-width:1200px){
+    body{height:auto;overflow:auto}
+    .scn-grid{grid-template-columns:1fr;padding:10px}
+    .pane{max-height:76vh}
+    /* 堆叠后左栏别被输入框和状态条挤没：窗口至少要能看见两条气泡 */
+    .win-pane{min-height:380px}
+    .now{margin-left:0}
+  }
+</style>
+</head>
+<body>
+
+<header class="scn-top">
+  <div class="tl">
+    <span class="k">沙盘</span>
+    <h1 id="scn-h1">Claude Code 运行时沙盘</h1>
+    <a class="scn-back" id="scn-back" href="claude-code-atlas.html#trace"><span class="ar">←</span><span class="lbl">返回 Claude Code harness 源码图集</span></a>
+  </div>
+  <p class="sd" id="scn-sd">三个场景：一条消息走完 queryLoop、一次 Bash 工具调用穿过权限闸、一次 auto-compact 改写下一轮上下文。每一帧右侧都给完整快照，左侧界面只增不减。</p>
+</header>
+
+<div class="hud">
+  <div class="scens" id="scn-tabs"></div>
+  <div class="hud2">
+    <div class="ctl">
+      <button type="button" data-go="-1">◀ 上一步</button>
+      <button type="button" class="pri" data-go="1">下一步 ▶</button>
+      <button type="button" data-go="play">▶ 播放</button>
+      <button type="button" data-go="reset">⟲ 重来</button>
+    </div>
+    <div class="rail" id="scn-rail"></div>
+    <div class="now" id="scn-now"></div>
+  </div>
+</div>
+
+<main class="scn-grid">
+
+  <!-- 左：产品视角 -->
+  <section class="pane win-pane">
+    <div class="pane-h"><b id="ui-title">界面</b><span>你看到的样子</span></div>
+    <div class="pane-b" style="padding:0">
+      <div class="win">
+        <div class="win-bar">
+          <span class="dot g"></span><span class="dot"></span><span class="dot"></span>
+          <span id="ui-app">运行时</span>
+          <span class="sid" id="ui-sid"></span>
+        </div>
+        <div class="win-body" id="chat"></div>
+        <div class="win-in">
+          <div class="in-box" id="draft"></div>
+          <div class="sbtn" id="send">↑</div>
+        </div>
+        <div class="win-stat" id="stat"></div>
+      </div>
+    </div>
+    <div class="pane-f" id="ui-note"></div>
+  </section>
+
+  <!-- 中：源码与阐述 -->
+  <section class="pane step-pane">
+    <div class="pane-h"><b>源码与阐述</b><span>这一步真正执行的那几行，以及为什么这么写</span></div>
+    <div class="pane-b">
+      <div class="sp-head">
+        <span class="n" id="sp-n">1</span>
+        <span class="ttl" id="sp-ttl"></span>
+        <span class="src" id="sp-src"></span>
+      </div>
+      <h3 id="sp-title"></h3>
+
+      <div class="sec-t">源码 <em id="sp-code-cmt"></em></div>
+      <pre class="scn-code" id="scn-code"></pre>
+
+      <div class="sec-t">这段在做什么</div>
+      <p class="body" id="sp-body"></p>
+
+      <div class="sec-t">谁 → 谁</div>
+      <div class="flow" id="sp-flow"></div>
+
+      <div class="sec-t">数据结构的变化</div>
+      <div class="chips" id="sp-delta"></div>
+
+      <div id="sp-watch"></div>
+    </div>
+  </section>
+
+  <!-- 右：数据结构 -->
+  <section class="pane tree-pane">
+    <div class="pane-h">
+      <b>数据结构</b><span>同一棵树 · 跨步只改字段</span>
+      <span class="legend">
+        <span class="lg"><i class="sw" style="background:var(--chg);border:1px solid var(--chg-b)"></i>变了</span>
+        <span class="lg"><i class="sw" style="background:var(--add);border:1px solid var(--add-b)"></i>新增</span>
+        <span class="lg"><i class="sw" style="background:#fff;border:1px solid #dfe3e8"></i>未变</span>
+      </span>
+    </div>
+    <div class="pane-b"><div class="tn" id="scn-tree"></div></div>
+    <div class="pane-f" id="scn-treenote"></div>
+  </section>
+
+</main>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   替换区：build_scene.py 会把下面这一行换成 JSON 数据
+   ═══════════════════════════════════════════════════════════════ */
+/* 真实数据至少三个场景（turn / tool / compact），每条链路一种 kind：
+   只讲一条消息，读者就看不到工具调用与上下文压缩这两个分支。 */
+const SCENARIOS = /* @scene:data */
+[
+  {
+    "id": "turn",
+    "kind": "turn",
+    "tab": "一条消息",
+    "name": "一条消息走完 queryLoop",
+    "treeNote": "右侧是 queryLoop 的一次调用现场：query 记录调用与阶段，state 记消息和本轮 token，trace 记流事件、钩子与落盘次数。",
+    "ui": {
+      "title": "Claude Code 终端",
+      "app": "claude",
+      "sid": "sess_5f3a",
+      "note": "左栏是用户看到的对话；这里没有工具调用，模型直接给出最终文本。",
+      "chat": [
+        {
+          "r": "u",
+          "t": "帮我确认这次 CI 失败的原因。"
+        },
+        {
+          "r": "a",
+          "t": "我先看日志和最近的配置改动，再定位失败点。"
+        },
+        {
+          "r": "a",
+          "t": "根因是超时配置被覆盖，已修复并验证。"
+        }
+      ],
+      "stat": [
+        [
+          "阶段",
+          "{query.phase}"
+        ],
+        [
+          "消息",
+          "{state.messages}"
+        ],
+        [
+          "终态",
+          "{query.terminal}"
+        ]
+      ]
+    },
+    "steps": [
+      {
+        "t": "入队",
+        "title": "submitMessage 启动一次查询",
+        "src": "QueryEngine.ts:209–235",
+        "body": "用户发一条消息后，`QueryEngine.submitMessage()` 清空本轮技能发现集合，再把任务交到 `query()`。这次调用在右栏记成 `query.call = 1`。",
+        "flow": [
+          "submitMessage",
+          "query",
+          "queryLoop"
+        ],
+        "code": [
+          "async *submitMessage(prompt, options) {",
+          "  this.discoveredSkillNames.clear()",
+          "  const consumedCommandUuids: string[] = []",
+          "  const terminal = yield* queryLoop(params, consumedCommandUuids)",
+          "}"
+        ],
+        "delta": [
+          [
+            "query.call",
+            0,
+            1
+          ],
+          [
+            "state.messages",
+            0,
+            1
+          ],
+          [
+            "query.phase",
+            "idle",
+            "loop_entry"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "call": 1,
+            "phase": "loop_entry",
+            "turnCount": 0,
+            "needsFollowUp": false,
+            "transition": null,
+            "terminal": null
+          },
+          "state": {
+            "messages": 1,
+            "usedTokens": 0,
+            "toolUseBlocks": 0,
+            "toolResults": 0
+          },
+          "trace": {
+            "streamEvents": 0,
+            "hooks": 0,
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "起圈",
+        "title": "query() 发出流请求开始事件",
+        "src": "query.ts:219–239, 337–363",
+        "body": "`query()` 自身不处理业务，它只把控制权 `yield*` 交给 `queryLoop()`。进入循环后先 `yield { type: 'stream_request_start' }`，并为本次调用建或延续 `queryTracking.chainId`。",
+        "flow": [
+          "query",
+          "queryLoop",
+          "stream_request_start"
+        ],
+        "code": [
+          "export async function* query(params: QueryParams) {",
+          "  const consumedCommandUuids: string[] = []",
+          "  const terminal = yield* queryLoop(params, consumedCommandUuids)",
+          "  return terminal",
+          "}"
+        ],
+        "delta": [
+          [
+            "query.turnCount",
+            0,
+            1
+          ],
+          [
+            "trace.streamEvents",
+            0,
+            1
+          ]
+        ],
+        "snap": {
+          "query": {
+            "call": 1,
+            "phase": "loop_entry",
+            "turnCount": 1,
+            "needsFollowUp": false,
+            "transition": null,
+            "terminal": null
+          },
+          "state": {
+            "messages": 1,
+            "usedTokens": 0,
+            "toolUseBlocks": 0,
+            "toolResults": 0
+          },
+          "trace": {
+            "streamEvents": 1,
+            "hooks": 0,
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "准备",
+        "title": "上下文在请求前被裁到阈值内",
+        "src": "query.ts:365–468",
+        "body": "本轮消息先经过工具结果预算、microcompact、auto-compact。`auto-compact` 的阈值是有效窗口减 13k；这里 21k token 远低于 167k，所以不压缩，直接保留原消息。",
+        "flow": [
+          "getMessagesAfterCompactBoundary",
+          "applyToolResultBudget",
+          "deps.autocompact"
+        ],
+        "code": [
+          "let messagesForQuery = [...getMessagesAfterCompactBoundary(messages)]",
+          "const { compactionResult, consecutiveFailures } = await deps.autocompact(...)",
+          "if (compactionResult) {",
+          "  messagesForQuery = buildPostCompactMessages(compactionResult)",
+          "}"
+        ],
+        "delta": [
+          [
+            "query.phase",
+            "loop_entry",
+            "prepared"
+          ],
+          [
+            "state.usedTokens",
+            0,
+            21000
+          ]
+        ],
+        "snap": {
+          "query": {
+            "call": 1,
+            "phase": "prepared",
+            "turnCount": 1,
+            "needsFollowUp": false,
+            "transition": null,
+            "terminal": null
+          },
+          "state": {
+            "messages": 1,
+            "usedTokens": 21000,
+            "toolUseBlocks": 0,
+            "toolResults": 0
+          },
+          "trace": {
+            "streamEvents": 1,
+            "hooks": 0,
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "请求",
+        "title": "deps.callModel 开始流式返回",
+        "src": "query.ts:659–708",
+        "body": "`prependUserContext()` 把 CLAUDE.md 与日期放到消息前，`appendSystemContext()` 把 gitStatus 追加到 system 尾，然后以当前模型发出请求。",
+        "flow": [
+          "prependUserContext",
+          "appendSystemContext",
+          "deps.callModel"
+        ],
+        "code": [
+          "for await (const message of deps.callModel({",
+          "  messages: prependUserContext(messagesForQuery, userContext),",
+          "  systemPrompt: fullSystemPrompt,",
+          "  tools: toolUseContext.options.tools,",
+          "  signal: toolUseContext.abortController.signal,",
+          "})) { /* ... */ }"
+        ],
+        "delta": [
+          [
+            "query.phase",
+            "prepared",
+            "streaming"
+          ],
+          [
+            "trace.streamEvents",
+            1,
+            2
+          ]
+        ],
+        "snap": {
+          "query": {
+            "call": 1,
+            "phase": "streaming",
+            "turnCount": 1,
+            "needsFollowUp": false,
+            "transition": null,
+            "terminal": null
+          },
+          "state": {
+            "messages": 1,
+            "usedTokens": 21000,
+            "toolUseBlocks": 0,
+            "toolResults": 0
+          },
+          "trace": {
+            "streamEvents": 2,
+            "hooks": 0,
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "收回复",
+        "title": "回复没有 tool_use，needsFollowUp 保持 false",
+        "src": "query.ts:826–845",
+        "body": "循环把每条 assistant 消息 push 进 `assistantMessages`。它扫描 `message.content` 中的 `tool_use` 块；这一条只有文本，所以 `needsFollowUp` 保持 false。",
+        "flow": [
+          "deps.callModel",
+          "assistantMessages.push",
+          "filter(content.type === 'tool_use')"
+        ],
+        "code": [
+          "if (message.type === 'assistant') {",
+          "  assistantMessages.push(message)",
+          "  const msgToolUseBlocks = message.message.content.filter(content => content.type === 'tool_use')",
+          "  if (msgToolUseBlocks.length > 0) { needsFollowUp = true }",
+          "}"
+        ],
+        "delta": [
+          [
+            "query.phase",
+            "streaming",
+            "checking"
+          ],
+          [
+            "state.messages",
+            1,
+            2
+          ]
+        ],
+        "snap": {
+          "query": {
+            "call": 1,
+            "phase": "checking",
+            "turnCount": 1,
+            "needsFollowUp": false,
+            "transition": null,
+            "terminal": null
+          },
+          "state": {
+            "messages": 2,
+            "usedTokens": 21000,
+            "toolUseBlocks": 0,
+            "toolResults": 0
+          },
+          "trace": {
+            "streamEvents": 2,
+            "hooks": 0,
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "收口",
+        "title": "Stop 钩子先验收，再决定能不能结束",
+        "src": "query/stopHooks.ts:65–332",
+        "body": "没有工具调用时，先处理 413 / 输出上限，再进入 `handleStopHooks()`。Stop 钩子可返回 `preventContinuation` 或 `blockingErrors`；两者都为空才放行。",
+        "flow": [
+          "handleStopHooks",
+          "executeStopHooks",
+          "return 空结果"
+        ],
+        "code": [
+          "const stopHookResult = yield* handleStopHooks(",
+          "  messagesForQuery, assistantMessages, systemPrompt,",
+          "  userContext, systemContext, toolUseContext, querySource, stopHookActive)",
+          "if (stopHookResult.preventContinuation) { return { reason: 'stop_hook_prevented' } }",
+          "if (stopHookResult.blockingErrors.length > 0) { /* 注入阻塞错误并 continue */ }"
+        ],
+        "delta": [
+          [
+            "query.phase",
+            "checking",
+            "stop_hooks"
+          ],
+          [
+            "trace.hooks",
+            0,
+            1
+          ]
+        ],
+        "snap": {
+          "query": {
+            "call": 1,
+            "phase": "stop_hooks",
+            "turnCount": 1,
+            "needsFollowUp": false,
+            "transition": null,
+            "terminal": null
+          },
+          "state": {
+            "messages": 2,
+            "usedTokens": 21000,
+            "toolUseBlocks": 0,
+            "toolResults": 0
+          },
+          "trace": {
+            "streamEvents": 2,
+            "hooks": 1,
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "退出",
+        "title": "返回终态 completed",
+        "src": "query.ts:1308–1358",
+        "body": "token budget 没有要求继续，循环返回 `{ reason: 'completed' }`。`query()` 收到返回值后给消费过的命令发 completed 通知。",
+        "flow": [
+          "checkTokenBudget",
+          "return {reason:'completed'}",
+          "query 返回 terminal"
+        ],
+        "code": [
+          "if (feature('TOKEN_BUDGET')) {",
+          "  const decision = checkTokenBudget(...)",
+          "  if (decision.action === 'continue') { /* state = ...; continue */ }",
+          "}",
+          "return { reason: 'completed' }"
+        ],
+        "delta": [
+          [
+            "query.phase",
+            "stop_hooks",
+            "returned"
+          ],
+          [
+            "query.terminal",
+            null,
+            "completed"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "call": 1,
+            "phase": "returned",
+            "turnCount": 1,
+            "needsFollowUp": false,
+            "transition": null,
+            "terminal": "completed"
+          },
+          "state": {
+            "messages": 2,
+            "usedTokens": 21000,
+            "toolUseBlocks": 0,
+            "toolResults": 0
+          },
+          "trace": {
+            "streamEvents": 2,
+            "hooks": 1,
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "落盘",
+        "title": "会话记录异步追加，不阻塞返回",
+        "src": "utils/sessionStorage.ts:1408–1440, 606–631",
+        "body": "`recordTranscript()` 过滤出还没写过的消息，交给 `insertMessageChain()`；`appendEntry()` 把整行放进 100ms 写队列。这里右栏只记落盘批次完成，不把磁盘延迟混进查询阶段。",
+        "flow": [
+          "recordTranscript",
+          "insertMessageChain",
+          "enqueueWrite"
+        ],
+        "code": [
+          "export async function recordTranscript(messages, teamInfo, startingParentUuidHint, allMessages) {",
+          "  const cleanedMessages = cleanMessagesForLogging(messages, allMessages)",
+          "  if (newMessages.length > 0) {",
+          "    await getProject().insertMessageChain(newMessages, false, undefined, startingParentUuid, teamInfo)",
+          "  }",
+          "}"
+        ],
+        "delta": [
+          [
+            "trace.recorded",
+            0,
+            1
+          ]
+        ],
+        "snap": {
+          "query": {
+            "call": 1,
+            "phase": "returned",
+            "turnCount": 1,
+            "needsFollowUp": false,
+            "transition": null,
+            "terminal": "completed"
+          },
+          "state": {
+            "messages": 2,
+            "usedTokens": 21000,
+            "toolUseBlocks": 0,
+            "toolResults": 0
+          },
+          "trace": {
+            "streamEvents": 2,
+            "hooks": 1,
+            "recorded": 1
+          }
+        },
+        "ui": {
+          "upTo": 3
+        }
+      },
+      {
+        "t": "归位",
+        "title": "查询结束，界面回到空闲",
+        "src": "QueryEngine.ts:1083–1145",
+        "body": "最外层把终态、用量与耗时汇成 SDK result，并把 REPL 状态切回空闲。下次用户输入会再起一个新的 `query.call`。",
+        "flow": [
+          "submitMessage",
+          "result",
+          "idle"
+        ],
+        "code": [
+          "// 上游循环消费完后生成最终 result：",
+          "// { type: 'result', subtype: 'success', total_cost_usd, usage, uuid }",
+          "return"
+        ],
+        "delta": [
+          [
+            "query.phase",
+            "returned",
+            "idle"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "call": 1,
+            "phase": "idle",
+            "turnCount": 1,
+            "needsFollowUp": false,
+            "transition": null,
+            "terminal": "completed"
+          },
+          "state": {
+            "messages": 2,
+            "usedTokens": 21000,
+            "toolUseBlocks": 0,
+            "toolResults": 0
+          },
+          "trace": {
+            "streamEvents": 2,
+            "hooks": 1,
+            "recorded": 1
+          }
+        },
+        "ui": {
+          "upTo": 3
+        }
+      }
+    ]
+  },
+  {
+    "id": "tool",
+    "kind": "tool",
+    "tab": "一次工具调用",
+    "name": "一次 Bash 调用穿过权限闸",
+    "treeNote": "右栏同一棵树跨步只改 tool 与 state；query.phase 表示控制权在模型、工具还是下一轮。",
+    "ui": {
+      "title": "Claude Code 终端",
+      "app": "claude",
+      "sid": "sess_7c1e",
+      "note": "左栏只看界面：助手说要跑测试、终端工具卡出现、最终回复。权限弹窗与钩子在中间栏。",
+      "chat": [
+        {
+          "r": "u",
+          "t": "修复 CI 里超时导致的失败。"
+        },
+        {
+          "r": "a",
+          "t": "先跑测试复现，再检查配置。"
+        },
+        {
+          "r": "tool",
+          "name": "Bash",
+          "arg": "npm test",
+          "out": "FAIL tests/ci.test.ts (timeout 120000ms)"
+        },
+        {
+          "r": "a",
+          "t": "已把 CI 的超时上限改到 30 分钟，重跑通过。"
+        }
+      ],
+      "stat": [
+        [
+          "工具状态",
+          "{tool.status}"
+        ],
+        [
+          "权限",
+          "{tool.permission}"
+        ],
+        [
+          "结果",
+          "{tool.result}"
+        ]
+      ]
+    },
+    "steps": [
+      {
+        "t": "要求",
+        "title": "流式回复出现 tool_use，needsFollowUp 置真",
+        "src": "query.ts:826–845",
+        "body": "模型在回复里给出 `tool_use` 块。`queryLoop()` 把它推进 `toolUseBlocks`，把 `needsFollowUp` 设为 true，并在流式执行器存在时立刻 `addTool()`。",
+        "flow": [
+          "assistantMessages.push",
+          "toolUseBlocks.push",
+          "needsFollowUp = true"
+        ],
+        "code": [
+          "if (message.type === 'assistant') {",
+          "  assistantMessages.push(message)",
+          "  const msgToolUseBlocks = message.message.content.filter(content => content.type === 'tool_use')",
+          "  if (msgToolUseBlocks.length > 0) { toolUseBlocks.push(...msgToolUseBlocks); needsFollowUp = true }",
+          "}"
+        ],
+        "delta": [
+          [
+            "tool.name",
+            "none",
+            "Bash"
+          ],
+          [
+            "tool.status",
+            "none",
+            "pending"
+          ],
+          [
+            "query.needsFollowUp",
+            false,
+            true
+          ],
+          [
+            "state.toolUseBlocks",
+            0,
+            1
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "streaming",
+            "needsFollowUp": false,
+            "turnCount": 1,
+            "transition": null,
+            "terminal": null
+          },
+          "tool": {
+            "name": "none",
+            "status": "none",
+            "validated": false,
+            "hook": "none",
+            "permission": "none",
+            "postHook": "none",
+            "result": "none"
+          },
+          "state": {
+            "messages": 1,
+            "toolUseBlocks": 0,
+            "toolResults": 0,
+            "inProgress": 0
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "入队",
+        "title": "工具按输入判定并发安全，先排进队列",
+        "src": "services/tools/StreamingToolExecutor.ts:76–120",
+        "body": "执行器先按工具 schema 解析入参，再调用 `tool.isConcurrencySafe(parsedInput.data)`。只有并发安全工具才能与正在执行的同批工具重叠；Bash 在默认模式下不是并发安全，排队等独占窗口。",
+        "flow": [
+          "addTool",
+          "inputSchema.safeParse",
+          "isConcurrencySafe"
+        ],
+        "code": [
+          "addTool(block, assistantMessage) {",
+          "  const parsedInput = tool.inputSchema.safeParse(block.input)",
+          "  const isConcurrencySafe = parsedInput?.success ? Boolean(tool.isConcurrencySafe(parsedInput.data)) : false",
+          "  this.tools.push({ id: block.id, block, assistantMessage, status: 'queued', isConcurrencySafe, pendingProgress: [] })",
+          "  void this.processQueue()",
+          "}"
+        ],
+        "delta": [
+          [
+            "tool.status",
+            "pending",
+            "queued"
+          ],
+          [
+            "query.phase",
+            "streaming",
+            "tools"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "streaming",
+            "needsFollowUp": true,
+            "turnCount": 1,
+            "transition": null,
+            "terminal": null
+          },
+          "tool": {
+            "name": "Bash",
+            "status": "pending",
+            "validated": false,
+            "hook": "none",
+            "permission": "none",
+            "postHook": "none",
+            "result": "none"
+          },
+          "state": {
+            "messages": 1,
+            "toolUseBlocks": 1,
+            "toolResults": 0,
+            "inProgress": 0
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "校验",
+        "title": "validateInput 通过，不产生错误结果",
+        "src": "services/tools/toolExecution.ts:683–695",
+        "body": "执行器先跑工具自己的 `validateInput()`。如果它返回失败，执行器立刻生成错误 `tool_result`，后面的钩子与权限都不会跑；这里通过。",
+        "flow": [
+          "runToolUse",
+          "streamCheckPermissionsAndCallTool",
+          "validateInput"
+        ],
+        "code": [
+          "const isValidCall = await tool.validateInput?.(parsedInput.data, toolUseContext)",
+          "if (isValidCall && !isValidCall.result) {",
+          "  // 生成错误 tool_result 并 return",
+          "}",
+          "// 通过后继续 PreToolUse 钩子"
+        ],
+        "delta": [
+          [
+            "tool.validated",
+            false,
+            true
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "tools",
+            "needsFollowUp": true,
+            "turnCount": 1,
+            "transition": null,
+            "terminal": null
+          },
+          "tool": {
+            "name": "Bash",
+            "status": "queued",
+            "validated": false,
+            "hook": "none",
+            "permission": "none",
+            "postHook": "none",
+            "result": "none"
+          },
+          "state": {
+            "messages": 1,
+            "toolUseBlocks": 1,
+            "toolResults": 0,
+            "inProgress": 0
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "改参",
+        "title": "PreToolUse 钩子返回 updatedInput",
+        "src": "services/tools/toolExecution.ts:831–847",
+        "body": "`runPreToolUseHooks()` 的 `hookUpdatedInput` 分支把 `processedInput` 换成钩子给的输入，并继续走正常权限流程。钩子没给权限结论，所以随后仍要过总闸。",
+        "flow": [
+          "runPreToolUseHooks",
+          "hookUpdatedInput",
+          "processedInput = result.updatedInput"
+        ],
+        "code": [
+          "case 'hookUpdatedInput':",
+          "  processedInput = result.updatedInput",
+          "  break",
+          "case 'preventContinuation':",
+          "  shouldPreventContinuation = result.shouldPreventContinuation",
+          "  break"
+        ],
+        "delta": [
+          [
+            "tool.hook",
+            "none",
+            "updatedInput"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "tools",
+            "needsFollowUp": true,
+            "turnCount": 1,
+            "transition": null,
+            "terminal": null
+          },
+          "tool": {
+            "name": "Bash",
+            "status": "queued",
+            "validated": true,
+            "hook": "none",
+            "permission": "none",
+            "postHook": "none",
+            "result": "none"
+          },
+          "state": {
+            "messages": 1,
+            "toolUseBlocks": 1,
+            "toolResults": 0,
+            "inProgress": 0
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "问权限",
+        "title": "权限总闸把 passthrough 收束成 ask",
+        "src": "utils/permissions/permissions.ts:1298–1310",
+        "body": "如果 deny/ask 规则和工具自身 `checkPermissions()` 都没给结论，结果就是 `passthrough`；总闸把它变成 `ask`，准备弹给用户。",
+        "flow": [
+          "hasPermissionsToUseTool",
+          "checkPermissions",
+          "passthrough → ask"
+        ],
+        "code": [
+          "const result: PermissionDecision =",
+          "  toolPermissionResult.behavior === 'passthrough'",
+          "    ? {",
+          "        ...toolPermissionResult,",
+          "        behavior: 'ask' as const,",
+          "        message: createPermissionRequestMessage(tool.name, toolPermissionResult.decisionReason),",
+          "      }",
+          "    : toolPermissionResult"
+        ],
+        "delta": [
+          [
+            "tool.permission",
+            "none",
+            "ask"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "tools",
+            "needsFollowUp": true,
+            "turnCount": 1,
+            "transition": null,
+            "terminal": null
+          },
+          "tool": {
+            "name": "Bash",
+            "status": "queued",
+            "validated": true,
+            "hook": "updatedInput",
+            "permission": "none",
+            "postHook": "none",
+            "result": "none"
+          },
+          "state": {
+            "messages": 1,
+            "toolUseBlocks": 1,
+            "toolResults": 0,
+            "inProgress": 0
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "批准",
+        "title": "用户批准这次 Bash 调用",
+        "src": "web 交互不在源码快照内；判定契约见 utils/permissions/permissions.ts:473–526",
+        "body": "权限系统把决定写成 `allow`，并允许把修改后的 `updatedInput` 带进执行。若用户拒绝，这里会变成 `deny`，工具不会进入 `tool.call`。",
+        "flow": [
+          "PermissionRequest",
+          "用户审批",
+          "permissionDecision = allow"
+        ],
+        "code": [
+          "// 权限结果只有 allow 才会走到 checkPermissionsAndCallTool 的执行段",
+          "const permissionDecision = resolved.decision",
+          "processedInput = resolved.input",
+          "if (permissionDecision.behavior !== 'allow') { /* 生成拒绝结果 */ }"
+        ],
+        "delta": [
+          [
+            "tool.permission",
+            "ask",
+            "allow"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "tools",
+            "needsFollowUp": true,
+            "turnCount": 1,
+            "transition": null,
+            "terminal": null
+          },
+          "tool": {
+            "name": "Bash",
+            "status": "queued",
+            "validated": true,
+            "hook": "updatedInput",
+            "permission": "ask",
+            "postHook": "none",
+            "result": "none"
+          },
+          "state": {
+            "messages": 1,
+            "toolUseBlocks": 1,
+            "toolResults": 0,
+            "inProgress": 0
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "执行",
+        "title": "工具进入 executing，inProgress 加一",
+        "src": "services/tools/StreamingToolExecutor.ts:265–282",
+        "body": "执行器把工具状态改成 `executing`，登记 in-progress ID，然后调用 `checkPermissionsAndCallTool()`。并发安全工具此刻才会与其他安全工具重叠；Bash 独占。",
+        "flow": [
+          "processQueue",
+          "executeTool",
+          "checkPermissionsAndCallTool"
+        ],
+        "code": [
+          "private async executeTool(tool: TrackedTool): Promise<void> {",
+          "  tool.status = 'executing'",
+          "  this.toolUseContext.setInProgressToolUseIDs(prev => new Set(prev).add(tool.id))",
+          "  // ... checkPermissionsAndCallTool 真正执行",
+          "}"
+        ],
+        "delta": [
+          [
+            "tool.status",
+            "queued",
+            "executing"
+          ],
+          [
+            "state.inProgress",
+            0,
+            1
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "tools",
+            "needsFollowUp": true,
+            "turnCount": 1,
+            "transition": null,
+            "terminal": null
+          },
+          "tool": {
+            "name": "Bash",
+            "status": "queued",
+            "validated": true,
+            "hook": "updatedInput",
+            "permission": "allow",
+            "postHook": "none",
+            "result": "none"
+          },
+          "state": {
+            "messages": 1,
+            "toolUseBlocks": 1,
+            "toolResults": 0,
+            "inProgress": 0
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "结果",
+        "title": "Bash 返回测试失败，工具状态变 completed",
+        "src": "services/tools/toolExecution.ts:1207–1215, 1381–1400",
+        "body": "`tool.call()` 返回退出码 1 和失败输出。执行器把结果封成 tool_result 消息；退出码非零属于工具结果失败，不是查询级 `model_error`。",
+        "flow": [
+          "tool.call",
+          "mapToolResultToToolResultBlockParam",
+          "yield result"
+        ],
+        "code": [
+          "const result = await tool.call(processedInput, context, canUseTool, assistantMessage, onProgress)",
+          "// ... 结果映射成 tool_result，通知 UI 并 yield"
+        ],
+        "delta": [
+          [
+            "tool.status",
+            "executing",
+            "completed"
+          ],
+          [
+            "tool.result",
+            "none",
+            "fail"
+          ],
+          [
+            "state.inProgress",
+            1,
+            0
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "tools",
+            "needsFollowUp": true,
+            "turnCount": 1,
+            "transition": null,
+            "terminal": null
+          },
+          "tool": {
+            "name": "Bash",
+            "status": "executing",
+            "validated": true,
+            "hook": "updatedInput",
+            "permission": "allow",
+            "postHook": "none",
+            "result": "none"
+          },
+          "state": {
+            "messages": 1,
+            "toolUseBlocks": 1,
+            "toolResults": 0,
+            "inProgress": 1
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "钩子",
+        "title": "PostToolUse 钩子跑完",
+        "src": "services/tools/toolExecution.ts:1483–1505",
+        "body": "工具结果产生后，`runPostToolUseHooks()` 读取结果并返回附加说明。钩子失败或工具失败改走 `runPostToolUseFailureHooks()`；两者都不重新执行工具。",
+        "flow": [
+          "runPostToolUseHooks",
+          "hookResult",
+          "失败走 Failure 钩子"
+        ],
+        "code": [
+          "for await (const hookResult of runPostToolUseHooks(...)) {",
+          "  // 追加 context 或更新 MCP 输出",
+          "}",
+          "// 工具执行失败时改跑 runPostToolUseFailureHooks()"
+        ],
+        "delta": [
+          [
+            "tool.postHook",
+            "none",
+            "done"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "tools",
+            "needsFollowUp": true,
+            "turnCount": 1,
+            "transition": null,
+            "terminal": null
+          },
+          "tool": {
+            "name": "Bash",
+            "status": "completed",
+            "validated": true,
+            "hook": "updatedInput",
+            "permission": "allow",
+            "postHook": "none",
+            "result": "fail"
+          },
+          "state": {
+            "messages": 1,
+            "toolUseBlocks": 1,
+            "toolResults": 0,
+            "inProgress": 0
+          }
+        },
+        "ui": {
+          "upTo": 2
+        }
+      },
+      {
+        "t": "回灌",
+        "title": "结果进入 toolResults，写回下一份 State",
+        "src": "query.ts:1384–1408, 1523–1727",
+        "body": "`queryLoop()` 把每条结果消息交给 `normalizeMessagesForAPI()`，再 push 进 `toolResults`；上下文修改器写回 `updatedToolUseContext`。附件、队列消息也合并后构造成下一轮 `State`。",
+        "flow": [
+          "getRemainingResults",
+          "toolResults.push",
+          "state = next"
+        ],
+        "code": [
+          "for await (const update of toolUpdates) {",
+          "  if (update.message) { yield update.message; toolResults.push(...normalizeMessagesForAPI([update.message], toolUseContext.options.tools).filter(_ => _.type === 'user')) }",
+          "  if (update.newContext) { updatedToolUseContext = { ...update.newContext, queryTracking } }",
+          "}"
+        ],
+        "delta": [
+          [
+            "state.toolResults",
+            0,
+            1
+          ],
+          [
+            "state.messages",
+            1,
+            2
+          ],
+          [
+            "query.phase",
+            "tools",
+            "next_turn"
+          ],
+          [
+            "query.needsFollowUp",
+            true,
+            false
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "tools",
+            "needsFollowUp": true,
+            "turnCount": 1,
+            "transition": null,
+            "terminal": null
+          },
+          "tool": {
+            "name": "Bash",
+            "status": "completed",
+            "validated": true,
+            "hook": "updatedInput",
+            "permission": "allow",
+            "postHook": "done",
+            "result": "fail"
+          },
+          "state": {
+            "messages": 1,
+            "toolUseBlocks": 1,
+            "toolResults": 0,
+            "inProgress": 0
+          }
+        },
+        "ui": {
+          "upTo": 3
+        }
+      },
+      {
+        "t": "续跑",
+        "title": "下一轮循环带着 tool_result 再请求模型",
+        "src": "query.ts:1714–1727",
+        "body": "`state` 换成消息为 `[...messagesForQuery, ...assistantMessages, ...toolResults]` 的新对象，`transition` 记为 `next_turn`。下一轮模型看到工具输出后给出最终文本。",
+        "flow": [
+          "state = next",
+          "transition: next_turn",
+          "queryLoop 再入"
+        ],
+        "code": [
+          "const next: State = {",
+          "  messages: [...messagesForQuery, ...assistantMessages, ...toolResults],",
+          "  toolUseContext: toolUseContextWithQueryTracking,",
+          "  autoCompactTracking: tracking,",
+          "  turnCount: nextTurnCount,",
+          "  transition: { reason: 'next_turn' },",
+          "}",
+          "state = next"
+        ],
+        "delta": [
+          [
+            "query.phase",
+            "next_turn",
+            "streaming"
+          ],
+          [
+            "query.transition",
+            null,
+            "next_turn"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "next_turn",
+            "needsFollowUp": false,
+            "turnCount": 1,
+            "transition": null,
+            "terminal": null
+          },
+          "tool": {
+            "name": "Bash",
+            "status": "completed",
+            "validated": true,
+            "hook": "updatedInput",
+            "permission": "allow",
+            "postHook": "done",
+            "result": "fail"
+          },
+          "state": {
+            "messages": 2,
+            "toolUseBlocks": 1,
+            "toolResults": 1,
+            "inProgress": 0
+          }
+        },
+        "ui": {
+          "upTo": 4
+        }
+      }
+    ]
+  },
+  {
+    "id": "compact",
+    "kind": "compact",
+    "tab": "一次上下文压缩",
+    "name": "一次 auto-compact 改写下一轮上下文",
+    "treeNote": "压缩不是删几条消息：context 记录 28 条旧消息如何变成 6 条新输入，compact 记录 pre/summary/boundary/attachments/post 五步是否完成。",
+    "ui": {
+      "title": "Claude Code 终端",
+      "app": "claude",
+      "sid": "sess_9d2b",
+      "note": "左栏只看用户视角：压缩发生在准备阶段，用户还没看到新回复。",
+      "chat": [
+        {
+          "r": "u",
+          "t": "继续把剩下的集成测试修完。"
+        }
+      ],
+      "stat": [
+        [
+          "压缩阶段",
+          "{compact.phase}"
+        ],
+        [
+          "消息数",
+          "{context.messages}"
+        ],
+        [
+          "已用 token",
+          "{context.usedTokens}"
+        ]
+      ]
+    },
+    "steps": [
+      {
+        "t": "估算",
+        "title": "请求前估算整份输入，跨过自动压缩阈值",
+        "src": "services/compact/autoCompact.ts:72–91, 225–238",
+        "body": "`tokenCountWithEstimation(messages) - snipTokensFreed` 得到 168k。有效窗口是 200k 减 20k 预留，再减 13k 缓冲，阈值为 167k；168k ≥ 167k，触发自动压缩。",
+        "flow": [
+          "shouldAutoCompact",
+          "tokenCountWithEstimation",
+          "getAutoCompactThreshold"
+        ],
+        "code": [
+          "const tokenCount = tokenCountWithEstimation(messages) - snipTokensFreed",
+          "const threshold = getAutoCompactThreshold(model)",
+          "const effectiveWindow = getEffectiveContextWindowSize(model)",
+          "const { isAboveAutoCompactThreshold } = calculateTokenWarningState(tokenCount, model)",
+          "return isAboveAutoCompactThreshold"
+        ],
+        "delta": [
+          [
+            "context.usedTokens",
+            167000,
+            168000
+          ],
+          [
+            "compact.phase",
+            "idle",
+            "checking"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "preparing",
+            "turnCount": 3,
+            "transition": null,
+            "terminal": null
+          },
+          "context": {
+            "messages": 28,
+            "usedTokens": 167000,
+            "autoThreshold": 167000,
+            "compactions": 0
+          },
+          "compact": {
+            "phase": "idle",
+            "preHook": false,
+            "summary": false,
+            "boundary": false,
+            "kept": 0,
+            "postHook": false
+          },
+          "trace": {
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "查路",
+        "title": "自动压缩入口开始检查是否该压",
+        "src": "services/compact/autoCompact.ts:241–310",
+        "body": "先看是否禁用、连续失败是否到 3 次熔断；通过后调 `shouldAutoCompact()`。条件成立时先尝试不调模型的 session memory 压缩。",
+        "flow": [
+          "autoCompactIfNeeded",
+          "shouldAutoCompact",
+          "trySessionMemoryCompaction"
+        ],
+        "code": [
+          "export async function autoCompactIfNeeded(messages, toolUseContext, cacheSafeParams, querySource, tracking, snipTokensFreed) {",
+          "  if (isEnvTruthy(process.env.DISABLE_COMPACT)) { return { wasCompacted: false } }",
+          "  if (tracking?.consecutiveFailures !== undefined && tracking.consecutiveFailures >= MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES) { return { wasCompacted: false } }",
+          "  const shouldCompact = await shouldAutoCompact(messages, model, querySource, snipTokensFreed)",
+          "  if (!shouldCompact) { return { wasCompacted: false } }",
+          "}"
+        ],
+        "delta": [
+          [
+            "compact.phase",
+            "checking",
+            "pre_hooks"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "preparing",
+            "turnCount": 3,
+            "transition": null,
+            "terminal": null
+          },
+          "context": {
+            "messages": 28,
+            "usedTokens": 168000,
+            "autoThreshold": 167000,
+            "compactions": 0
+          },
+          "compact": {
+            "phase": "checking",
+            "preHook": false,
+            "summary": false,
+            "boundary": false,
+            "kept": 0,
+            "postHook": false
+          },
+          "trace": {
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "退路",
+        "title": "session memory 没命中，转到完整摘要压缩",
+        "src": "services/compact/autoCompact.ts:287–321",
+        "body": "`trySessionMemoryCompaction()` 没有返回结果时，`autoCompactIfNeeded()` 调 `compactConversation()`，传入 `isAutoCompact=true`。",
+        "flow": [
+          "trySessionMemoryCompaction",
+          "compactConversation",
+          "isAutoCompact=true"
+        ],
+        "code": [
+          "const sessionMemoryResult = await trySessionMemoryCompaction(messages, toolUseContext.agentId, recompactionInfo.autoCompactThreshold)",
+          "if (sessionMemoryResult) { return { wasCompacted: true, compactionResult: sessionMemoryResult } }",
+          "const compactionResult = await compactConversation(messages, toolUseContext, cacheSafeParams, true, undefined, true, recompactionInfo)"
+        ],
+        "delta": [
+          [
+            "compact.phase",
+            "pre_hooks",
+            "summarizing"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "preparing",
+            "turnCount": 3,
+            "transition": null,
+            "terminal": null
+          },
+          "context": {
+            "messages": 28,
+            "usedTokens": 168000,
+            "autoThreshold": 167000,
+            "compactions": 0
+          },
+          "compact": {
+            "phase": "pre_hooks",
+            "preHook": false,
+            "summary": false,
+            "boundary": false,
+            "kept": 0,
+            "postHook": false
+          },
+          "trace": {
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "前钩",
+        "title": "PreCompact 钩子跑完，可追加或阻止",
+        "src": "services/compact/compact.ts:411–424",
+        "body": "`executePreCompactHooks()` 的返回合并进 `customInstructions`。如果钩子报错阻止压缩，这个异常会中断 `compactConversation()`；这里钩子放行。",
+        "flow": [
+          "executePreCompactHooks",
+          "mergeHookInstructions",
+          "customInstructions"
+        ],
+        "code": [
+          "const hookResult = await executePreCompactHooks(",
+          "  { trigger: isAutoCompact ? 'auto' : 'manual', customInstructions: customInstructions ?? null },",
+          "  context.abortController.signal,",
+          ")",
+          "customInstructions = mergeHookInstructions(customInstructions, hookResult.newCustomInstructions)"
+        ],
+        "delta": [
+          [
+            "compact.preHook",
+            false,
+            true
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "preparing",
+            "turnCount": 3,
+            "transition": null,
+            "terminal": null
+          },
+          "context": {
+            "messages": 28,
+            "usedTokens": 168000,
+            "autoThreshold": 167000,
+            "compactions": 0
+          },
+          "compact": {
+            "phase": "summarizing",
+            "preHook": true,
+            "summary": false,
+            "boundary": false,
+            "kept": 0,
+            "postHook": false
+          },
+          "trace": {
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "摘要",
+        "title": "摘要请求在 fork 查询里生成",
+        "src": "services/compact/compact.ts:440–458, 1188–1200",
+        "body": "压缩在独立 `runForkedAgent()` 查询里跑：`promptMessages` 只有一条总结指令，但复用主对话的 `cacheSafeParams` 前缀，所以能命中提示词缓存；`maxTurns: 1`。",
+        "flow": [
+          "getCompactPrompt",
+          "createUserMessage",
+          "runForkedAgent"
+        ],
+        "code": [
+          "const summaryRequest = createUserMessage({ content: getCompactPrompt(customInstructions) })",
+          "const result = await runForkedAgent({",
+          "  promptMessages: [summaryRequest],",
+          "  cacheSafeParams,",
+          "  querySource: 'compact',",
+          "})"
+        ],
+        "delta": [
+          [
+            "compact.summary",
+            false,
+            true
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "preparing",
+            "turnCount": 3,
+            "transition": null,
+            "terminal": null
+          },
+          "context": {
+            "messages": 28,
+            "usedTokens": 168000,
+            "autoThreshold": 167000,
+            "compactions": 0
+          },
+          "compact": {
+            "phase": "summarizing",
+            "preHook": true,
+            "summary": true,
+            "boundary": false,
+            "kept": 0,
+            "postHook": false
+          },
+          "trace": {
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "边界",
+        "title": "生成 compact_boundary 与摘要 user 消息",
+        "src": "services/compact/compact.ts:596–624",
+        "body": "摘要文本包成一条 `isCompactSummary: true` 的 user 消息；同时生成 `system(compact_boundary)`，记下触发方式、压缩前 token 与最后一条旧消息 UUID。",
+        "flow": [
+          "createCompactBoundaryMessage",
+          "getCompactUserSummaryMessage",
+          "summaryMessages"
+        ],
+        "code": [
+          "const boundaryMarker = createCompactBoundaryMessage(isAutoCompact ? 'auto' : 'manual', preCompactTokenCount ?? 0, messages.at(-1)?.uuid)",
+          "const summaryMessages: UserMessage[] = [createUserMessage({",
+          "  content: getCompactUserSummaryMessage(summary, suppressFollowUpQuestions, transcriptPath),",
+          "  isCompactSummary: true,",
+          "  isVisibleInTranscriptOnly: true,",
+          "})]"
+        ],
+        "delta": [
+          [
+            "compact.boundary",
+            false,
+            true
+          ],
+          [
+            "compact.phase",
+            "summarizing",
+            "assembling"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "preparing",
+            "turnCount": 3,
+            "transition": null,
+            "terminal": null
+          },
+          "context": {
+            "messages": 28,
+            "usedTokens": 168000,
+            "autoThreshold": 167000,
+            "compactions": 0
+          },
+          "compact": {
+            "phase": "assembling",
+            "preHook": true,
+            "summary": true,
+            "boundary": true,
+            "kept": 0,
+            "postHook": false
+          },
+          "trace": {
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "补件",
+        "title": "清空读缓存，再重建必须留下的附件",
+        "src": "services/compact/compact.ts:517–585",
+        "body": "旧读文件缓存被清掉后，按最近读过的文件重建最多 5 个附件（总预算 50k token，单文件 5k）；异步代理、计划、计划模式与已调用技能也重新挂上。这里记 3 个附件。",
+        "flow": [
+          "readFileState.clear",
+          "createPostCompactFileAttachments",
+          "attachments"
+        ],
+        "code": [
+          "context.readFileState.clear()",
+          "context.loadedNestedMemoryPaths?.clear()",
+          "const [fileAttachments, asyncAgentAttachments] = await Promise.all([",
+          "  createPostCompactFileAttachments(preCompactReadFileState, context, POST_COMPACT_MAX_FILES_TO_RESTORE),",
+          "  createAsyncAgentAttachmentsIfNeeded(context),",
+          "])"
+        ],
+        "delta": [
+          [
+            "compact.kept",
+            0,
+            3
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "preparing",
+            "turnCount": 3,
+            "transition": null,
+            "terminal": null
+          },
+          "context": {
+            "messages": 28,
+            "usedTokens": 168000,
+            "autoThreshold": 167000,
+            "compactions": 0
+          },
+          "compact": {
+            "phase": "assembling",
+            "preHook": true,
+            "summary": true,
+            "boundary": true,
+            "kept": 3,
+            "postHook": false
+          },
+          "trace": {
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "后钩",
+        "title": "PostCompact 钩子收到摘要并放行",
+        "src": "services/compact/compact.ts:719–729",
+        "body": "`executePostCompactHooks()` 在摘要与附件都准备好后执行；它能展示消息给用户，但不能回滚压缩。",
+        "flow": [
+          "executePostCompactHooks",
+          "trigger: auto",
+          "compactSummary"
+        ],
+        "code": [
+          "const postCompactHookResult = await executePostCompactHooks(",
+          "  { trigger: isAutoCompact ? 'auto' : 'manual', compactSummary: summary },",
+          "  context.abortController.signal,",
+          ")"
+        ],
+        "delta": [
+          [
+            "compact.postHook",
+            false,
+            true
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "preparing",
+            "turnCount": 3,
+            "transition": null,
+            "terminal": null
+          },
+          "context": {
+            "messages": 28,
+            "usedTokens": 168000,
+            "autoThreshold": 167000,
+            "compactions": 0
+          },
+          "compact": {
+            "phase": "assembling",
+            "preHook": true,
+            "summary": true,
+            "boundary": true,
+            "kept": 3,
+            "postHook": true
+          },
+          "trace": {
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "替换",
+        "title": "buildPostCompactMessages 把 28 条旧消息换成 6 条",
+        "src": "services/compact/compact.ts:330–337",
+        "body": "新输入按固定顺序组成：boundary → summaryMessages → messagesToKeep → attachments → hookResults。这里 1 条边界 + 1 条摘要 + 3 个附件 + 1 条钩子结果 = 6 条。",
+        "flow": [
+          "buildPostCompactMessages",
+          "boundary + summary",
+          "kept + attachments + hooks"
+        ],
+        "code": [
+          "export function buildPostCompactMessages(result: CompactionResult): Message[] {",
+          "  return [result.boundaryMarker, ...result.summaryMessages,",
+          "    ...(result.messagesToKeep ?? []), ...result.attachments,",
+          "    ...result.hookResults]",
+          "}"
+        ],
+        "delta": [
+          [
+            "context.messages",
+            28,
+            6
+          ],
+          [
+            "context.compactions",
+            0,
+            1
+          ],
+          [
+            "compact.phase",
+            "assembling",
+            "applied"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "preparing",
+            "turnCount": 3,
+            "transition": null,
+            "terminal": null
+          },
+          "context": {
+            "messages": 6,
+            "usedTokens": 168000,
+            "autoThreshold": 167000,
+            "compactions": 1
+          },
+          "compact": {
+            "phase": "applied",
+            "preHook": true,
+            "summary": true,
+            "boundary": true,
+            "kept": 3,
+            "postHook": true
+          },
+          "trace": {
+            "recorded": 0
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      },
+      {
+        "t": "续跑",
+        "title": "当前迭代改用压缩后的消息发请求",
+        "src": "query.ts:528–535",
+        "body": "`messagesForQuery = postCompactMessages` 后不 `continue`，而是继续当前这一轮去调模型。token 估算从 168k 降到 15k，接下来由模型基于摘要与保留内容继续回答。",
+        "flow": [
+          "buildPostCompactMessages",
+          "messagesForQuery = postCompactMessages",
+          "deps.callModel"
+        ],
+        "code": [
+          "const postCompactMessages = buildPostCompactMessages(compactionResult)",
+          "for (const message of postCompactMessages) {",
+          "  yield message",
+          "}",
+          "messagesForQuery = postCompactMessages"
+        ],
+        "delta": [
+          [
+            "context.usedTokens",
+            168000,
+            15000
+          ],
+          [
+            "compact.phase",
+            "applied",
+            "consumed"
+          ],
+          [
+            "query.phase",
+            "preparing",
+            "streaming"
+          ]
+        ],
+        "snap": {
+          "query": {
+            "phase": "streaming",
+            "turnCount": 3,
+            "transition": null,
+            "terminal": null
+          },
+          "context": {
+            "messages": 6,
+            "usedTokens": 15000,
+            "autoThreshold": 167000,
+            "compactions": 1
+          },
+          "compact": {
+            "phase": "consumed",
+            "preHook": true,
+            "summary": true,
+            "boundary": true,
+            "kept": 3,
+            "postHook": true
+          },
+          "trace": {
+            "recorded": 1
+          }
+        },
+        "ui": {
+          "upTo": 1
+        }
+      }
+    ]
+  }
+];
+
+/* ═══════════════════════════════════════════════════════════════
+   渲染器：从这里往下不用改
+   ═══════════════════════════════════════════════════════════════ */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let si = 0, i = 0, timer = null;
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+
+  const cur = () => SCENARIOS[si];
+  const step = () => cur().steps[i];
+
+  function deltaMap() {
+    const m = new Map();
+    (step().delta || []).forEach((d) => { if (d && d.length === 3) m.set(d[0], { from: d[1], to: d[2] }); });
+    return m;
+  }
+
+  function valClass(v) {
+    if (v === null || v === undefined) return "nil";
+    if (typeof v === "number") return "num";
+    if (typeof v === "string") return "str";
+    return "";
+  }
+
+  function leaf(v) {
+    if (v === null) return "null";
+    if (v === undefined) return "—";
+    if (typeof v === "string") return '"' + v + '"';
+    if (Array.isArray(v)) return "[" + v.length + "]";
+    if (typeof v === "object") return "{…}";
+    return String(v);
+  }
+
+  /* 状态栏用：不加引号，数组给长度，对象给省略号 */
+  function raw(v) {
+    if (v === null || v === undefined) return "—";
+    if (Array.isArray(v)) return v.length + " 项";
+    if (typeof v === "object") return "{…}";
+    return String(v);
+  }
+
+  function getPath(obj, p) {
+    let cur = obj;
+    for (const t of String(p).split(".")) {
+      if (t === "length") return (cur && typeof cur === "object") ? (Array.isArray(cur) ? cur.length : Object.keys(cur).length) : undefined;
+      if (cur === null || cur === undefined || typeof cur !== "object") return undefined;
+      cur = Array.isArray(cur) && /^\d+$/.test(t) ? cur[Number(t)] : cur[t];
+    }
+    return cur;
+  }
+
+  /* 树：父行只标「这是个对象/数组」，子行逐项展开；delta 命中父行或它的 .length 都算命中 */
+  function walk(v, path, d, dm, out) {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      Object.keys(v).forEach((k) => {
+        const p = path ? path + "." + k : k;
+        const child = v[k];
+        const dp = dm.get(p) || dm.get(p + ".length");
+        const isObj = child && typeof child === "object";
+        out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+          + '<span class="tk">' + esc(k) + '</span>'
+          + '<span class="tv' + (Array.isArray(child) ? " num" : (isObj ? "" : " " + valClass(child))) + '">'
+          + esc(isObj ? (Array.isArray(child) ? "[" + child.length + "]" : "{…}") : leaf(child)) + '</span>'
+          + (dp ? '<span class="td">' + esc(leaf(dp.from)) + " → " + esc(leaf(dp.to)) + '</span>' : '')
+          + '</div>');
+        if (isObj) walk(child, p, d + 1, dm, out);
+      });
+      return;
+    }
+    if (Array.isArray(v)) {
+      // 头行已由父级打印，这里只展开元素——否则「[3]」和「3 项」会连着出现两次
+      v.forEach((item, k) => {
+        const p = path + "[" + k + "]";
+        const dp = dm.get(p);
+        if (item && typeof item === "object") {
+          out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+            + '<span class="tk">' + k + '</span><span class="tv">'
+            + (Array.isArray(item) ? "[" + item.length + "]" : "{…}") + '</span></div>');
+          walk(item, p, d + 1, dm, out);
+        } else {
+          out.push('<div class="tr' + (dp ? " chg flash" : "") + '" style="--d:' + d + '">'
+            + '<span class="tk">' + k + '</span>'
+            + '<span class="tv ' + valClass(item) + '">' + esc(leaf(item)) + '</span>'
+            + (dp ? '<span class="td">' + esc(leaf(dp.from)) + " → " + esc(leaf(dp.to)) + '</span>' : '')
+            + '</div>');
+        }
+      });
+      return;
+    }
+    out.push('<div class="tr" style="--d:' + d + '"><span class="tk">root</span>'
+      + '<span class="tv ' + valClass(v) + '">' + esc(leaf(v)) + '</span></div>');
+  }
+
+  function treeHtml(obj, dm) {
+    const out = [];
+    if (!obj || typeof obj !== "object") return '<div class="tr"><span class="tv nil">（本帧没有快照）</span></div>';
+    walk(obj, "", 0, dm, out);
+    return out.join("");
+  }
+
+  /* 左栏：聊天记录按 ui.upTo 渐进显隐；工具卡状态取 ui.tool */
+  function chatHtml() {
+    const s = cur(), st = step();
+    const ui = st.ui || {};
+    const all = (s.ui && s.ui.chat) || [];
+    const n = ui.upTo === undefined ? all.length : ui.upTo;
+    const shown = all.slice(0, n);
+    if (!shown.length) {
+      return '<div class="empty-chat">对话还是空的。<br>点「下一步」，看这句话怎么从输入框走到数据结构里。</div>';
+    }
+    return shown.map((m) => {
+      if (m.r === "tool") {
+        const status = ui.tool || "run";
+        const label = { run: "运行中", ok: "完成", err: "失败" }[status] || "运行中";
+        return '<div class="tcard"><div class="th"><span>' + esc(m.name || "tool") + '</span>'
+          + '<span class="st ' + esc(status) + '">' + label + '</span></div>'
+          + '<div class="cmd">' + esc(m.arg || "") + '</div>'
+          + (m.out && status !== "run" ? '<div class="out">' + esc(m.out) + '</div>' : "")
+          + '</div>';
+      }
+      const who = m.r === "u" ? "你" : "assistant";
+      const tail = (m.r === "a" && ui.typing) ? '<span class="caret"></span>' : "";
+      return '<div class="bub ' + esc(m.r) + '"><span class="who">' + who + '</span>'
+        + inline(m.t || "") + tail + '</div>';
+    }).join("");
+  }
+
+  /* 左栏状态条：场景声明 ui.stat = [[标签, "{快照路径}"], …]，值每帧从 snap 现取；
+     没声明就退回 agent.phase / turn / step（运行时常量结构用得上）。 */
+  function statHtml() {
+    const s = cur(), st = step();
+    const ui = s.ui || {}, snap = st.snap || {};
+    let defs = ui.stat;
+    if (!defs) {
+      const a = snap.agent;
+      if (!a) return "";
+      defs = [["phase", "{agent.phase}"], ["turn", "{agent.turn}"], ["step", "{agent.step}"]];
+    }
+    return defs.map((x) => {
+      const v = raw(getPath(snap, String(x[1]).replace(/[{}]/g, "")));
+      const cls = /^(run|running|stream|tool|ok|done|settled|projected)$/i.test(v) ? ' class="run"'
+        : /^(idle|—)$/.test(v) ? ' class="idle"' : "";
+      return '<span>' + esc(x[0]) + ' <b' + cls + '>' + esc(v) + '</b></span>';
+    }).join("");
+  }
+
+  function chipsHtml() {
+    const ds = step().delta || [];
+    if (!ds.length) return '<span class="none">这一步没有任何字段变化</span>';
+    return ds.map((d) => {
+      const from = d[1], to = d[2];
+      const kind = (from === undefined || from === null) ? "add"
+        : (to === undefined || to === null) ? "del" : "";
+      return '<span class="chip ' + kind + '">' + esc(d[0]) + " : " + esc(leaf(from)) + " → "
+        + esc(leaf(to)) + '</span>';
+    }).join("");
+  }
+
+  function render() {
+    const s = cur(), st = step();
+
+    $("scn-h1").textContent = s.name;
+    $("scn-tabs").innerHTML = SCENARIOS.map((x, k) =>
+      '<button type="button" class="sc' + (k === si ? " on" : "") + '" data-s="' + k + '">'
+      + esc(x.tab || x.name) + '<span class="n">' + x.steps.length + '</span></button>').join("");
+
+    $("scn-rail").innerHTML = s.steps.map((x, k) =>
+      '<i class="' + (k < i ? "done" : k === i ? "on" : "") + '" data-i="' + k + '">' + (k + 1) + '</i>').join("");
+    $("scn-now").textContent = "第 " + (i + 1) + " / " + s.steps.length + " 步";
+
+    const ui = s.ui || {};
+    $("ui-title").textContent = ui.title || "界面";
+    $("ui-app").textContent = ui.app || "运行时";
+    $("ui-sid").textContent = ui.sid || "";
+    $("ui-note").innerHTML = inline(ui.note || "");
+    $("chat").innerHTML = chatHtml();
+    // 新气泡追加在底部：跟着滚到底，读者才看得到「刚才多了一句」
+    const box = $("chat");
+    box.scrollTop = box.scrollHeight;
+    $("stat").innerHTML = statHtml();
+
+    const draft = st.ui && st.ui.draft !== undefined ? st.ui.draft : (ui.draft || "");
+    $("draft").textContent = draft || "点「下一步」，看这句话怎么从输入框走到数据结构里";
+    $("draft").className = "in-box" + (draft ? "" : " ph");
+    $("send").className = "sbtn" + (draft ? "" : " off");
+
+    $("sp-n").textContent = i + 1;
+    $("sp-ttl").textContent = st.t || "";
+    $("sp-src").textContent = st.src || "";
+    $("sp-title").textContent = st.title || "";
+    $("sp-body").innerHTML = inline(st.body || "");
+    $("sp-flow").innerHTML = (st.flow || []).map((x, k) =>
+      (k ? '<span class="fl ar">→</span>' : "") + '<span class="fl">' + inline(x) + '</span>').join("");
+    $("sp-delta").innerHTML = chipsHtml();
+    $("sp-watch").innerHTML = st.watch
+      ? '<div class="watch"><span class="wl">观察点</span>' + inline(st.watch) + '</div>' : "";
+
+    const code = st.code || [];
+    $("sp-code-cmt").textContent = code.length ? code.length + " 行" : "本步没有代码";
+    $("scn-code").innerHTML = code.length
+      ? code.map((ln) => {
+        const isCm = /^\s*(\/\/|#)/.test(ln);
+        const isHl = /\[\[hl\]\]/.test(ln);
+        const text = ln.replace(/\[\[hl\]\]/g, "");
+        return '<span class="cl' + (isCm ? " cm" : "") + (isHl ? " hl" : "") + '">' + esc(text) + '</span>';
+      }).join("")
+      : '<span class="cl cm">// 这一步没有可贴的源码行</span>';
+
+    $("scn-tree").innerHTML = treeHtml(st.snap, deltaMap());
+    $("scn-treenote").innerHTML = inline(s.treeNote || "");
+
+    const last = i === s.steps.length - 1;
+    const back = $("scn-back");
+    if (last) {
+      $("sp-delta").innerHTML += '<a class="scn-end" href="' + esc(back.getAttribute("href")) + '">'
+        + "看完了 · " + esc(back.querySelector(".lbl").textContent) + " →</a>";
+    }
+
+    document.querySelectorAll(".ctl button").forEach((b) => {
+      const g = b.dataset.go;
+      if (g === "-1") b.disabled = i === 0;
+      if (g === "1") b.disabled = last;
+    });
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    document.querySelectorAll(".ctl button").forEach((b) => { if (b.dataset.go === "play") b.textContent = "▶ 播放"; });
+  }
+
+  function go(d) {
+    const s = cur();
+    if (d === "reset") { stop(); i = 0; }
+    else if (d === "play") {
+      if (timer) { stop(); return; }
+      document.querySelectorAll(".ctl button").forEach((b) => { if (b.dataset.go === "play") b.textContent = "❚❚ 暂停"; });
+      timer = setInterval(() => {
+        if (i >= s.steps.length - 1) { stop(); return; }
+        i += 1; render();
+      }, 1600);
+      return;
+    } else i = Math.max(0, Math.min(s.steps.length - 1, i + Number(d)));
+    render();
+  }
+
+  document.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-s]");
+    if (tab) { stop(); si = Number(tab.dataset.s); i = 0; render(); return; }
+    const dot = e.target.closest("[data-i]");
+    if (dot) { stop(); i = Number(dot.dataset.i); render(); return; }
+    const btn = e.target.closest("[data-go]");
+    if (btn && !btn.disabled) go(btn.dataset.go);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); stop(); go(1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); stop(); go(-1); }
+    if (e.key === " ") { e.preventDefault(); go("play"); }
+  });
+
+  // 深链：#<场景 id>:<步序号(从 1 起)>
+  function fromHash() {
+    const h = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (!h) return;
+    const [sid, n] = h.split(":");
+    const k = SCENARIOS.findIndex((x) => x.id === sid);
+    if (k >= 0) { si = k; i = Math.max(0, Math.min(SCENARIOS[k].steps.length - 1, (Number(n) || 1) - 1)); }
+  }
+  window.addEventListener("hashchange", () => { stop(); fromHash(); render(); });
+
+  fromHash();
+  render();
+})();
+</script>
+</body>
+</html>

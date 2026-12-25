@@ -159,6 +159,53 @@ https://450aie.github.io/skills/demo/excalidraw-source-map/opencode/opencode-har
 
 ---
 
+## excalidraw-source-map / claude-code（Claude Code 2.1.337）
+
+被分析的源码是 **Claude Code 2.1.337**（`@anthropic-ai/claude-code@2.1.337` 官方 Bun 单文件压缩包，展开出 4,233 个 JS 模块）。产物是一份单页源码图集 + 一页运行时沙盘 + 一张可交互执行链路白板：
+
+- **0 总览 + 13 个维度**：执行链路、数据结构、插件、工具与权限、沙箱、提示词、上下文压缩、fork、subagent、日志、并发资源锁、回退、事件时机。
+- **180 处源码索引链接**：全部可点击，回查 `src/claude-code/` 里的同名 TS 结构快照；2.1.337 的结论、数字与代码整理稿以展开后的 `chunk-*.js` 实际行为为准。
+- **100+ 段源码整理稿**：代码块带 `chunk-*.js` 与模块内偏移，A / B 级证据分开标注。
+- **可交互执行链路白板**：21 张真实源码卡，红线串成完整链路，可缩放、拖拽。
+- **运行时沙盘**：按条件走一遍执行链路并观察出口。
+
+### 文件
+
+| 文件 | 说明 |
+|---|---|
+| `claude-code-atlas.html` | 主图集（约 545 KB），样式与脚本全部内联 |
+| `claude-code-runtime-sandbox.html` | 运行时沙盘（约 83 KB） |
+| `claude-code-trace.html` | 可交互执行链路白板（约 2 MB，21 张源码卡） |
+| `src/claude-code/` | 52 个同名 TS 结构索引文件，供 `a.srclink` 的源码位置链接打开 |
+
+### 打开
+
+本地直接双击 `claude-code-atlas.html` 即可，但**必须保留同目录的 `claude-code-runtime-sandbox.html`、`claude-code-trace.html` 和 `src/claude-code/`**：正文里的源码链接和沙盘入口都指向它们。
+
+想在线看，可访问：
+
+```
+https://450aie.github.io/skills/demo/excalidraw-source-map/claude-code/claude-code-atlas.html
+```
+
+也可以从 `demo/index.html` 这个入口页点进去。
+
+### 再生成
+
+主图集与沙盘由 skill 的 `scripts/render_*.py`、`build_scene.py`、`build_page.py`、`lint_atlas.py` 等生成；本案例的中间构建文件不在仓库里。要复现，按 `skills/excalidraw-source-map/SKILL.md` 的流程，从同一份 `@anthropic-ai/claude-code@2.1.337` 包重新展开生成即可。
+
+### 与 skill 的对应关系
+
+| skill 规范 | 案例里的体现 |
+|---|---|
+| 各维度必答 | 0 总览 + 13 个维度一一对应；3–13 覆盖插件、工具权限、沙箱、提示词、压缩、fork、subagent、日志、并发锁、回退与事件时机 |
+| 一句话结论 + 图 + 源码 + 源码入口 | 各节开头给出结论、阶段条与源码入口 |
+| 复杂机制配可交互图 | `claude-code-trace.html` 白板与 `claude-code-runtime-sandbox.html` 沙盘 |
+| 源码可回查 | `src/claude-code/` + 180 处 `a.srclink`（同名 TS 结构索引） |
+| 零第三方依赖 | 纯 HTML/CSS/JS 与内联 SVG |
+
+---
+
 ## 后续案例
 
 - `demo/excalidraw-source-map/<案例名>/`：其他 harness 的图集后续按同样结构放进来。
